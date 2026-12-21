@@ -10,13 +10,14 @@ import {
 	output,
 	viewChild,
 } from "@angular/core";
+import { Avatar } from "../../../shared/ui/avatar/avatar";
 import { Icon } from "../../../shared/ui/icon/icon";
 import type { SeatSlot } from "../lobby-view";
 
 /** One seat of the lobby: who sits there, or that it is free. */
 @Component({
 	selector: "app-seat-card",
-	imports: [Icon],
+	imports: [Avatar, Icon],
 	templateUrl: "./seat-card.html",
 	styleUrl: "./seat-card.css",
 	changeDetection: ChangeDetectionStrategy.OnPush,
@@ -45,11 +46,6 @@ export class SeatCard {
 		const slot = this.slot();
 		return slot.taken ? slot : null;
 	});
-
-	/** The first letter, by code point, so an emoji stays whole. */
-	protected readonly initial = computed(() =>
-		([...(this.taken()?.name.trim() ?? "")][0] ?? "").toUpperCase(),
-	);
 
 	constructor() {
 		// The close button goes away with the bot, so the focus moves to what replaces it.

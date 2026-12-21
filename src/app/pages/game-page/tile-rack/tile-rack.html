@@ -1,0 +1,31 @@
+<div class="rows" role="group" aria-label="Your rack">
+	@for (row of rows(); track $index) {
+		<div class="row">
+			@for (tile of row; track tile.id) {
+				<div class="slot">
+					@if (showGaps()) {
+						<app-tile-gap
+							[label]="tile.gapLabel"
+							(insert)="rackPress.emit(tile.id)"
+							(extend)="extend($event, tile.previous, tile.id)"
+						/>
+					}
+					<app-tile-button
+						[tile]="tile.id"
+						[selected]="selection().has(tile.id)"
+						(pressed)="tilePress.emit({ id: tile.id, extend: $event.extend })"
+					/>
+				</div>
+			}
+			@if (showGaps() && $index === (rows()[1].length > 0 ? 1 : 0)) {
+				<div class="slot">
+					<app-tile-gap
+						label="Put at the end of the rack"
+						(insert)="rackPress.emit(null)"
+						(extend)="extend($event, last(), null)"
+					/>
+				</div>
+			}
+		</div>
+	}
+</div>

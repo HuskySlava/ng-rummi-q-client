@@ -1,0 +1,36 @@
+<div
+	#meld
+	class="meld"
+	role="group"
+	[class.bad]="problem() !== null"
+	[attr.aria-label]="'Meld ' + (index() + 1)"
+	[attr.aria-describedby]="problem() === null ? null : problemId()"
+	(click)="pressBeside($event, meld)"
+>
+	<div class="tiles">
+		@for (tile of tiles(); track tile; let i = $index) {
+			<div class="slot">
+				@if (showGaps() && i > 0) {
+					<app-tile-gap
+						[label]="gapLabel(i)"
+						(insert)="gapPress.emit(i)"
+						(extend)="extendAt(i, $event)"
+					/>
+				}
+				@if (editable()) {
+					<app-tile-button
+						[tile]="tile"
+						[selected]="selection().has(tile)"
+						[played]="played().has(tile)"
+						(pressed)="pressTile(tile, i, $event)"
+					/>
+				} @else {
+					<rq-tile [tile]="tile" />
+				}
+			</div>
+		}
+	</div>
+	@if (problem(); as text) {
+		<p class="problem" [id]="problemId()">{{ text }}</p>
+	}
+</div>

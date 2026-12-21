@@ -3,8 +3,12 @@ import {
 	check,
 	Draft,
 	DraftState,
+	hasMoved,
 	moveTile,
+	moveTiles,
 	MoveTarget,
+	orderRack,
+	refreshDraft,
 	reset,
 	sortRack,
 	startDraft,
@@ -142,6 +146,107 @@ describe("moveTile", () => {
 		const before = structuredClone(start);
 		play(start, ["r04a", at(0, 0)], ["r05b", NEW_MELD], ["r04a", RACK]);
 		expect(start).toEqual(before);
+	});
+});
+
+describe("moveTiles", () => {
+	const RUN = "r05a r06a r07a r08a";
+	const start = draftOf("r04a r09a k01a", [RUN, "b11a k11a p11a"]);
+	const move = (ids: string, to: MoveTarget, from = start) =>
+		deepFreeze(moveTiles(from, tiles(ids), to));
+
+	it("moves tiles from several places in the order given, as one step", () => {
+		const next = move("r08a k01a r09a", NEW_MELD);
+		expect(next.melds).toEqual(["r05a r06a r07a", "b11a k11a p11a", "r08a k01a r09a"].map(tiles));
+		expect(next.rack).toEqual(["r04a"]);
+		expect(next.history).toEqual([start.melds]);
+		expect(undo(next)).toEqual(start);
+	});
+
+	it("counts the index without the tiles that move", () => {
+		expect(move("r05a r06a", at(0, 1)).melds[0]).toEqual(tiles("r07a r05a r06a r08a"));
+	});
+
+	it("takes several tiles back, also with one that is in the rack already", () => {
+		const placed = move("r04a r09a", NEW_MELD);
+		expect(move("r04a r09a", RACK, placed).rack).toEqual(start.rack);
+		expect(move("r04a k01a", RACK, placed).rack).toEqual(["r04a", "k01a"]);
+	});
+
+	it.each<[string, string, MoveTarget]>([
+		["nothing", "", NEW_MELD],
+		["one unknown tile", "r04a p13a", NEW_MELD],
+		["tiles that stay in place", "r05a r06a", at(0, 0)],
+		["a whole meld to a new one", RUN, NEW_MELD],
+		["a meld that isn't there", "r04a r09a", at(5, 0)],
+	])("does nothing for %s", (_, ids, to) => {
+		expect(moveTiles(start, tiles(ids), to)).toBe(start);
+	});
+
+	it("takes nothing back when one tile isn't mine", () => {
+		const placed = move("r04a", NEW_MELD);
+		expect(moveTiles(placed, ["r04a", "r05a"], RACK)).toBe(placed);
+	});
+});
+
+describe("refreshDraft", () => {
+	const TABLE = ["r05a r06a r07a"];
+	const moved = play(draftOf("r08a k01a", TABLE, false), ["r08a", at(0, 3)]);
+	const stateOf = (rack: string, table = TABLE, melded = false): DraftState =>
+		deepFreeze({ you: { rack: tiles(rack), melded }, game: { table: table.map(tiles) } });
+
+	it("keeps the moves on the same table", () => {
+		expect(refreshDraft(moved, stateOf("r08a k01a"))).toEqual(moved);
+	});
+
+	it("takes the new rack and melded", () => {
+		const next = refreshDraft(moved, stateOf("k01a r08a b02a", TABLE, true));
+		expect(next.melds).toEqual(moved.melds);
+		expect(next.history).toEqual(moved.history);
+		expect(next.rack).toEqual(["k01a", "b02a"]);
+		expect(next.melded).toBe(true);
+	});
+
+	it.each([
+		["the table has changed", stateOf("r08a k01a", ["r05a r06a r07a r08b"])],
+		["the order in a meld has changed", stateOf("r08a k01a", ["r06a r05a r07a"])],
+		["there is one more meld", stateOf("r08a k01a", [...TABLE, "b11a k11a p11a"])],
+		["a placed tile isn't mine any more", stateOf("k01a")],
+	])("starts again when %s", (_, state) => {
+		expect(refreshDraft(moved, state)).toEqual(startDraft(state));
+	});
+
+	it("starts again when undo would bring back a tile that isn't mine", () => {
+		const back = play(moved, ["r08a", RACK]);
+		const state = stateOf("k01a");
+		expect(refreshDraft(back, state)).toEqual(startDraft(state));
+	});
+});
+
+describe("hasMoved", () => {
+	const start = draftOf("r08a r09a", ["r05a r06a r07a"]);
+
+	it("is false at the start and when everything is back", () => {
+		expect(hasMoved(start)).toBe(false);
+		const there = play(start, ["r08a", NEW_MELD], ["r07a", NEW_MELD]);
+		expect(hasMoved(there)).toBe(true);
+		expect(hasMoved(play(there, ["r08a", RACK], ["r07a", at(0, 2)]))).toBe(false);
+	});
+
+	it("doesn't mind where a meld is", () => {
+		const draft = withMelds(draftOf("", ["r05a r06a", "b01a"]), "b01a", "", "r05a r06a");
+		expect(hasMoved(draft)).toBe(false);
+	});
+});
+
+describe("orderRack", () => {
+	it("changes only the order, and leaves placed tiles on the table", () => {
+		const moved = play(draftOf("r01a r02a r03a"), ["r02a", NEW_MELD]);
+		const next = orderRack(moved, tiles("r03a r02a r01a"));
+		expect(next.rack).toEqual(["r03a", "r01a"]);
+		expect(next.melds).toEqual(moved.melds);
+		expect(next.history).toEqual(moved.history);
+		expect(undo(next).rack).toEqual(["r03a", "r02a", "r01a"]);
 	});
 });
 

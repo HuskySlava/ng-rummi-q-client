@@ -30,6 +30,9 @@ export type MoveTarget =
 	| { readonly kind: "newMeld" }
 	| { readonly kind: "rack" };
 
+/** What a rack is sorted by first. */
+export type SortBy = "color" | "number";
+
 /** The `detail` codes of `invalid_play` in `docs/PROTOCOL.md`. */
 export type ProblemCode =
 	| "meld_invalid"
@@ -83,38 +86,70 @@ export function startDraft(state: DraftState): Draft {
 }
 
 /**
+ * Goes on with a turn after a new `state`, for example after a reconnect. The moves stay when the
+ * table is still the one the turn started from. Otherwise the turn starts again.
+ */
+export function refreshDraft(draft: Draft, state: DraftState): Draft {
+	const known = new Set([...draft.startTable.flat(), ...state.you.rack]);
+	const used = [draft.melds, ...draft.history].flat(2);
+	if (!sameTable(draft.startTable, state.game?.table ?? []) || used.some((id) => !known.has(id))) {
+		return startDraft(state);
+	}
+	const { melded, rack } = state.you;
+	return withMelds({ ...draft, melded, startRack: [...rack] }, draft.melds, draft.history);
+}
+
+/**
  * Moves a tile to a meld, a new meld or the rack. Only tiles from my rack can go back to it.
  * A move that isn't possible, or changes nothing, returns the same draft.
  */
 export function moveTile(draft: Draft, tileId: TileId, to: MoveTarget): Draft {
-	const from = draft.melds.findIndex((meld) => meld.includes(tileId));
-	if (from < 0 && !draft.rack.includes(tileId)) {
+	return moveTiles(draft, [tileId], to);
+}
+
+/**
+ * Moves several tiles together, in the order given, as one step for `undo`. `to.index` counts only
+ * the tiles that stay in the meld. If one tile can't move, or nothing changes, returns the same
+ * draft.
+ */
+export function moveTiles(draft: Draft, ids: readonly TileId[], to: MoveTarget): Draft {
+	const moving = new Set(ids);
+	const known = new Set([...draft.melds.flat(), ...draft.rack]);
+	if (moving.size === 0 || ids.some((id) => !known.has(id))) {
 		return draft;
 	}
+	const tiles = [...moving];
 	// New lists, so the "meld" case can insert into one.
-	const without = draft.melds.map((meld) => meld.filter((id) => id !== tileId));
+	const melds = draft.melds.map((meld) => meld.filter((id) => !moving.has(id)));
 
 	switch (to.kind) {
 		case "rack":
-			return from >= 0 && draft.startRack.includes(tileId) ? step(draft, without) : draft;
+			if (tiles.some((id) => !draft.startRack.includes(id))) {
+				return draft;
+			}
+			break;
 		case "newMeld":
-			// A tile that is alone in its meld already is a new meld.
-			return from >= 0 && draft.melds[from].length === 1
-				? draft
-				: step(draft, [...without, [tileId]]);
+			// Tiles that are a meld of their own already are a new meld.
+			if (draft.melds.some((meld) => meldKey(meld) === meldKey(tiles))) {
+				return draft;
+			}
+			melds.push(tiles);
+			break;
 		case "meld": {
-			const target = without[to.meld];
+			const target = melds[to.meld];
 			if (!target) {
 				return draft;
 			}
-			const index = Math.min(Math.max(to.index, 0), target.length);
-			if (from === to.meld && draft.melds[from].indexOf(tileId) === index) {
-				return draft;
-			}
-			target.splice(index, 0, tileId);
-			return step(draft, without);
+			target.splice(Math.min(Math.max(to.index, 0), target.length), 0, ...tiles);
+			break;
 		}
 	}
+	return sameTable(melds, draft.melds) ? draft : step(draft, melds);
+}
+
+/** Whether the table differs from the start of the turn. The order of the melds doesn't count. */
+export function hasMoved(draft: Draft): boolean {
+	return tableKey(draft.melds) !== tableKey(draft.startTable);
 }
 
 /** Takes back the last move. */
@@ -129,15 +164,24 @@ export function reset(draft: Draft): Draft {
 }
 
 /** Sorts the rack, jokers last. This is not a move, so `undo` doesn't take it back. */
-export function sortRack(draft: Draft, by: "color" | "number"): Draft {
-	const startRack = [...draft.startRack].sort((a, b) => {
+export function sortRack(draft: Draft, by: SortBy): Draft {
+	return orderRack(draft, sortTiles(draft.startRack, by));
+}
+
+/** Shows the rack in another order. `order` holds the same tiles as `startRack`. Not a move. */
+export function orderRack(draft: Draft, order: readonly TileId[]): Draft {
+	return withMelds({ ...draft, startRack: [...order] }, draft.melds, draft.history);
+}
+
+/** Sorts tiles by colour or by number, jokers last. Returns a new list. */
+export function sortTiles(tiles: readonly TileId[], by: SortBy): TileId[] {
+	return [...tiles].sort((a, b) => {
 		const jokers = Number(isJoker(a)) - Number(isJoker(b));
 		const color = colorRank(a) - colorRank(b);
 		const number = tileNumber(a) - tileNumber(b);
 		const byId = a < b ? -1 : Number(a > b);
 		return jokers || (by === "color" ? color || number : number || color) || byId;
 	});
-	return withMelds({ ...draft, startRack }, draft.melds, draft.history);
 }
 
 /** Finds what stops the turn from ending. The server checks again and decides. */
@@ -210,6 +254,16 @@ function withMelds(draft: Draft, melds: Table, history: readonly Table[]): Draft
 
 function copyTable(table: Table): TileId[][] {
 	return table.map((meld) => [...meld]);
+}
+
+function sameTable(a: Table, b: Table): boolean {
+	return a.length === b.length && a.every((meld, index) => meldKey(meld) === meldKey(b[index]));
+}
+
+/** The same text for the same melds in any order. Empty melds don't count. */
+function tableKey(table: Table): string {
+	const filled = table.filter((meld) => meld.length > 0);
+	return filled.map(meldKey).sort().join("/");
 }
 
 function meldKey(meld: readonly TileId[]): string {

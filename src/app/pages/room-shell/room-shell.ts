@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component } from "@angular/core";
 import { RouterOutlet } from "@angular/router";
 import { GameSocket } from "../../shared/api/game-socket";
+import { RoomConnection } from "./room-connection";
 
 /**
  * Holds the lobby and the game, and gives both the same live connection.
@@ -12,7 +13,7 @@ import { GameSocket } from "../../shared/api/game-socket";
 	selector: "app-room-shell",
 	imports: [RouterOutlet],
 	template: `<router-outlet />`,
-	providers: [GameSocket],
+	providers: [GameSocket, RoomConnection],
 	changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class RoomShell {}

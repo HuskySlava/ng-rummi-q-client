@@ -1,0 +1,27 @@
+/* Over everything, and in nobody's way: a click goes through it. */
+:host {
+	position: fixed;
+	z-index: 3;
+	top: var(--space-48);
+	right: var(--space-16);
+	left: var(--space-16);
+	display: flex;
+	justify-content: center;
+	pointer-events: none;
+}
+
+.toast {
+	max-width: var(--width-column);
+	padding: var(--space-12) var(--space-16);
+	border-radius: var(--radius-control);
+	background-color: var(--text);
+	box-shadow: var(--shadow-2);
+	color: var(--bg);
+	animation: toast-in var(--t-fade) var(--ease);
+}
+
+@keyframes toast-in {
+	from {
+		opacity: 0;
+	}
+}

@@ -1,0 +1,24 @@
+<button
+	#toggleButton
+	type="button"
+	class="btn btn-ghost toggle"
+	aria-label="Menu"
+	aria-controls="game-menu"
+	[attr.aria-expanded]="open()"
+	(click)="open() ? close() : open.set(true)"
+>
+	<rq-icon name="menu" />
+</button>
+<div id="game-menu" class="panel" [hidden]="!open()">
+	<button type="button" class="btn btn-ghost item" [disabled]="!canReset()" (click)="reset()">
+		Reset
+	</button>
+	<div class="theme">
+		<span>Theme</span>
+		<rq-theme-button />
+	</div>
+	@if (hasHowToPlay) {
+		<a class="btn btn-ghost item" routerLink="/how">How to play</a>
+	}
+	<button type="button" class="btn btn-ghost item" (click)="leave.emit()">Leave game</button>
+</div>

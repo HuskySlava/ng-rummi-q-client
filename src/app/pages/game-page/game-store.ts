@@ -1,0 +1,361 @@
+import {
+	computed,
+	effect,
+	inject,
+	Injectable,
+	InjectionToken,
+	linkedSignal,
+	signal,
+	untracked,
+} from "@angular/core";
+import {
+	check,
+	type Draft,
+	hasMoved,
+	type MoveTarget,
+	moveTiles,
+	orderRack,
+	refreshDraft,
+	reset,
+	type SortBy,
+	sortTiles,
+	startDraft,
+	toPlayMessage,
+	undo,
+} from "../../game/draft";
+import { problemText } from "../../game/problem-text";
+import { mergeOrder, moveInOrder } from "../../game/rack-order";
+import type { TileId } from "../../game/tiles";
+import { GameSocket } from "../../shared/api/game-socket";
+import type { GameAction, LobbyStatus, StateMessage } from "../../shared/api/protocol";
+import { RoomConnection } from "../room-shell/room-connection";
+import {
+	announcement,
+	gameOver,
+	isMyTurn,
+	type MainAction,
+	type MeldEnd,
+	opponents,
+	seatName,
+} from "./game-view";
+
+/** The part of `Storage` that the store uses. */
+export type RackStorage = Pick<Storage, "getItem" | "setItem" | "removeItem">;
+
+/** Gets the storage for the rack order. A function, because reading `sessionStorage` can throw. */
+export const RACK_STORAGE = new InjectionToken<() => RackStorage>("RACK_STORAGE", {
+	providedIn: "root",
+	factory: () => () => sessionStorage,
+});
+
+/** What I add to the server's state. */
+interface Board {
+	readonly code: string;
+	readonly status: LobbyStatus | null;
+	/** All tiles that the server has in my rack, in my order. Also those I moved to the table. */
+	readonly order: readonly TileId[];
+	/** My turn, or `null` when it isn't. */
+	readonly draft: Draft | null;
+	readonly selection: ReadonlySet<TileId>;
+}
+
+const NO_BOARD: Board = { code: "", status: null, order: [], draft: null, selection: new Set() };
+
+/** Joins the server's state with my turn, my rack order and my selection. For one game screen. */
+@Injectable()
+export class GameStore {
+	private readonly connection = inject(RoomConnection);
+	private readonly socket = inject(GameSocket);
+	private readonly storage = inject(RACK_STORAGE);
+
+	private readonly state = this.connection.state;
+
+	private readonly board = linkedSignal<StateMessage | null, Board>({
+		source: this.state,
+		computation: (state, previous) => this.nextBoard(state, previous?.value ?? NO_BOARD),
+	});
+	private readonly draft = computed(() => this.board().draft);
+	private readonly checked = computed(() => {
+		const draft = this.draft();
+		return draft && check(draft);
+	});
+
+	/** My turn is on its way to the server. Any answer or change of the connection ends that. */
+	private readonly pending = linkedSignal({
+		source: () => [this.state(), this.socket.lastError(), this.socket.status()],
+		computation: () => false,
+	});
+	private readonly nextSort = signal<SortBy>("color");
+	private readonly lastMoved = signal<{ readonly tile: TileId } | null>(null);
+
+	/** The melds to show. It can hold empty melds, so that an index stays the same during a turn. */
+	readonly table = computed(() => this.draft()?.melds ?? this.state()?.game?.table ?? []);
+	/** The tiles in my rack, in my order. */
+	readonly rack = computed(() => this.draft()?.rack ?? this.board().order);
+	/** The selected tiles. */
+	readonly selection = computed(() => this.board().selection);
+	/** The tiles I put on the table in this turn. */
+	readonly playedTiles = computed((): ReadonlySet<TileId> => {
+		const draft = this.draft();
+		const mine = new Set(draft?.startRack);
+		return new Set(draft?.melds.flat().filter((id) => mine.has(id)));
+	});
+	/** Whether I can change the table. */
+	readonly isMyTurn = computed(() => this.draft() !== null);
+	/** The other players, in turn order after me. */
+	readonly opponents = computed(() => {
+		const state = this.state();
+		return state ? opponents(state) : [];
+	});
+	/** How many tiles are left to draw. */
+	readonly pool = computed(() => this.state()?.game?.pool ?? 0);
+	/** What is wrong with a meld, by its index in `table`. */
+	readonly meldProblems = computed((): ReadonlyMap<number, string> => {
+		const draft = this.draft();
+		const texts = new Map<number, string>();
+		for (const problem of this.checked()?.problems ?? []) {
+			if (draft && problem.meld !== undefined && !texts.has(problem.meld)) {
+				texts.set(problem.meld, problemText(problem, draft));
+			}
+		}
+		return texts;
+	});
+	/** What the main button does now, or whom I wait for. */
+	readonly mainAction = computed((): MainAction => {
+		const state = this.state();
+		const draft = this.draft();
+		if (!draft) {
+			return { kind: "waiting", name: state?.game ? seatName(state, state.game.turn_seat) : "" };
+		}
+		const kind = hasMoved(draft) ? "end" : "draw";
+		const problem = kind === "end" ? this.checked()?.problems[0] : undefined;
+		const offline = this.connection.online() ? null : "Reconnecting…";
+		const reason = offline ?? (problem ? problemText(problem, draft) : null);
+		return { kind, reason, blocked: reason !== null || this.pending() };
+	});
+	/** What my first melds are worth so far, or `null` when that doesn't matter. */
+	readonly firstMeld = computed(() => {
+		const draft = this.draft();
+		return draft && !draft.melded ? (this.checked()?.firstMeldValue ?? 0) : null;
+	});
+	/** Whether there is a move to take back. */
+	readonly canUndo = computed(() => !this.pending() && (this.draft()?.history.length ?? 0) > 0);
+	/** What the next `toggleSort` sorts by. */
+	readonly sortBy = this.nextSort.asReadonly();
+	/** The end of the game, or `null` before it. */
+	readonly result = computed(() => {
+		const state = this.state();
+		return state && gameOver(state);
+	});
+	/** What the live region says about the game. */
+	readonly announcement = computed(() => {
+		const state = this.state();
+		return state ? announcement(state) : "";
+	});
+	/** The first tile of my latest move. A new object for every move. */
+	readonly moved = this.lastMoved.asReadonly();
+
+	constructor() {
+		effect(() => this.saveOrder(this.board()));
+	}
+
+	/**
+	 * A tile was pressed. `extend` adds it to the selection or takes it out. Otherwise, with other
+	 * tiles selected, the tile stands for its meld or for the rack.
+	 */
+	pressTile(id: TileId, extend: boolean, end: MeldEnd): void {
+		const { selection, order } = this.board();
+		const meld = this.table().findIndex((tiles) => tiles.includes(id));
+		if (meld >= 0 ? !this.isMyTurn() : !order.includes(id)) {
+			return;
+		}
+		if (extend || selection.has(id)) {
+			const next = new Set(selection);
+			if (!next.delete(id)) {
+				next.add(id);
+			}
+			this.select(next);
+		} else if (selection.size === 0) {
+			this.select([id]);
+		} else if (meld >= 0) {
+			this.pressMeld(meld, end);
+		} else if (!this.move({ kind: "rack" })) {
+			this.select([id]);
+		}
+	}
+
+	/** Adds the selected tiles at one end of a meld. */
+	pressMeld(meld: number, end: MeldEnd): void {
+		this.pressGap(meld, end === "start" ? 0 : (this.table()[meld]?.length ?? 0));
+	}
+
+	/** Puts the selected tiles before the tile that is at `index` in a meld now. */
+	pressGap(meld: number, index: number): void {
+		const { selection } = this.board();
+		const before = this.table()[meld]?.slice(0, index) ?? [];
+		const leaving = before.filter((id) => selection.has(id)).length;
+		this.move({ kind: "meld", meld, index: index - leaving });
+	}
+
+	/** Starts a meld with the selected tiles. */
+	pressNewMeld(): void {
+		this.move({ kind: "newMeld" });
+	}
+
+	/**
+	 * Puts the selected tiles before a tile of my rack, or at its end for `null`. That works for
+	 * rack tiles at any time, and for tiles on the table when I played them in this turn.
+	 */
+	pressRack(before: TileId | null): void {
+		const { order } = this.board();
+		const ids = this.selectedInOrder();
+		if (ids.length === 0 || ids.some((id) => !order.includes(id))) {
+			return;
+		}
+		const played = this.playedTiles();
+		if (ids.some((id) => played.has(id)) && !this.move({ kind: "rack" })) {
+			return;
+		}
+		this.setOrder(moveInOrder(order, ids, before));
+		this.select([]);
+		this.lastMoved.set({ tile: ids[0] });
+	}
+
+	/** Takes back my last move. */
+	undo(): void {
+		if (this.canUndo()) {
+			this.changeDraft(undo);
+		}
+	}
+
+	/** Takes back all my moves. */
+	reset(): void {
+		if (this.canUndo()) {
+			this.changeDraft(reset);
+		}
+	}
+
+	/** Sorts my rack: by colour, the next time by number, and so on. */
+	toggleSort(): void {
+		const by = this.nextSort();
+		this.setOrder(sortTiles(this.board().order, by));
+		this.nextSort.set(by === "color" ? "number" : "color");
+	}
+
+	/** Ends my turn by drawing a tile. */
+	draw(): void {
+		const action = this.mainAction();
+		if (action.kind === "draw" && !action.blocked) {
+			this.send({ type: "draw" });
+		}
+	}
+
+	/** Ends my turn with the table as it is now. */
+	endTurn(): void {
+		const action = this.mainAction();
+		const draft = this.draft();
+		if (draft && action.kind === "end" && !action.blocked) {
+			this.send(toPlayMessage(draft));
+		}
+	}
+
+	private send(message: GameAction): void {
+		this.socket.send(message);
+		this.pending.set(true);
+	}
+
+	/** Moves the selected tiles. Returns whether anything changed. */
+	private move(to: MoveTarget): boolean {
+		const draft = this.draft();
+		const ids = this.selectedInOrder();
+		if (!draft || this.pending()) {
+			return false;
+		}
+		const next = moveTiles(draft, ids, to);
+		if (next === draft) {
+			return false;
+		}
+		this.changeDraft(() => next);
+		this.lastMoved.set({ tile: ids[0] });
+		return true;
+	}
+
+	/** Changes my turn. The selection was for the table as it was, so it goes. */
+	private changeDraft(change: (draft: Draft) => Draft): void {
+		this.board.update((board) => ({
+			...board,
+			draft: board.draft && change(board.draft),
+			selection: new Set(),
+		}));
+	}
+
+	/** The selection as it is on the screen: the table first, then the rack. */
+	private selectedInOrder(): TileId[] {
+		const { selection } = this.board();
+		return [...this.table().flat(), ...this.rack()].filter((id) => selection.has(id));
+	}
+
+	private select(ids: Iterable<TileId>): void {
+		this.board.update((board) => ({ ...board, selection: new Set(ids) }));
+	}
+
+	private setOrder(order: readonly TileId[]): void {
+		this.board.update((board) => ({
+			...board,
+			order,
+			draft: board.draft && orderRack(board.draft, order),
+		}));
+	}
+
+	private nextBoard(state: StateMessage | null, last: Board): Board {
+		if (!state) {
+			return NO_BOARD;
+		}
+		const { code, status } = state.lobby;
+		const same = last.code === code;
+		// A rematch deals new tiles, so the old order means nothing.
+		const rematch = same && last.status === "finished" && status === "playing";
+		const known = rematch ? [] : same ? last.order : this.loadOrder(code);
+		const order = mergeOrder(known, state.you.rack);
+
+		let draft: Draft | null = null;
+		if (isMyTurn(state)) {
+			const mine = { you: { ...state.you, rack: order }, game: state.game };
+			draft = same && last.draft ? refreshDraft(last.draft, mine) : startDraft(mine);
+		}
+		const usable = new Set([...order, ...(draft?.melds.flat() ?? [])]);
+		const selection = new Set(same ? [...last.selection].filter((id) => usable.has(id)) : []);
+		return { code, status, order, draft, selection };
+	}
+
+	private loadOrder(code: string): TileId[] {
+		try {
+			const saved: unknown = JSON.parse(this.storage().getItem(storageKey(code)) ?? "[]");
+			return Array.isArray(saved) ? saved.filter((id) => typeof id === "string") : [];
+		} catch {
+			// Storage is blocked, or the text is not JSON.
+			return [];
+		}
+	}
+
+	private saveOrder({ code, status, order }: Board): void {
+		if (status === null) {
+			return;
+		}
+		untracked(() => {
+			try {
+				if (status === "playing") {
+					this.storage().setItem(storageKey(code), JSON.stringify(order));
+				} else {
+					this.storage().removeItem(storageKey(code));
+				}
+			} catch {
+				// Storage is blocked or full: the order still holds until the page closes.
+			}
+		});
+	}
+}
+
+function storageKey(code: string): string {
+	return `rq-rack-${code}`;
+}

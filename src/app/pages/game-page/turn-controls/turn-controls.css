@@ -1,0 +1,55 @@
+:host {
+	display: grid;
+	align-content: center;
+	gap: var(--space-4);
+	width: calc(var(--space-48) * 5);
+	padding: var(--space-8) var(--space-16) var(--space-8) 0;
+}
+
+/* Both lines keep their height, so the buttons don't move when a text comes or goes. */
+.line {
+	min-height: calc(1em * var(--lh-text));
+	color: var(--text-2);
+	font-size: var(--fs-13);
+	text-align: center;
+}
+
+.meter.good {
+	color: var(--good);
+}
+
+.buttons {
+	display: grid;
+	grid-template-columns: 1fr 1fr;
+	gap: var(--space-8);
+}
+
+.main {
+	grid-column: 1 / -1;
+}
+
+/* As high as the button that it stands for. */
+.waiting {
+	display: grid;
+	place-items: center;
+	min-height: calc(var(--touch) + var(--space-8));
+	color: var(--text-2);
+	overflow-wrap: anywhere;
+	text-align: center;
+}
+
+@media (max-width: 600px) {
+	:host {
+		width: auto;
+		padding: 0 var(--space-16) var(--space-8);
+	}
+
+	.buttons {
+		grid-template-columns: 1fr auto auto;
+		align-items: center;
+	}
+
+	.main {
+		grid-column: auto;
+	}
+}

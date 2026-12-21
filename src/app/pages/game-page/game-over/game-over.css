@@ -1,0 +1,39 @@
+:host {
+	display: grid;
+	justify-items: center;
+	gap: var(--space-12);
+	padding: var(--space-24) var(--space-16);
+	animation: game-over-in var(--t-fade) var(--ease);
+}
+
+.winner {
+	font-size: var(--fs-17);
+}
+
+.scores {
+	width: 100%;
+	max-width: var(--width-column);
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.score {
+	display: flex;
+	justify-content: space-between;
+	gap: var(--space-16);
+	padding: var(--space-8) 0;
+	border-bottom: var(--line-w) solid var(--line);
+	font-variant-numeric: tabular-nums;
+}
+
+.name {
+	min-width: 0;
+	overflow-wrap: anywhere;
+}
+
+@keyframes game-over-in {
+	from {
+		opacity: 0;
+	}
+}

@@ -1,0 +1,16 @@
+:host {
+	display: flex;
+}
+
+.button {
+	display: block;
+	padding: 0;
+	border: 0;
+	border-radius: calc(var(--tile-w) * .18);
+	background: none;
+	cursor: pointer;
+	/* A long press selects the tile, so the browser must not select text or zoom. */
+	touch-action: manipulation;
+	user-select: none;
+	-webkit-touch-callout: none;
+}

@@ -1,0 +1,32 @@
+<p class="line meter" [class.good]="(firstMeld() ?? 0) >= firstMeldMin">
+	@if (firstMeld() !== null) {
+		First meld: {{ firstMeld() }} of {{ firstMeldMin }}
+	}
+</p>
+<div class="buttons">
+	@if (turn(); as main) {
+		<button
+			type="button"
+			class="btn btn-accent btn-lg main"
+			aria-describedby="turn-reason"
+			[disabled]="main.blocked"
+			(click)="pressMain()"
+		>
+			{{ main.kind === "draw" ? "Draw" : "End turn" }}
+		</button>
+	} @else {
+		<p class="main waiting">Waiting for {{ waitingFor() }}</p>
+	}
+	<button type="button" class="btn" [disabled]="!canUndo()" (click)="undo.emit()">
+		<rq-icon name="undo" [size]="16" />Undo
+	</button>
+	<button
+		type="button"
+		class="btn"
+		[attr.aria-label]="sortBy() === 'color' ? 'Sort by colour' : 'Sort by number'"
+		(click)="sort.emit()"
+	>
+		<rq-icon name="sort" [size]="16" />Sort
+	</button>
+</div>
+<p id="turn-reason" class="line reason">{{ turn()?.reason }}</p>

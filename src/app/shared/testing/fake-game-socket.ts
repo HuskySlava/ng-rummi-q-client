@@ -57,13 +57,27 @@ export class FakeGameSocket implements Pick<
 	}
 }
 
-/** For specs only: the waiting lobby from `docs/PROTOCOL.md`. */
-export async function waitingExample(): Promise<StateMessage> {
-	const example = (await protocolExamples())["s_state_waiting"];
+async function stateExample(name: string): Promise<StateMessage> {
+	const example = (await protocolExamples())[name];
 	if (!isStateMessage(example)) {
-		throw new Error("The example s_state_waiting is not a state message.");
+		throw new Error(`The example ${name} is not a state message.`);
 	}
 	return example;
+}
+
+/** For specs only: the waiting lobby from `docs/PROTOCOL.md`. */
+export function waitingExample(): Promise<StateMessage> {
+	return stateExample("s_state_waiting");
+}
+
+/** For specs only: the running game from `docs/PROTOCOL.md`. It is my turn, on seat 1. */
+export function playingExample(): Promise<StateMessage> {
+	return stateExample("s_state_playing");
+}
+
+/** For specs only: the finished game from `docs/PROTOCOL.md`. I won, on seat 1. */
+export function finishedExample(): Promise<StateMessage> {
+	return stateExample("s_state_finished");
 }
 
 /** For specs only: a taken seat. Bots are ready, people are not unless the spec says so. */
