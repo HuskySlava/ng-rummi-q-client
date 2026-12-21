@@ -7,4 +7,9 @@ export const routes: Routes = [
 	{ path: '',  component: WelcomePage },
 	{ path: 'game',  component: GamePage },
 	{ path: 'leaderboard',  component: LeaderboardPage },
+	// For developers: nothing links to it.
+	{
+		path: "dev/tiles",
+		loadComponent: () => import("./pages/dev-tiles-page/dev-tiles-page").then((m) => m.DevTilesPage),
+	},
 ];

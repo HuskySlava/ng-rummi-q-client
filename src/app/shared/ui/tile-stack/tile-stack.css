@@ -1,0 +1,27 @@
+:host {
+	display: inline-flex;
+	align-items: center;
+	gap: calc(var(--tile-w) * .1);
+}
+
+/* Big enough for three turned tiles, so the size doesn't change with the count. */
+.fan {
+	display: grid;
+	place-content: center;
+	width: calc(var(--tile-w) * 1.7);
+	height: calc(var(--tile-w) * 1.5);
+}
+
+.fan rq-tile {
+	grid-area: 1 / 1;
+	transform: translateX(calc(var(--tile-w) * .12 * var(--turn))) rotate(calc(10deg * var(--turn)));
+	transform-origin: 50% 100%;
+}
+
+.count {
+	color: var(--text);
+	font-family: var(--font-round);
+	font-size: calc(var(--tile-w) * .4);
+	font-weight: 700;
+	line-height: var(--lh-headline);
+}

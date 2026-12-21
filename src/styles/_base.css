@@ -76,5 +76,7 @@ textarea {
 		--t-fast: 1ms;
 		--t-base: 1ms;
 		--t-slow: 1ms;
+		/* A glow is a fade, not travel, so it only gets shorter. */
+		--t-glow: 120ms;
 	}
 }
