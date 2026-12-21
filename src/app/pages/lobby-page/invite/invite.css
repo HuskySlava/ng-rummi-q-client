@@ -1,0 +1,17 @@
+:host {
+	display: flex;
+	flex-wrap: wrap;
+	justify-content: center;
+	gap: var(--space-8);
+}
+
+.link {
+	flex-basis: 100%;
+}
+
+/* Sharing is for phones. */
+@media (min-width: 601px) {
+	.share {
+		display: none;
+	}
+}

@@ -35,6 +35,8 @@
 	--t-base: 220ms;
 	--t-slow: 420ms;
 	--t-glow: 1200ms;
+	/* Something that comes or goes: as long as --t-base, but still a fade under reduced motion. */
+	--t-fade: 220ms;
 	/* One turn of the spinner. Reduced motion keeps it: there the spinner fades instead. */
 	--t-spin: 840ms;
 	--ease: cubic-bezier(.2, .8, .2, 1);

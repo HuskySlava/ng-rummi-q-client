@@ -1,0 +1,81 @@
+// For specs only: the app must never import this file.
+import { signal } from "@angular/core";
+import type { GameSocket, SocketError, SocketStatus } from "../api/game-socket";
+import type { ErrorCode, GameAction, SeatState, StateMessage } from "../api/protocol";
+import { isStateMessage } from "../api/protocol-guards";
+import { protocolExamples } from "./protocol-examples";
+
+/** For specs only: a `GameSocket` without a network. The spec plays the server. */
+export class FakeGameSocket implements Pick<
+	GameSocket,
+	"status" | "state" | "lastError" | "connect" | "send" | "close"
+> {
+	readonly status = signal<SocketStatus>("closed");
+	readonly state = signal<StateMessage | null>(null);
+	readonly lastError = signal<SocketError | null>(null);
+
+	/** Every call in order: `connect CODE`, `close`, or the message that was sent. */
+	readonly calls: (string | GameAction)[] = [];
+	private errors = 0;
+
+	/** Only the messages. */
+	get sent(): GameAction[] {
+		return this.calls.filter((call) => typeof call !== "string");
+	}
+
+	connect(code: string): void {
+		this.calls.push(`connect ${code}`);
+		this.state.set(null);
+		this.lastError.set(null);
+		this.status.set("connecting");
+	}
+
+	/** Like the real one, it drops the message unless the connection is open. */
+	send(message: GameAction): void {
+		if (this.status() === "open") {
+			this.calls.push(message);
+		}
+	}
+
+	close(): void {
+		this.calls.push("close");
+		this.status.set("closed");
+	}
+
+	/** The server sends a state. */
+	receive(state: StateMessage): void {
+		this.status.set("open");
+		this.state.set(state);
+	}
+
+	/** The server refuses something. A final error also ends the connection. */
+	refuse(code: ErrorCode, message: string, final = false): void {
+		this.lastError.set({ error: { code, message }, count: ++this.errors });
+		if (final) {
+			this.status.set("closed");
+		}
+	}
+}
+
+/** For specs only: the waiting lobby from `docs/PROTOCOL.md`. */
+export async function waitingExample(): Promise<StateMessage> {
+	const example = (await protocolExamples())["s_state_waiting"];
+	if (!isStateMessage(example)) {
+		throw new Error("The example s_state_waiting is not a state message.");
+	}
+	return example;
+}
+
+/** For specs only: a taken seat. Bots are ready, people are not unless the spec says so. */
+export function seat(index: number, name: string, more: Partial<SeatState> = {}): SeatState {
+	return {
+		seat: index,
+		name,
+		bot: false,
+		ready: more.bot ?? false,
+		connected: true,
+		tiles: 0,
+		melded: false,
+		...more,
+	};
+}

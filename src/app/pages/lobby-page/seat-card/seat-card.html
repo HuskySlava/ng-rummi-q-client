@@ -1,0 +1,50 @@
+@if (taken(); as player) {
+	<div class="content taken" animate.enter="enter" animate.leave="leave">
+		<span class="avatar" aria-hidden="true" [attr.data-seat]="player.seat">{{ initial() }}</span>
+		<p class="name">{{ player.name }}</p>
+		<p class="tags">
+			@if (player.isYou) {
+				<span class="pill">You</span>
+			}
+			@if (player.isHost) {
+				<span class="pill"><rq-icon name="crown" [size]="16" />Host</span>
+			}
+			@if (player.bot) {
+				<span class="pill"><rq-icon name="bot" [size]="16" />Bot</span>
+			}
+		</p>
+		<p class="ready" [class.on]="player.ready">
+			@if (player.ready) {
+				<rq-icon name="check" [size]="16" />Ready
+			} @else {
+				Not ready
+			}
+		</p>
+		@if (player.bot && canManage()) {
+			<button
+				type="button"
+				class="btn btn-ghost close"
+				[attr.aria-label]="'Remove ' + player.name"
+				[disabled]="disabled()"
+				(click)="remove()"
+			>
+				<rq-icon name="close" [size]="16" />
+			</button>
+		}
+	</div>
+} @else {
+	<div class="content free" animate.enter="enter" animate.leave="leave">
+		<p>Waiting…</p>
+		@if (canManage()) {
+			<button
+				#addButton
+				type="button"
+				class="btn btn-sm"
+				[disabled]="disabled()"
+				(click)="addBot.emit()"
+			>
+				Add bot
+			</button>
+		}
+	</div>
+}

@@ -1,0 +1,134 @@
+:host {
+	display: grid;
+	height: 100%;
+	min-height: calc(var(--touch) * 4);
+}
+
+/* Both kinds share one cell, so a seat that fades out doesn't push the one that comes in. */
+.content {
+	position: relative;
+	grid-area: 1 / 1;
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: var(--space-8);
+	min-width: 0;
+	padding: var(--space-16) var(--space-8);
+	border-radius: var(--radius-card);
+	text-align: center;
+}
+
+.taken {
+	background-color: var(--surface);
+	box-shadow: var(--shadow-1);
+}
+
+.free {
+	justify-content: center;
+	border: var(--ring-w) dashed var(--line);
+	color: var(--text-2);
+}
+
+.avatar {
+	display: grid;
+	place-items: center;
+	width: var(--space-48);
+	height: var(--space-48);
+	border-radius: var(--radius-pill);
+	background-color: var(--tile-red);
+	color: var(--tile-face);
+	font-family: var(--font-round);
+	font-size: var(--fs-22);
+	font-weight: 700;
+	line-height: var(--lh-headline);
+}
+
+.avatar[data-seat="1"] {
+	background-color: var(--tile-blue);
+}
+
+.avatar[data-seat="2"] {
+	background-color: var(--tile-black);
+}
+
+.avatar[data-seat="3"] {
+	background-color: var(--tile-purple);
+}
+
+.name {
+	max-width: 100%;
+	font-weight: 600;
+	overflow-wrap: anywhere;
+}
+
+.tags {
+	display: flex;
+	flex-wrap: wrap;
+	justify-content: center;
+	gap: var(--space-4);
+}
+
+.ready {
+	display: inline-flex;
+	align-items: center;
+	gap: var(--space-4);
+	margin-top: auto;
+	color: var(--text-2);
+	font-size: var(--fs-13);
+}
+
+.ready.on {
+	color: var(--good);
+}
+
+.close {
+	position: absolute;
+	top: 0;
+	right: 0;
+	padding: 0;
+}
+
+.enter {
+	animation: seat-in var(--t-fade) var(--ease);
+}
+
+.leave {
+	animation: seat-out var(--t-fade) var(--ease) forwards;
+	pointer-events: none;
+}
+
+@keyframes seat-in {
+	from {
+		opacity: 0;
+		transform: translateY(var(--space-8));
+	}
+}
+
+@keyframes seat-out {
+	to {
+		opacity: 0;
+		transform: translateY(var(--space-8));
+	}
+}
+
+@keyframes seat-fade-in {
+	from {
+		opacity: 0;
+	}
+}
+
+@keyframes seat-fade-out {
+	to {
+		opacity: 0;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.enter {
+		animation-name: seat-fade-in;
+	}
+
+	.leave {
+		animation-name: seat-fade-out;
+	}
+}

@@ -1,0 +1,85 @@
+<p class="visually-hidden" role="status">{{ announcement() }}</p>
+
+@if (reconnecting()) {
+	<p class="banner">Reconnecting…</p>
+}
+
+@if (view() !== "failed" && view() !== "opening") {
+	<div class="toolbar">
+		<button type="button" class="btn btn-ghost" (click)="leave()">
+			<rq-icon name="back" />Leave
+		</button>
+	</div>
+}
+
+@switch (view()) {
+	@case ("failed") {
+		<div class="message">
+			<h1>{{ failure() }}</h1>
+			<button type="button" class="btn btn-accent btn-lg" (click)="goHome()">Back home</button>
+		</div>
+	}
+	@case ("setup") {
+		<div class="message">
+			<span class="spinner" aria-hidden="true"></span>
+			<h1>Setting up your game…</h1>
+		</div>
+	}
+	@case ("opening") {
+		<div class="message"><h1>Opening the game…</h1></div>
+	}
+	@default {
+		<header class="intro">
+			<h1 class="code">{{ code() }}</h1>
+			<app-invite [code]="code()" />
+		</header>
+
+		@if (view() === "lobby") {
+			<ul class="seats">
+				@for (slot of slots(); track slot.seat) {
+					<li>
+						<app-seat-card
+							[slot]="slot"
+							[canManage]="isHost()"
+							[disabled]="!online()"
+							(addBot)="addBot()"
+							(removeBot)="removeBot(slot.seat)"
+						/>
+					</li>
+				}
+			</ul>
+
+			<div class="actions">
+				<button
+					type="button"
+					class="btn btn-lg"
+					[attr.aria-pressed]="ready()"
+					[disabled]="!online()"
+					(click)="toggleReady()"
+				>
+					@if (ready()) {
+						<rq-icon name="check" />
+					}
+					Ready
+				</button>
+				@if (isHost()) {
+					<button
+						type="button"
+						class="btn btn-accent btn-lg"
+						aria-describedby="start-problem"
+						[disabled]="!online() || startProblem() !== null"
+						(click)="start()"
+					>
+						Start game
+					</button>
+				}
+			</div>
+			@if (isHost()) {
+				<p id="start-problem" class="problem">{{ startProblem() }}</p>
+			}
+			<p class="error" role="alert">{{ notice() }}</p>
+		} @else if (!reconnecting()) {
+			<p class="problem">Connecting…</p>
+		}
+	}
+}
