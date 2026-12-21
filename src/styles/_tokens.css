@@ -34,13 +34,19 @@
 	--t-fast: 120ms;
 	--t-base: 220ms;
 	--t-slow: 420ms;
+	--t-glow: 1200ms;
 	--ease: cubic-bezier(.2, .8, .2, 1);
 	--ease-spring: cubic-bezier(.34, 1.56, .64, 1);
 
 	--line-w: 1px;
 	--ring-w: 2px;
 	--touch: 44px;
-	--tile-w: 44px;
+
+	/* The width of a tile, and its three fixed sizes. */
+	--tile-w-s: 36px;
+	--tile-w-m: 44px;
+	--tile-w-l: 56px;
+	--tile-w: var(--tile-w-m);
 
 	/* The widest a column of buttons, and a page of content, may grow. */
 	--width-actions: 200px;
@@ -49,19 +55,30 @@
 
 @media (max-width: 600px) {
 	:root {
-		--tile-w: 36px;
+		--tile-w: var(--tile-w-s);
 	}
 }
 
 @media (min-width: 1200px) {
 	:root {
-		--tile-w: 56px;
+		--tile-w: var(--tile-w-l);
 	}
 }
 
-/* Light is the default. */
+/* Made from a themed colour, so it is worked out again wherever a theme starts. */
 :root,
-html[data-theme="light"] {
+[data-theme="light"],
+[data-theme="dark"] {
+	--tile-shine: color-mix(in srgb, var(--tile-face), white 70%);
+}
+
+/*
+ * Light is the default. `data-theme` also works on a part of the page. The `html` selectors
+ * stay: they are stronger than `:root`, so a forced theme wins over the system's.
+ */
+:root,
+html[data-theme="light"],
+[data-theme="light"] {
 	--bg: #F2F2F4;
 	--surface: #FFFFFF;
 	--surface-2: #E9E9ED;
@@ -104,7 +121,8 @@ html[data-theme="light"] {
 	}
 }
 
-html[data-theme="dark"] {
+html[data-theme="dark"],
+[data-theme="dark"] {
 	--bg: #0E0E10;
 	--surface: #1A1A1E;
 	--surface-2: #25252B;

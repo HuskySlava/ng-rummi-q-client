@@ -49,6 +49,8 @@ describe("colour tokens", () => {
 		{ place: "forced light", theme: "light", media: false, selector: 'html[data-theme="light"]' },
 		{ place: "dark by system", theme: "dark", media: true, selector: ":root" },
 		{ place: "forced dark", theme: "dark", media: false, selector: 'html[data-theme="dark"]' },
+		{ place: "light part of a page", theme: "light", media: false, selector: '[data-theme="light"]' },
+		{ place: "dark part of a page", theme: "dark", media: false, selector: '[data-theme="dark"]' },
 	] as const)("match the design doc: $place", async ({ theme, media, selector }) => {
 		const css = (await readText("src/styles/_tokens.css")).replace(/\/\*[\s\S]*?\*\//g, "");
 		const rules = media ? (DARK_MEDIA.exec(css)?.[1] ?? "") : css.replace(ANY_MEDIA, "");

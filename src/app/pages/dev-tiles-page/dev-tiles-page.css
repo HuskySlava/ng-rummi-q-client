@@ -1,0 +1,45 @@
+h1 {
+	padding: var(--space-16);
+}
+
+.themes {
+	display: grid;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+/* The body's text colour is already worked out for the page's theme, so each column sets its own. */
+.theme {
+	padding: var(--space-16);
+	background-color: var(--bg);
+	color: var(--text);
+}
+
+.theme[data-theme="light"] {
+	color-scheme: light;
+}
+
+.theme[data-theme="dark"] {
+	color-scheme: dark;
+}
+
+.sheet,
+.extras {
+	margin-top: var(--space-24);
+}
+
+/* Holds the glow of a played tile almost still, or it would be gone before anyone scrolls to it. */
+.sheet {
+	--t-glow: 86400s;
+}
+
+.row {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: var(--space-8);
+	margin-block: var(--space-12);
+}
+
+.wide {
+	--tile-w: calc(var(--tile-w-l) * 2);
+}

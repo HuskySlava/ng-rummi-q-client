@@ -1,0 +1,6 @@
+<span class="fan" aria-hidden="true">
+	@for (turn of turns(); track $index) {
+		<rq-tile faceDown [style.--turn]="turn" />
+	}
+</span>
+<span class="count">{{ count() }}</span>

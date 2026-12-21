@@ -1,0 +1,38 @@
+<h1>Tiles</h1>
+<div class="themes">
+	@for (theme of themes; track theme.id) {
+		<div class="theme" [attr.data-theme]="theme.id">
+			<h2>{{ theme.name }}</h2>
+			@for (size of sizes; track size.id) {
+				@for (state of states; track state) {
+					<section class="sheet">
+						<h3>{{ size.name }}, {{ state }}</h3>
+						<div class="row">
+							@for (id of tiles; track id) {
+								<rq-tile [tile]="id" [size]="size.id" [state]="state" />
+							}
+						</div>
+					</section>
+				}
+			}
+			<div class="extras">
+				<h3>Face down</h3>
+				<div class="row">
+					@for (size of sizes; track size.id) {
+						<rq-tile faceDown [size]="size.id" />
+					}
+				</div>
+				<h3>Stacks</h3>
+				<div class="row">
+					@for (count of counts; track count) {
+						<rq-tile-stack [count]="count" />
+					}
+				</div>
+				<h3>Inherited width</h3>
+				<div class="row wide">
+					<rq-tile [tile]="sample" />
+				</div>
+			</div>
+		</div>
+	}
+</div>
