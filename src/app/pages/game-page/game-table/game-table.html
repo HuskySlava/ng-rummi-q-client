@@ -16,6 +16,12 @@
 		/>
 	}
 	@if (editable()) {
-		<button type="button" class="new-meld" (click)="newMeld.emit()">New meld</button>
+		<button
+			type="button"
+			class="new-meld"
+			[rqDropZone]="{ kind: 'newMeld' }"
+			(click)="newMeld.emit()"
+			>New meld</button
+		>
 	}
 </div>

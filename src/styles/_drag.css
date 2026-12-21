@@ -1,0 +1,82 @@
+/*
+ * What dragging does to tiles, on the table and in the rack. The measured element
+ * (.rq-draggable) stays still, and only the body in it moves.
+ */
+.rq-draggable {
+	display: block;
+	/* Or the browser would scroll instead of drag. Not on anything around the tiles. */
+	touch-action: none;
+	user-select: none;
+	-webkit-touch-callout: none;
+}
+
+.rq-drag-body {
+	display: block;
+	transition:
+		transform var(--t-fast) var(--ease),
+		opacity var(--t-fast) var(--ease);
+}
+
+.rq-ghost .rq-drag-body {
+	opacity: .3;
+}
+
+.rq-nudge .rq-drag-body {
+	animation: rq-nudge var(--t-base) var(--ease);
+}
+
+@keyframes rq-nudge {
+	50% {
+		transform: translateX(var(--space-4));
+	}
+}
+
+/* The tiles around the gap where the dragged one will land. */
+.rq-slide-left .rq-drag-body {
+	transform: translateX(calc(var(--space-12) * -1));
+}
+
+.rq-slide-right .rq-drag-body {
+	transform: translateX(var(--space-12));
+}
+
+/* The insertion line, in the space between two slots. A slot has a position and --tile-gap. */
+.rq-line-before::before,
+.rq-line-after::after {
+	content: "";
+	position: absolute;
+	z-index: 1;
+	top: 0;
+	bottom: 0;
+	width: var(--ring-w);
+	border-radius: var(--radius-pill);
+	background-color: var(--accent);
+	pointer-events: none;
+}
+
+.rq-line-before::before {
+	left: calc((var(--tile-gap) + var(--ring-w)) / -2);
+}
+
+.rq-line-after::after {
+	right: calc((var(--tile-gap) + var(--ring-w)) / -2);
+}
+
+/* Tiles that slide apart show the place already. */
+@media (prefers-reduced-motion: no-preference) {
+	.rq-slides .rq-line-before::before,
+	.rq-slides .rq-line-after::after {
+		content: none;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.rq-nudge .rq-drag-body {
+		animation: none;
+	}
+
+	.rq-slide-left .rq-drag-body,
+	.rq-slide-right .rq-drag-body {
+		transform: none;
+	}
+}

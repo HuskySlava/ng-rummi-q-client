@@ -385,6 +385,131 @@ describe("GameStore", () => {
 		});
 	});
 
+	describe("place", () => {
+		beforeEach(() => start());
+
+		it("puts a tile into a meld, a new meld and the rack", () => {
+			expect(store.place(["r08a"], { kind: "meld", meld: 0, index: 3 })).toBe(true);
+			expect(table()).toEqual([`${RUN} r08a`, GROUP]);
+			expect(store.moved()).toEqual({ tile: "r08a" });
+			expect(store.place(["r04a"], { kind: "newMeld" })).toBe(true);
+			expect(table()).toEqual([`${RUN} r08a`, GROUP, "r04a"]);
+			expect(store.place(["r08a"], { kind: "rack", index: 0 })).toBe(true);
+			expect(table()).toEqual([RUN, GROUP, "r04a"]);
+			expect(rack()).toBe("r08a k01a");
+		});
+
+		it.each([
+			[0, 3, "r06a r07a r05a"],
+			[0, 2, "r06a r05a r07a"],
+			[2, 0, "r07a r05a r06a"],
+			[2, 1, "r05a r07a r06a"],
+		])("moves tile %i of a meld to its gap %i", (from, index, expected) => {
+			const id = tiles(RUN)[from];
+			expect(store.place([id], { kind: "meld", meld: 0, index })).toBe(true);
+			expect(table()[0]).toBe(expected);
+		});
+
+		it.each([0, 1])("changes nothing at gap %i, beside the tile", (index) => {
+			select("k01a");
+			expect(store.place(["r05a"], { kind: "meld", meld: 0, index })).toBe(false);
+			expect(store.place(["r08a"], { kind: "rack", index })).toBe(false);
+			expect(store.canUndo()).toBe(false);
+			expect(selection()).toBe("k01a");
+		});
+
+		it("moves several tiles as one step, and clears the selection", () => {
+			select("r05a", "r08a");
+			expect(store.place(["r05a", "r08a"], { kind: "meld", meld: 0, index: 2 })).toBe(true);
+			expect(table()[0]).toBe("r06a r05a r08a r07a");
+			expect(selection()).toBe("");
+			store.undo();
+			expect(table()).toEqual([RUN, GROUP]);
+			expect(store.canUndo()).toBe(false);
+		});
+
+		it.each([
+			["r08a", 3, "r04a k01a r08a"],
+			["r08a", 2, "r04a r08a k01a"],
+			["k01a", 0, "k01a r08a r04a"],
+			["k01a", 1, "r08a k01a r04a"],
+		])("moves %s in the rack to gap %i", (id, index, expected) => {
+			expect(store.place([id], { kind: "rack", index })).toBe(true);
+			expect(rack()).toBe(expected);
+			expect(store.canUndo()).toBe(false);
+		});
+
+		it("finds the place in the rack when the gap is before a tile that moves too", () => {
+			expect(store.place(["r08a", "r04a"], { kind: "rack", index: 1 })).toBe(false);
+			expect(store.place(["r08a", "k01a"], { kind: "rack", index: 2 })).toBe(true);
+			expect(rack()).toBe("r04a r08a k01a");
+		});
+
+		it("takes a tile back to the gap that is shown, past those on the table", () => {
+			store.place(["r08a", "r04a"], { kind: "newMeld" });
+			expect(rack()).toBe("k01a");
+			expect(store.place(["r08a"], { kind: "rack", index: 1 })).toBe(true);
+			expect(rack()).toBe("k01a r08a");
+		});
+
+		it("takes nothing back that isn't mine", () => {
+			expect(store.place(["r05a"], { kind: "rack", index: 0 })).toBe(false);
+			expect(table()).toEqual([RUN, GROUP]);
+		});
+	});
+
+	describe("what can be dragged", () => {
+		it("is the rack and, once I have melded, the table", () => {
+			start();
+			expect(store.canLift(["r08a", "r05a"])).toBe(true);
+			expect(store.canLift(["p13a"])).toBe(false);
+			expect(store.canLift([])).toBe(false);
+		});
+
+		it("is only what I played before my first meld", () => {
+			start({ melded: false });
+			store.place(["r08a"], { kind: "newMeld" });
+			expect(store.canLift(["r08a", "r04a"])).toBe(true);
+			expect(store.canLift(["r05a"])).toBe(false);
+			expect(store.canLift(["r08a", "r05a"])).toBe(false);
+		});
+
+		it("is only the rack when it isn't my turn, and only to the rack", () => {
+			start({ turn: ADA });
+			expect(store.canLift(["r08a"])).toBe(true);
+			expect(store.canLift(["r05a"])).toBe(false);
+			expect(store.canPlace(["r08a"], "rack")).toBe(true);
+			expect(store.canPlace(["r08a"], "meld")).toBe(false);
+			expect(store.canPlace(["r08a"], "newMeld")).toBe(false);
+		});
+
+		it("is only the rack while the server answers", () => {
+			start();
+			store.place(["r08a"], { kind: "meld", meld: 0, index: 3 });
+			expect(store.canPlace(["r08a"], "meld")).toBe(true);
+			store.endTurn();
+			expect(store.canLift(["r08a"])).toBe(false);
+			expect(store.canLift(["r05a"])).toBe(false);
+			expect(store.canLift(["r04a"])).toBe(true);
+			expect(store.canPlace(["r04a"], "meld")).toBe(false);
+			expect(store.canPlace(["r04a"], "rack")).toBe(true);
+		});
+
+		it("goes to the rack only when all of it is mine", () => {
+			start();
+			store.place(["r08a"], { kind: "newMeld" });
+			expect(store.canPlace(["r08a", "r04a"], "rack")).toBe(true);
+			expect(store.canPlace(["r08a", "r05a"], "rack")).toBe(false);
+		});
+
+		it("is the selection in the order of the screen, or one tile outside it", () => {
+			start();
+			select("k01a", "r08a", "r07a");
+			expect(store.dragIds("k01a")).toEqual(["r07a", "r08a", "k01a"]);
+			expect(store.dragIds("r04a")).toEqual(["r04a"]);
+		});
+	});
+
 	describe("when it isn't my turn", () => {
 		beforeEach(() => start({ turn: ADA }));
 

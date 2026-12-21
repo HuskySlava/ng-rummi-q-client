@@ -2,6 +2,8 @@ import { ChangeDetectionStrategy, Component, computed, input, output } from "@an
 import type { TileId } from "../../../game/tiles";
 import { tileName } from "../../../shared/models/tile";
 import { Tile } from "../../../shared/ui/tile/tile";
+import { Draggable } from "../drag/draggable";
+import { DropZone } from "../drag/drop-zone";
 import { clickedHalf, type MeldEnd, nearerEnd } from "../game-view";
 import { TileButton, type TilePress } from "../tile-button/tile-button";
 import { TileGap } from "../tile-gap/tile-gap";
@@ -16,7 +18,7 @@ export interface MeldTilePress {
 /** One meld on the table, with what is wrong with it. */
 @Component({
 	selector: "app-table-meld",
-	imports: [Tile, TileButton, TileGap],
+	imports: [Draggable, DropZone, Tile, TileButton, TileGap],
 	templateUrl: "./table-meld.html",
 	styleUrl: "./table-meld.css",
 	changeDetection: ChangeDetectionStrategy.OnPush,

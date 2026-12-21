@@ -35,6 +35,7 @@
 	transition: opacity var(--t-fast) var(--ease);
 }
 
+:host(.rq-drop-active) .button::before,
 .button:focus-visible::before {
 	opacity: 1;
 }

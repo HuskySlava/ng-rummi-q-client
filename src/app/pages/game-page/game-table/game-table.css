@@ -27,6 +27,19 @@
 	background: none;
 	color: var(--text-2);
 	cursor: pointer;
+	transition: transform var(--t-fast) var(--ease);
+}
+
+.new-meld.rq-drop-active {
+	border-color: var(--accent);
+	color: var(--text);
+	transform: scale(1.08);
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.new-meld.rq-drop-active {
+		transform: none;
+	}
 }
 
 /* In the middle when it is alone. */

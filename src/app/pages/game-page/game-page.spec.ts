@@ -230,6 +230,58 @@ describe("GamePage", () => {
 		expect(melds()).toEqual([RUN, GROUP]);
 	});
 
+	describe("dragging", () => {
+		/** Gives an element a place, because nothing is laid out here. */
+		function put(selector: string, x: number, y: number, width: number, height = 50, step = 0) {
+			element.querySelectorAll(selector).forEach((one, i) => {
+				const rect = new DOMRect(x + i * step, y, width, height);
+				vi.spyOn(one, "getBoundingClientRect").mockReturnValue(rect);
+			});
+		}
+
+		/** The table is above y = 300 with the first meld at 100, the rack is below at 400. */
+		function layOut(): void {
+			put("app-game-table", 0, 0, 1000, 300);
+			put(".meld", 0, 100, 200, 50, 300);
+			put(".new-meld", 700, 100, 200);
+			put(".meld .rq-draggable", 0, 100, 40, 50, 44);
+			put("app-tile-rack", 0, 400, 1000);
+			put("app-tile-rack .rq-draggable", 0, 400, 40, 50, 44);
+		}
+
+		function pointer(target: EventTarget, type: string, clientX: number, clientY: number): void {
+			const buttons = type === "pointerup" ? 0 : 1;
+			const init = { pointerType: "mouse", isPrimary: true, bubbles: true, buttons };
+			target.dispatchEvent(new PointerEvent(type, { ...init, clientX, clientY }));
+		}
+
+		async function dragTo(id: string, x: number, y: number): Promise<void> {
+			layOut();
+			const { left, top } = tile(id).getBoundingClientRect();
+			pointer(tile(id), "pointerdown", left + 20, top + 25);
+			pointer(tile(id), "pointermove", x, y);
+			await settle();
+			expect(tile(id).classList).toContain("rq-ghost");
+			expect(element.querySelectorAll("rq-drag-layer rq-tile").length).toBe(1);
+			pointer(tile(id), "pointerup", x, y);
+			await settle();
+		}
+
+		it("moves a tile from the rack to a meld", async () => {
+			await openGame(["r10a", "k01a"]);
+			await dragTo("r10a", 180, 125);
+			expect(melds()).toEqual([[...RUN, "r10a"], GROUP]);
+			expect(mainButton()?.textContent?.trim()).toBe("End turn");
+		});
+
+		it("reorders the rack, also when it isn't my turn", async () => {
+			await openGame(["r10a", "k01a", "p02a"], { game: { ...playing.game!, turn_seat: 0 } });
+			await dragTo("r10a", 70, 425);
+			const rack = [...element.querySelectorAll("app-tile-rack [data-tile]")];
+			expect(rack.map((one) => one.getAttribute("data-tile"))).toEqual(["k01a", "r10a", "p02a"]);
+		});
+	});
+
 	it("shows the first meld until I have melded", async () => {
 		await openGame(undefined, { you: { ...playing.you, melded: false } });
 		expect(text(".meter")).toBe("First meld: 0 of 30");

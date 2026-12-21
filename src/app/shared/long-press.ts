@@ -4,7 +4,7 @@ import { DestroyRef, Directive, ElementRef, inject, output } from "@angular/core
 export const LONG_PRESS_MS = 450;
 
 /** A finger that moves further than this scrolls or drags. */
-const MOVE_LIMIT_PX = 8;
+export const MOVE_LIMIT_PX = 8;
 
 /**
  * Tells when a finger stays on the element. Only for touch: a mouse has shift-click for the same.

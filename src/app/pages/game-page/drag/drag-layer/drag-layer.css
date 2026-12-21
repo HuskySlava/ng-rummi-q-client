@@ -1,0 +1,30 @@
+/* Over everything, also the toast, and in nobody's way. */
+:host {
+	position: fixed;
+	z-index: 4;
+	top: 0;
+	left: 0;
+	pointer-events: none;
+}
+
+/* As big as one tile, so it tilts and grows around the middle of the tile that is held. */
+.stack {
+	position: relative;
+	width: var(--tile-w);
+	height: calc(var(--tile-w) * 4 / 3);
+	will-change: transform;
+}
+
+/* On the way to its place, a copy leaves the fan. The service sets that transform. */
+.copy {
+	position: absolute;
+	top: 0;
+	left: 0;
+	transform: translateX(calc(var(--fan) * var(--space-12)))
+		rotate(clamp(-8deg, calc(var(--fan) * 2deg), 8deg));
+	transition: transform var(--t-base) var(--ease);
+}
+
+.tile {
+	--shadow-1: var(--shadow-3);
+}

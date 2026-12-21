@@ -2,9 +2,14 @@
 	@for (row of rows(); track $index) {
 		<div class="row">
 			@for (tile of row; track tile.id) {
-				<div class="slot">
+				<div
+					class="slot"
+					[class.rq-line-before]="zone?.lineBefore(tile.index)"
+					[class.rq-line-after]="zone?.lineAfter(tile.index)"
+				>
 					@if (showGaps()) {
 						<app-tile-gap
+							[rqDropZone]="{ kind: 'rack', index: tile.index }"
 							[label]="tile.gapLabel"
 							(insert)="rackPress.emit(tile.id)"
 							(extend)="extend($event, tile.previous, tile.id)"
@@ -20,6 +25,7 @@
 			@if (showGaps() && $index === (rows()[1].length > 0 ? 1 : 0)) {
 				<div class="slot">
 					<app-tile-gap
+						[rqDropZone]="{ kind: 'rack', index: tiles().length }"
 						label="Put at the end of the rack"
 						(insert)="rackPress.emit(null)"
 						(extend)="extend($event, last(), null)"

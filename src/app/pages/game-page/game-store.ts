@@ -48,6 +48,15 @@ export const RACK_STORAGE = new InjectionToken<() => RackStorage>("RACK_STORAGE"
 	factory: () => () => sessionStorage,
 });
 
+/**
+ * Where tiles are put. `index` is the gap in the list as it is shown, from 0 to its length, so it
+ * also counts the tiles that are being moved. `meld` is an index in `GameStore.table`.
+ */
+export type DropTarget =
+	| { readonly kind: "meld"; readonly meld: number; readonly index: number }
+	| { readonly kind: "newMeld" }
+	| { readonly kind: "rack"; readonly index: number };
+
 /** What I add to the server's state. */
 interface Board {
 	readonly code: string;
@@ -179,7 +188,7 @@ export class GameStore {
 			this.select([id]);
 		} else if (meld >= 0) {
 			this.pressMeld(meld, end);
-		} else if (!this.move({ kind: "rack" })) {
+		} else if (!this.move(this.selectedInOrder(), { kind: "rack" })) {
 			this.select([id]);
 		}
 	}
@@ -191,15 +200,12 @@ export class GameStore {
 
 	/** Puts the selected tiles before the tile that is at `index` in a meld now. */
 	pressGap(meld: number, index: number): void {
-		const { selection } = this.board();
-		const before = this.table()[meld]?.slice(0, index) ?? [];
-		const leaving = before.filter((id) => selection.has(id)).length;
-		this.move({ kind: "meld", meld, index: index - leaving });
+		this.place(this.selectedInOrder(), { kind: "meld", meld, index });
 	}
 
 	/** Starts a meld with the selected tiles. */
 	pressNewMeld(): void {
-		this.move({ kind: "newMeld" });
+		this.place(this.selectedInOrder(), { kind: "newMeld" });
 	}
 
 	/**
@@ -207,18 +213,60 @@ export class GameStore {
 	 * rack tiles at any time, and for tiles on the table when I played them in this turn.
 	 */
 	pressRack(before: TileId | null): void {
-		const { order } = this.board();
-		const ids = this.selectedInOrder();
-		if (ids.length === 0 || ids.some((id) => !order.includes(id))) {
-			return;
+		this.moveToRack(this.selectedInOrder(), before);
+	}
+
+	/** Moves tiles to a place, in the order given. Returns whether anything changed. */
+	place(ids: readonly TileId[], target: DropTarget): boolean {
+		const moving = new Set(ids);
+		switch (target.kind) {
+			case "meld": {
+				const { meld, index } = target;
+				const before = this.table()[meld]?.slice(0, index) ?? [];
+				const leaving = before.filter((id) => moving.has(id)).length;
+				return this.move(ids, { kind: "meld", meld, index: index - leaving });
+			}
+			case "newMeld":
+				return this.move(ids, { kind: "newMeld" });
+			case "rack": {
+				const rack = this.rack();
+				const before = rack.slice(target.index).find((id) => !moving.has(id)) ?? null;
+				const next = moveInOrder(rack, ids, before);
+				const same = next.length === rack.length && next.every((id, i) => id === rack[i]);
+				return !same && this.moveToRack(ids, before);
+			}
 		}
+	}
+
+	/**
+	 * Whether I may pick these tiles up together: my rack at any time, on my turn also the tiles I
+	 * played in it, and all others on the table once I have melded.
+	 */
+	canLift(ids: readonly TileId[]): boolean {
+		const rack = this.rack();
+		const draft = this.pending() ? null : this.draft();
 		const played = this.playedTiles();
-		if (ids.some((id) => played.has(id)) && !this.move({ kind: "rack" })) {
-			return;
+		const table = draft?.melded ? draft.melds.flat() : [];
+		return (
+			ids.length > 0 &&
+			ids.every(
+				(id) => rack.includes(id) || (draft !== null && played.has(id)) || table.includes(id),
+			)
+		);
+	}
+
+	/** Whether these tiles may be dropped on this kind of place now. */
+	canPlace(ids: readonly TileId[], kind: DropTarget["kind"]): boolean {
+		if (kind !== "rack") {
+			return this.isMyTurn() && !this.pending();
 		}
-		this.setOrder(moveInOrder(order, ids, before));
-		this.select([]);
-		this.lastMoved.set({ tile: ids[0] });
+		const { order } = this.board();
+		return ids.every((id) => order.includes(id));
+	}
+
+	/** The tiles that go along when this one is dragged: the whole selection when it is in it. */
+	dragIds(id: TileId): readonly TileId[] {
+		return this.selection().has(id) ? this.selectedInOrder() : [id];
 	}
 
 	/** Takes back my last move. */
@@ -264,10 +312,25 @@ export class GameStore {
 		this.pending.set(true);
 	}
 
-	/** Moves the selected tiles. Returns whether anything changed. */
-	private move(to: MoveTarget): boolean {
+	/** Puts tiles of mine before a tile of my rack, or at its end. Returns whether that is allowed. */
+	private moveToRack(ids: readonly TileId[], before: TileId | null): boolean {
+		const { order } = this.board();
+		if (ids.length === 0 || ids.some((id) => !order.includes(id))) {
+			return false;
+		}
+		const played = this.playedTiles();
+		if (ids.some((id) => played.has(id)) && !this.move(ids, { kind: "rack" })) {
+			return false;
+		}
+		this.setOrder(moveInOrder(order, ids, before));
+		this.select([]);
+		this.lastMoved.set({ tile: ids[0] });
+		return true;
+	}
+
+	/** Moves tiles in my turn. Returns whether anything changed. */
+	private move(ids: readonly TileId[], to: MoveTarget): boolean {
 		const draft = this.draft();
-		const ids = this.selectedInOrder();
 		if (!draft || this.pending()) {
 			return false;
 		}
