@@ -1,6 +1,7 @@
 import { Component, signal } from "@angular/core";
 import { ComponentFixture, TestBed } from "@angular/core/testing";
 import { provideRouter, type Routes } from "@angular/router";
+import { SoundService } from "../../../shared/sound/sound.service";
 import { ThemeService } from "../../../shared/theme/theme-service";
 import { type ShortcutAction, SHORTCUTS } from "../shortcuts.service";
 import { GameMenu } from "./game-menu";
@@ -11,11 +12,17 @@ class Blank {}
 describe("GameMenu", () => {
 	let fixture: ComponentFixture<GameMenu>;
 	let element: HTMLElement;
+	let soundToggle: ReturnType<typeof vi.fn>;
 
 	async function render(canReset = true, routes: Routes = []): Promise<void> {
 		const theme = { theme: signal("system"), set: vi.fn() };
+		soundToggle = vi.fn();
 		TestBed.configureTestingModule({
-			providers: [provideRouter(routes), { provide: ThemeService, useValue: theme }],
+			providers: [
+				provideRouter(routes),
+				{ provide: ThemeService, useValue: theme },
+				{ provide: SoundService, useValue: { on: signal(true), toggle: soundToggle } },
+			],
 		});
 		fixture = TestBed.createComponent(GameMenu);
 		element = fixture.nativeElement as HTMLElement;
@@ -96,10 +103,14 @@ describe("GameMenu", () => {
 		expect(rows.map((row) => row.disabled)).toEqual([true, true, true, false, true, true]);
 	});
 
-	it("closes with a click outside, but not with one on the theme", async () => {
+	it("closes with a click outside, but not with one on the theme or the sound", async () => {
 		await render();
 		await press(toggle());
 		await press(panel().querySelector<HTMLElement>("rq-theme-button button") ?? undefined);
+		expect(panel().hidden).toBe(false);
+		expect(soundToggle).not.toHaveBeenCalled();
+		await press(panel().querySelector<HTMLElement>('[role="switch"][aria-label="Sound"]')!);
+		expect(soundToggle).toHaveBeenCalledOnce();
 		expect(panel().hidden).toBe(false);
 		await press(document.body);
 		expect(panel().hidden).toBe(true);

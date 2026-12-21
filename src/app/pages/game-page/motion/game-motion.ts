@@ -25,6 +25,15 @@ import { cuesFor } from "./game-cues";
 
 const NO_TILES: ReadonlySet<TileId> = new Set();
 
+/** A moment of the motion that something else can go along with. */
+export type MotionMoment =
+	/** A tile that I moved is at its new place. */
+	| { readonly kind: "moved" }
+	/** A tile that another player played, or that I drew, is at its place. `state` brought it. */
+	| { readonly kind: "played" | "drawn"; readonly state: StateMessage }
+	/** The melds that are wrong are shown, all at once. */
+	| { readonly kind: "invalid" };
+
 /**
  * Turns what happens in the game into motion: my own moves, and what the server says about the
  * others. For one game screen, whose elements it finds by their `data-motion-key`.
@@ -45,16 +54,28 @@ export class GameMotion {
 	readonly countDelay = this.delays.asReadonly();
 
 	private last: StateMessage | null = null;
+	/** The tiles that I moved and that are still on their way. */
+	private readonly moving = new Set<TileId>();
+	private tell: (moment: MotionMoment) => void = () => undefined;
 	/** Refusals up to this count are old. */
 	private seenRefusals = untracked(this.connection.refusal)?.count ?? 0;
 
 	constructor() {
-		this.store.wrapChanges((cause, change) => {
-			if (cause === "move") {
+		this.store.wrapChanges((cause, change, tiles) => {
+			if (cause !== "sort") {
 				// A moved tile is a new element, and would glow again.
 				this.glowing.set(NO_TILES);
 			}
-			this.flip(change, () => (cause === "sort" ? this.staggeredRack() : []));
+			if (cause === "undo") {
+				// What is still on its way turns around, so it never gets to where I put it.
+				this.moving.clear();
+			}
+			tiles.forEach((id) => this.moving.add(id));
+			this.flip(change, () =>
+				cause === "sort"
+					? this.staggeredRack()
+					: tiles.map((id) => [id, { onLand: () => this.landed(id) }]),
+			);
 		});
 		// Runs before the page draws the new state, so the old places can still be measured.
 		effect(() => {
@@ -79,6 +100,11 @@ export class GameMotion {
 			});
 		});
 		inject(DestroyRef).onDestroy(() => this.motion.cancelAll());
+	}
+
+	/** Sets who is told when tiles land and when melds are shown to be wrong. */
+	listen(listener: (moment: MotionMoment) => void): void {
+		this.tell = listener;
 	}
 
 	/**
@@ -112,7 +138,16 @@ export class GameMotion {
 		this.shakeMelds(touched);
 	}
 
+	private landed(id: TileId): void {
+		if (this.moving.delete(id)) {
+			this.tell({ kind: "moved" });
+		}
+	}
+
 	private shakeMelds(melds: readonly number[]): void {
+		if (melds.length > 0) {
+			this.tell({ kind: "invalid" });
+		}
 		for (const index of melds) {
 			const meld = this.find(`[data-meld="${index}"]`);
 			if (meld) {
@@ -134,14 +169,19 @@ export class GameMotion {
 				case "deal":
 					items.push(...this.fromPool(this.store.rack()));
 					break;
-				case "myDraw":
-					items.push(...this.fromPool(cue.tiles));
+				case "myDraw": {
+					const onLand = () => this.tell({ kind: "drawn", state: next });
+					items.push(...this.fromPool(cue.tiles, onLand));
 					break;
+				}
 				case "play": {
 					const from = once(() => this.tileAt(`seat-${cue.seat}`));
 					cue.tiles.forEach((id, index) => {
 						const delay = index * PLAY_STAGGER;
-						const onLand = () => this.glowing.update((ids) => new Set([...ids, id]));
+						const onLand = () => {
+							this.glowing.update((ids) => new Set([...ids, id]));
+							this.tell({ kind: "played", state: next });
+						};
 						items.push([id, { from, delay, duration: T_SLOW, onLand }]);
 					});
 					break;
@@ -179,11 +219,11 @@ export class GameMotion {
 		);
 	}
 
-	private fromPool(tiles: readonly TileId[]): [string, ItemMotion][] {
+	private fromPool(tiles: readonly TileId[], onLand?: () => void): [string, ItemMotion][] {
 		const from = once(() => this.tileAt("pool"));
 		return tiles.map((id, index) => [
 			id,
-			{ from, copy: "back", delay: index * DEAL_STAGGER, duration: T_SLOW },
+			{ from, copy: "back", delay: index * DEAL_STAGGER, duration: T_SLOW, onLand },
 		]);
 	}
 

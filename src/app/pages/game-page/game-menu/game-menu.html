@@ -25,9 +25,13 @@
 	<button type="button" class="btn btn-ghost item" [disabled]="!canReset()" (click)="reset()">
 		Reset
 	</button>
-	<div class="theme">
+	<div class="setting">
 		<span>Theme</span>
 		<rq-theme-button />
+	</div>
+	<div class="setting">
+		<span>Sound</span>
+		<rq-sound-button />
 	</div>
 	@if (hasHowToPlay) {
 		<a class="btn btn-ghost item" routerLink="/how">How to play</a>

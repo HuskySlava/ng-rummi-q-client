@@ -41,9 +41,28 @@ describe("SettingsService", () => {
 	});
 
 	it("keeps fields that it doesn't know", () => {
-		values.set(KEY, '{"sound":"off","motion":"off"}');
+		values.set(KEY, '{"speed":"fast","motion":"off"}');
 		TestBed.inject(SettingsService).setMotion("on");
-		expect(JSON.parse(values.get(KEY) ?? "")).toEqual({ sound: "off", motion: "on" });
+		expect(JSON.parse(values.get(KEY) ?? "")).toEqual({ speed: "fast", motion: "on" });
+	});
+
+	it("has sound on by default, and remembers it next to the motion", () => {
+		const settings = TestBed.inject(SettingsService);
+		expect(settings.sound()).toBe(true);
+		settings.setMotion("off");
+		settings.setSound(false);
+		expect(settings.sound()).toBe(false);
+
+		TestBed.resetTestingModule();
+		const next = TestBed.inject(SettingsService);
+		expect([next.sound(), next.motion()]).toEqual([false, "off"]);
+		next.setSound(true);
+		expect(JSON.parse(values.get(KEY) ?? "")).toEqual({ sound: true, motion: "off" });
+	});
+
+	it.each(["not json", "null", '{"sound":"loud"}'])("has sound on with a saved %s", (text) => {
+		values.set(KEY, text);
+		expect(TestBed.inject(SettingsService).sound()).toBe(true);
 	});
 
 	it("still changes when storage is blocked", () => {
@@ -55,5 +74,8 @@ describe("SettingsService", () => {
 		expect(settings.motion()).toBe("on");
 		settings.setMotion("off");
 		expect(settings.motion()).toBe("off");
+		expect(settings.sound()).toBe(true);
+		settings.setSound(false);
+		expect(settings.sound()).toBe(false);
 	});
 });

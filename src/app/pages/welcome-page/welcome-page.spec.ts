@@ -133,6 +133,14 @@ describe("WelcomePage", () => {
 			expectOneAccent();
 		});
 
+		it("has buttons for the sound and the theme", async () => {
+			await open();
+			const labels = [...element.querySelectorAll(".settings button")].map((one) =>
+				one.getAttribute("aria-label"),
+			);
+			expect(labels).toEqual(["Sound", "Theme: system"]);
+		});
+
 		it("links to the leaderboard, and to How to play only when the page exists", async () => {
 			const links = () =>
 				[...element.querySelectorAll("nav a")].map((link) => link.getAttribute("href"));

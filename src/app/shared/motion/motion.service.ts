@@ -224,11 +224,16 @@ export class MotionService {
 		const elements = elementsByKey();
 		// Nothing may be moving when the new places are measured. A flying tile isn't: its copy is.
 		this.stopShaking();
+		// What waits for the end of a stopped move. The new move goes on with it.
+		const waiting = new Map<string, () => void>();
 		for (const [key, run] of this.running) {
-			if (run.kind === "move") {
-				this.stop(key, run);
-			} else if (!elements.has(key)) {
+			if (!elements.has(key)) {
 				this.finish(key);
+			} else if (run.kind === "move") {
+				this.stop(key, run);
+				if (run.onLand) {
+					waiting.set(key, run.onLand);
+				}
 			}
 		}
 		// Reads all before the first write, so the page is laid out only once.
@@ -259,7 +264,7 @@ export class MotionService {
 			this.start(key, element, {
 				...item,
 				copy: item.copy ?? run?.face,
-				onLand: item.onLand ?? run?.onLand,
+				onLand: item.onLand ?? run?.onLand ?? waiting.get(key),
 				from: item.from?.() ?? old?.box ?? null,
 				to: now.box,
 				area: areas.get(now.zone ?? "") ?? null,

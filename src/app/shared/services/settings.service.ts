@@ -13,13 +13,23 @@ export class SettingsService {
 		this.load()["motion"] === "off" ? "off" : "on",
 	);
 
+	private readonly currentSound = signal(this.load()["sound"] !== false);
+
 	/** Whether things may move. */
 	readonly motion = this.currentMotion.asReadonly();
+	/** Whether the game makes sounds and vibrates. */
+	readonly sound = this.currentSound.asReadonly();
 
 	/** Changes the motion setting now and remembers it. */
 	setMotion(motion: MotionSetting): void {
 		this.currentMotion.set(motion);
 		this.save({ motion });
+	}
+
+	/** Turns sound and vibration on or off now and remembers it. */
+	setSound(sound: boolean): void {
+		this.currentSound.set(sound);
+		this.save({ sound });
 	}
 
 	/** What is saved, also fields that this version doesn't know. */
