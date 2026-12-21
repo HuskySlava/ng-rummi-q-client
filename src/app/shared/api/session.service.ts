@@ -1,0 +1,127 @@
+import { HttpClient } from "@angular/common/http";
+import { inject, Injectable, InjectionToken, signal } from "@angular/core";
+import { ApiConfig } from "./api-config";
+import { toApiError } from "./api-error";
+import { bearer, request } from "./api-request";
+import type { CreatePlayerRequest, PlayerCreated } from "./protocol";
+import { isMe, isPlayerCreated } from "./protocol-guards";
+
+const STORAGE_KEY = "rummi-q.player";
+
+/** The part of `Storage` that the session uses. */
+export type PlayerStorage = Pick<Storage, "getItem" | "setItem" | "removeItem">;
+
+/** Gets the storage for the player. A function, because reading `localStorage` can itself throw. */
+export const PLAYER_STORAGE = new InjectionToken<() => PlayerStorage>("PLAYER_STORAGE", {
+	providedIn: "root",
+	factory: () => () => localStorage,
+});
+
+/**
+ * Knows who I am: creates my player, remembers it, and checks a saved one when the app starts.
+ * When storage fails, the player lasts until the page closes.
+ */
+@Injectable({ providedIn: "root" })
+export class SessionService {
+	private readonly http = inject(HttpClient);
+	private readonly config = inject(ApiConfig);
+	private readonly storage = inject(PLAYER_STORAGE);
+	private readonly current = signal<PlayerCreated | null>(this.load());
+	/** Settles when the saved player is checked. Never rejects. */
+	private readonly checked: Promise<void>;
+	private creating: Promise<PlayerCreated> | null = null;
+
+	/** My player, or `null` before there is one. */
+	readonly player = this.current.asReadonly();
+
+	constructor() {
+		const saved = this.current();
+		this.checked = saved ? this.check(saved) : Promise.resolve();
+	}
+
+	/**
+	 * Returns my player, and creates one when there is none. An existing player keeps their name:
+	 * call `forget()` first to start again with another. Rejects with `ApiError`.
+	 */
+	async ensurePlayer(name: string): Promise<PlayerCreated> {
+		await this.checked;
+		const player = this.current();
+		if (player) {
+			return player;
+		}
+		this.creating ??= this.create(name).finally(() => {
+			this.creating = null;
+		});
+		return this.creating;
+	}
+
+	/** Forgets my player here. The server is not told. */
+	forget(): void {
+		this.current.set(null);
+		this.removeSaved();
+	}
+
+	private async create(name: string): Promise<PlayerCreated> {
+		const body: CreatePlayerRequest = { name: name.trim() };
+		const player = await request(
+			this.http.post<unknown>(`${this.config.httpBase}/players`, body),
+			isPlayerCreated,
+		);
+		this.keep(player);
+		return player;
+	}
+
+	private async check(saved: PlayerCreated): Promise<void> {
+		const isCurrent = () => this.current()?.token === saved.token;
+		try {
+			const me = await request(
+				this.http.get<unknown>(`${this.config.httpBase}/players/me`, {
+					headers: bearer(saved.token),
+				}),
+				isMe,
+			);
+			if (isCurrent() && me.name !== saved.name) {
+				this.keep({ ...saved, name: me.name });
+			}
+		} catch (error) {
+			// Any other error says nothing about the token, so the player stays.
+			if (toApiError(error).code === "unauthorized" && isCurrent()) {
+				this.forget();
+			}
+		}
+	}
+
+	private keep(player: PlayerCreated): void {
+		this.current.set(player);
+		try {
+			this.storage().setItem(STORAGE_KEY, JSON.stringify(player));
+		} catch {
+			// Storage is blocked or full: the player still holds until the page closes.
+		}
+	}
+
+	private load(): PlayerCreated | null {
+		try {
+			const text = this.storage().getItem(STORAGE_KEY);
+			if (text === null) {
+				return null;
+			}
+			const saved: unknown = JSON.parse(text);
+			if (isPlayerCreated(saved)) {
+				return saved;
+			}
+		} catch {
+			// Storage is blocked, or the text is not JSON.
+		}
+		this.removeSaved();
+		return null;
+	}
+
+	private removeSaved(): void {
+		try {
+			this.storage().removeItem(STORAGE_KEY);
+		} catch {
+			// Storage is blocked: there is nothing to remove.
+		}
+	}
+}
