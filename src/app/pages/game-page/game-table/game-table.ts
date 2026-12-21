@@ -8,6 +8,7 @@ import {
 	input,
 	output,
 } from "@angular/core";
+import type { MeldBadge } from "../../../game/badges";
 import type { Table } from "../../../game/draft";
 import type { TileId } from "../../../game/tiles";
 import { DragService } from "../drag/drag.service";
@@ -34,6 +35,12 @@ export class GameTable {
 	readonly played = input<ReadonlySet<TileId>>(new Set<TileId>());
 	/** What is wrong with a meld, by its index. */
 	readonly problems = input<ReadonlyMap<number, string>>(new Map<number, string>());
+	/** The badge of each meld, by its index. */
+	readonly badges = input<readonly (MeldBadge | null)[]>([]);
+	/** The melds that I can split and move as a whole, by their index. */
+	readonly movable = input<ReadonlySet<number>>(new Set<number>());
+	/** The meld that a hint is about, or `null`. */
+	readonly hinted = input<number | null>(null);
 
 	/** A tile was pressed. */
 	readonly tilePress = output<MeldTilePress>();
@@ -41,6 +48,10 @@ export class GameTable {
 	readonly meldPress = output<{ readonly meld: number; readonly end: MeldEnd }>();
 	/** The gap before the tile at `index` was pressed. */
 	readonly gapPress = output<{ readonly meld: number; readonly index: number }>();
+	/** A meld should be split before the tile at `index`. */
+	readonly split = output<{ readonly meld: number; readonly index: number }>();
+	/** The line under a meld was pressed. */
+	readonly linePress = output<number>();
 	/** The place for a new meld was pressed. */
 	readonly newMeld = output<void>();
 

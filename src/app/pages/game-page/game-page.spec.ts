@@ -8,6 +8,7 @@ import { LobbyApi } from "../../shared/api/lobby-api";
 import type { StateMessage } from "../../shared/api/protocol";
 import { SessionService } from "../../shared/api/session.service";
 import { LONG_PRESS_MS } from "../../shared/long-press";
+import { fakeDialog } from "../../shared/testing/fake-dialog";
 import {
 	FakeGameSocket,
 	finishedExample,
@@ -276,6 +277,21 @@ describe("GamePage", () => {
 			expect(mainButton()?.textContent?.trim()).toBe("End turn");
 		});
 
+		it("moves a whole meld by its line onto another one, as one step", async () => {
+			await openGame(["r10a"]);
+			layOut();
+			const line = element.querySelector(".meld .line")!;
+			pointer(line, "pointerdown", 60, 155);
+			pointer(line, "pointermove", 490, 125);
+			await settle();
+			expect(element.querySelectorAll("rq-drag-layer rq-tile").length).toBe(3);
+			pointer(line, "pointerup", 490, 125);
+			await settle();
+			expect(melds()).toEqual([[...GROUP, ...RUN]]);
+			await click(button("Undo"));
+			expect(melds()).toEqual([RUN, GROUP]);
+		});
+
 		it("drags a selection by the edge of a tile, which is under a gap", async () => {
 			await openGame(["r10a", "k01a", "p02a"]);
 			await click(tile("r10a"));
@@ -310,6 +326,178 @@ describe("GamePage", () => {
 			await dragTo("r10a", 70, 425);
 			const rack = [...element.querySelectorAll("app-tile-rack [data-tile]")];
 			expect(rack.map((one) => one.getAttribute("data-tile"))).toEqual(["k01a", "r10a", "p02a"]);
+		});
+	});
+
+	describe("the helpers", () => {
+		/** Presses a key on what has the focus. */
+		async function key(name: string, target: Element = document.body): Promise<void> {
+			const init = { key: name, bubbles: true, cancelable: true };
+			target.dispatchEvent(new KeyboardEvent("keydown", init));
+			await settle();
+		}
+
+		const row = (label: string) =>
+			[...element.querySelectorAll<HTMLButtonElement>("#game-menu .action")].find(
+				(one) => one.querySelector("span")?.textContent === label,
+			) ?? expect.fail(`No row ${label}`);
+		const hinted = () =>
+			[...element.querySelectorAll("rq-tile.hinted")].map((one) =>
+				one.closest("[data-tile]")?.getAttribute("data-tile"),
+			);
+		const dialog = () => element.querySelector("dialog");
+		const question = () => text("dialog p");
+		const selected = () => element.querySelectorAll('[aria-pressed="true"]').length;
+		const selectors = "app-tile-rack [data-tile]";
+		const rack = () =>
+			[...element.querySelectorAll(selectors)].map((one) => one.getAttribute("data-tile"));
+
+		beforeEach(() => {
+			fakeDialog();
+			vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+		});
+
+		afterEach(() => vi.useRealTimers());
+
+		it("shows a hint for 3 seconds, moves nothing, and waits 5 seconds for the next", async () => {
+			await openGame(["r10a", "k01a"]);
+			await click(button("Hint"));
+			expect(hinted()).toEqual(["r10a"]);
+			const glowing = [...element.querySelectorAll(".meld.rq-hinted")];
+			expect(glowing.map((one) => one.getAttribute("data-meld"))).toEqual(["0"]);
+			expect(announced()).toBe("Hint: red 10 fits meld 1");
+			expect(melds()).toEqual([RUN, GROUP]);
+			expect(rack()).toEqual(["r10a", "k01a"]);
+
+			vi.advanceTimersByTime(3000);
+			await settle();
+			expect(hinted()).toEqual([]);
+			expect(element.querySelector(".rq-hinted")).toBeNull();
+			// The old news isn't read again.
+			expect(announced()).toBe("");
+			await click(button("Hint"));
+			await key("h");
+			expect(hinted()).toEqual([]);
+
+			vi.advanceTimersByTime(2000);
+			await settle();
+			await key("h");
+			expect(hinted()).toEqual(["r10a"]);
+		});
+
+		it("says when there is no hint, and clears a hint with a move", async () => {
+			await openGame(["k01a"]);
+			await click(button("Hint"));
+			expect(text("#turn-reason")).toBe("No move found. Draw a tile.");
+			expect(announced()).toBe("No move found. Draw a tile.");
+			await click(tile("k01a"));
+			await click(button("New meld"));
+			expect(text("#turn-reason")).toBe("A meld needs 3 tiles.");
+		});
+
+		it("does everything with keys", async () => {
+			await openGame(["r10a", "k01a", "b01a"]);
+			await key("s");
+			expect(rack()).toEqual(["r10a", "b01a", "k01a"]);
+			await click(tile("r10a"));
+			expect(selected()).toBe(1);
+			await key("Escape");
+			expect(selected()).toBe(0);
+
+			await click(tile("r10a"));
+			await click(tile("r09b"));
+			await key("z");
+			expect(melds()[0]).toEqual(RUN);
+			await key("Enter");
+			expect(socket.sent).toEqual([]);
+			await click(tile("r10a"));
+			await click(tile("r09b"));
+			await key("Enter");
+			expect(socket.sent).toEqual([{ type: "play", table: [[...RUN, "r10a"], GROUP] }]);
+		});
+
+		it("draws with a key, but not from a text field", async () => {
+			await openGame();
+			const input = document.createElement("input");
+			element.append(input);
+			await key("d", input);
+			expect(socket.sent).toEqual([]);
+			await key("d");
+			expect(socket.sent).toEqual([{ type: "draw" }]);
+			expect(dialog()).toBeNull();
+		});
+
+		it("does nothing with keys when it isn't my turn, but sorts", async () => {
+			await openGame(["r10a", "k01a", "b01a"], { game: { ...playing.game!, turn_seat: 0 } });
+			for (const name of ["d", "Enter", "z", "h", "Escape"]) {
+				await key(name);
+			}
+			expect(socket.sent).toEqual([]);
+			expect(hinted()).toEqual([]);
+			await key("s");
+			expect(rack()).toEqual(["r10a", "b01a", "k01a"]);
+			expect(row("Draw").disabled).toBe(true);
+			expect(row("Sort").disabled).toBe(false);
+		});
+
+		it.each([
+			["the key", () => key("d")],
+			["the menu", () => click(row("Draw"))],
+		])("asks before it draws after a move, with %s", async (_, draw) => {
+			await openGame(["r10a", "k01a"]);
+			await click(tile("r10a"));
+			await click(tile("r09b"));
+			await draw();
+			expect(question()).toBe("Take your tiles back and draw?");
+			expect(document.activeElement).toBe(button("Keep playing"));
+			await click(button("Keep playing"));
+			expect(dialog()).toBeNull();
+			expect(melds()[0]).toEqual([...RUN, "r10a"]);
+			expect(socket.sent).toEqual([]);
+
+			await draw();
+			// The keys wait for the answer.
+			await key("Enter");
+			await key("z");
+			expect(melds()[0]).toEqual([...RUN, "r10a"]);
+			await click(button("Take back and draw"));
+			expect(dialog()).toBeNull();
+			expect(melds()[0]).toEqual(RUN);
+			expect(rack()).toEqual(["r10a", "k01a"]);
+			expect(socket.sent).toEqual([{ type: "draw" }]);
+		});
+
+		it("takes the question back when my turn ends", async () => {
+			await openGame(["r10a", "k01a"]);
+			await click(tile("r10a"));
+			await click(tile("r09b"));
+			await key("d");
+			expect(dialog()).not.toBeNull();
+			await receive({ ...playing, version: 98, game: { ...playing.game!, turn_seat: 0 } });
+			expect(dialog()).toBeNull();
+			expect(socket.sent).toEqual([]);
+		});
+
+		it("splits a meld with a double-click, and joins it again with its line", async () => {
+			await openGame(["r10a"]);
+			const gap = element.querySelector(".meld app-tile-gap button")!;
+			for (const detail of [1, 2]) {
+				gap.dispatchEvent(new MouseEvent("click", { bubbles: true, detail }));
+				await settle();
+			}
+			expect(melds()).toEqual([["r07a"], GROUP, ["r08a", "r09b"]]);
+			expect(selected()).toBe(0);
+			const badges = [...element.querySelectorAll("app-meld-badge")];
+			expect(badges.map((one) => one.getAttribute("aria-label"))).toEqual([
+				"A meld needs 3 tiles.",
+				"A meld needs 3 tiles.",
+			]);
+
+			await click(element.querySelectorAll<HTMLElement>(".meld .line")[2]);
+			expect(selected()).toBe(2);
+			await click(tile("r07a"));
+			expect(melds()).toEqual([RUN, GROUP]);
+			expect(element.querySelector("app-meld-badge")).toBeNull();
 		});
 	});
 

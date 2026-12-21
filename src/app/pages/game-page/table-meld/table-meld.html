@@ -6,6 +6,7 @@
 	[attr.data-meld]="index()"
 	[rqDropZone]="{ kind: 'meld', meld: index() }"
 	[class.bad]="problem() !== null"
+	[class.rq-hinted]="hinted()"
 	[attr.aria-label]="'Meld ' + (index() + 1)"
 	[attr.aria-describedby]="problem() === null ? null : problemId()"
 	(click)="pressBeside($event, meld)"
@@ -19,13 +20,17 @@
 				[class.rq-line-before]="zone.lineBefore(i)"
 				[class.rq-line-after]="zone.lineAfter(i)"
 			>
-				@if (showGaps() && i > 0) {
+				@if (i > 0 && (showGaps() || movable())) {
 					<app-tile-gap
 						[rqDropZone]="{ kind: 'meld', meld: index(), index: i }"
 						[label]="gapLabel(i)"
 						[tiles]="[tiles()[i - 1], tile]"
+						[idle]="!showGaps()"
 						(insert)="gapPress.emit(i)"
-						(extend)="extendAt(i, $event)"
+						(extend)="pressUnder(i, $event, true)"
+						(under)="pressUnder(i, $event, false)"
+						(split)="split.emit(i)"
+						(longPress)="splitAt.set(i)"
 					/>
 				}
 				@if (editable()) {
@@ -34,6 +39,7 @@
 						[selected]="selection().has(tile)"
 						[played]="played().has(tile)"
 						(pressed)="pressTile(tile, i, $event)"
+						(keydown.shift.enter)="offerSplit(i, $event)"
 					/>
 				} @else {
 					<!-- It can't be moved now, but it says so when it is pulled. -->
@@ -46,9 +52,33 @@
 						/></span>
 					</span>
 				}
+				@if (splitAt() === i) {
+					<button
+						#splitButton
+						type="button"
+						class="btn btn-sm split-here"
+						(click)="splitHere(i)"
+						(keydown.escape)="cancelSplit(i, $event)"
+					>
+						Split here
+					</button>
+				}
 			</div>
 		}
+		@if (movable()) {
+			<button
+				#line
+				type="button"
+				class="line"
+				aria-label="Move this meld"
+				(pointerdown)="drag?.pressMeld(index(), tiles(), line, $event)"
+				(click)="linePress.emit()"
+			></button>
+		}
 	</div>
+	@if (badge(); as badge) {
+		<app-meld-badge class="badge" [badge]="badge" />
+	}
 	@if (problem(); as text) {
 		<p class="problem" [id]="problemId()">{{ text }}</p>
 	}

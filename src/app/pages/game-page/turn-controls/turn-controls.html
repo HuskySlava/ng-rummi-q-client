@@ -19,16 +19,20 @@
 	} @else {
 		<p class="main waiting">Waiting for {{ waitingFor() }}</p>
 	}
-	<button type="button" class="btn" [disabled]="!canUndo()" (click)="undo.emit()">
-		<rq-icon name="undo" [size]="16" />Undo
+	<button type="button" class="btn tool" [disabled]="!canUndo()" (click)="undo.emit()">
+		<rq-icon name="undo" [size]="16" /><span class="tool-label">Undo</span>
+	</button>
+	<button type="button" class="btn tool" [attr.aria-label]="sortLabel()" (click)="sort.emit()">
+		<rq-icon name="sort" [size]="16" /><span class="tool-label">Sort</span>
 	</button>
 	<button
 		type="button"
-		class="btn"
-		[attr.aria-label]="sortBy() === 'color' ? 'Sort by colour' : 'Sort by number'"
-		(click)="sort.emit()"
+		class="btn tool"
+		[disabled]="turn() === null"
+		[attr.aria-disabled]="hintCooling() ? 'true' : null"
+		(click)="hint.emit()"
 	>
-		<rq-icon name="sort" [size]="16" />Sort
+		<rq-icon name="hint" [size]="16" /><span class="tool-label">Hint</span>
 	</button>
 </div>
-<p id="turn-reason" class="line reason">{{ turn()?.reason }}</p>
+<p id="turn-reason" class="line reason">{{ message() || turn()?.reason }}</p>

@@ -10,6 +10,18 @@
 	<rq-icon name="menu" />
 </button>
 <div id="game-menu" class="panel" [hidden]="!open()">
+	@for (shortcut of shortcuts; track shortcut.action) {
+		<button
+			type="button"
+			class="btn btn-ghost item action"
+			[disabled]="!available().has(shortcut.action)"
+			[attr.aria-keyshortcuts]="shortcut.key"
+			(click)="runAction(shortcut.action)"
+		>
+			<span>{{ shortcut.label }}</span>
+			<kbd class="key" aria-hidden="true">{{ shortcut.keyLabel }}</kbd>
+		</button>
+	}
 	<button type="button" class="btn btn-ghost item" [disabled]="!canReset()" (click)="reset()">
 		Reset
 	</button>

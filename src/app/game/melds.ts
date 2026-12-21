@@ -7,6 +7,9 @@ export interface MeldResult {
 	readonly reason?: string;
 }
 
+/** What the first melds of a player must be worth together. */
+export const FIRST_MELD_MIN = 30;
+
 const MIN_MELD = 3;
 const MAX_GROUP = 4;
 

@@ -304,9 +304,20 @@ describe("GameStore", () => {
 		});
 
 		it("moves within a meld to the gap that was pressed", () => {
-			select("r05a");
-			store.pressGap(0, 2);
-			expect(table()[0]).toBe("r06a r05a r07a");
+			select("b11a");
+			store.pressGap(1, 2);
+			expect(table()[1]).toBe("k11a b11a p11a");
+		});
+
+		it("puts a tile where it makes the meld valid, whatever was pressed", () => {
+			select("r04a");
+			store.pressMeld(0, "end");
+			expect(table()[0]).toBe(`r04a ${RUN}`);
+			select("r08a");
+			store.pressGap(0, 1);
+			expect(table()[0]).toBe(`r04a ${RUN} r08a`);
+			store.undo();
+			expect(table()[0]).toBe(`r04a ${RUN}`);
 		});
 
 		it("starts a meld", () => {
@@ -400,14 +411,27 @@ describe("GameStore", () => {
 		});
 
 		it.each([
-			[0, 3, "r06a r07a r05a"],
-			[0, 2, "r06a r05a r07a"],
-			[2, 0, "r07a r05a r06a"],
-			[2, 1, "r05a r07a r06a"],
-		])("moves tile %i of a meld to its gap %i", (from, index, expected) => {
-			const id = tiles(RUN)[from];
-			expect(store.place([id], { kind: "meld", meld: 0, index })).toBe(true);
-			expect(table()[0]).toBe(expected);
+			[0, 3, "k11a p11a b11a"],
+			[0, 2, "k11a b11a p11a"],
+			[2, 0, "p11a b11a k11a"],
+			[2, 1, "b11a p11a k11a"],
+		])("moves tile %i of a group to its gap %i", (from, index, expected) => {
+			const id = tiles(GROUP)[from];
+			expect(store.place([id], { kind: "meld", meld: 1, index })).toBe(true);
+			expect(table()[1]).toBe(expected);
+		});
+
+		it("leaves a tile of a run where it belongs", () => {
+			expect(store.place(["r05a"], { kind: "meld", meld: 0, index: 3 })).toBe(false);
+			expect(table()).toEqual([RUN, GROUP]);
+		});
+
+		it("joins a whole meld to another one, as one step", () => {
+			start({ table: ["r08b r09a r10a", RUN] });
+			expect(store.place(tiles(RUN), { kind: "meld", meld: 0, index: 3 })).toBe(true);
+			expect(table()).toEqual([`${RUN} r08b r09a r10a`, ""]);
+			store.undo();
+			expect(table()).toEqual(["r08b r09a r10a", RUN]);
 		});
 
 		it.each([0, 1])("changes nothing at gap %i, beside the tile", (index) => {
@@ -455,6 +479,163 @@ describe("GameStore", () => {
 		it("takes nothing back that isn't mine", () => {
 			expect(store.place(["r05a"], { kind: "rack", index: 0 })).toBe(false);
 			expect(table()).toEqual([RUN, GROUP]);
+		});
+	});
+
+	describe("a whole meld", () => {
+		it("is split, and the second part goes to the end", () => {
+			start();
+			select("k01a");
+			store.split(0, 1);
+			expect(table()).toEqual(["r05a", GROUP, "r06a r07a"]);
+			expect(selection()).toBe("");
+			expect(store.moved()).toEqual({ tile: "r06a" });
+			store.undo();
+			expect(table()).toEqual([RUN, GROUP]);
+		});
+
+		it("isn't split at its ends", () => {
+			start();
+			store.split(0, 0);
+			store.split(0, 3);
+			expect(store.canUndo()).toBe(false);
+		});
+
+		it("is left alone when I may not move its tiles", () => {
+			start({ melded: false, rack: "k01a k02a k03a" });
+			store.split(0, 1);
+			expect(table()).toEqual([RUN, GROUP]);
+			expect([...store.movableMelds()]).toEqual([]);
+			store.place(["k01a", "k02a"], { kind: "newMeld" });
+			expect([...store.movableMelds()]).toEqual([2]);
+			store.split(2, 1);
+			expect(table()).toEqual([RUN, GROUP, "k01a", "k02a"]);
+			receive({ turn: ADA });
+			expect(store.movableMelds().size).toBe(0);
+		});
+
+		it("is selected as one, then not, and joins with a press", () => {
+			start({ table: ["r08b r09a r10a", RUN] });
+			select("k01a");
+			store.selectMeld(1);
+			expect(selection()).toBe(RUN);
+			store.selectMeld(1);
+			expect(selection()).toBe("");
+			store.selectMeld(1);
+			store.pressTile("r10a", false, "end");
+			expect(table()[0]).toBe(`${RUN} r08b r09a r10a`);
+		});
+
+		it("isn't selected when it isn't my turn", () => {
+			start({ turn: ADA });
+			store.selectMeld(0);
+			expect(selection()).toBe("");
+		});
+	});
+
+	describe("the sets in my rack", () => {
+		const RACK = "k13a r01a b01a r02a j1 k01a r03a";
+		const breaks = () => [...store.rackBreaks()].join(" ");
+
+		beforeEach(() => {
+			start({ rack: RACK });
+			store.toggleSort();
+			store.toggleSort();
+			expect(store.sortBy()).toBe("sets");
+			expect(breaks()).toBe("");
+			store.toggleSort();
+		});
+
+		it("come first, with a gap after them, and colour is next", () => {
+			expect(rack()).toBe("r01a r02a r03a b01a k01a k13a j1");
+			expect(breaks()).toBe("b01a");
+			expect(store.sortBy()).toBe("color");
+			store.toggleSort();
+			expect(breaks()).toBe("");
+		});
+
+		it("stay while tiles are played, taken back and drawn", () => {
+			select("r02a");
+			store.pressNewMeld();
+			expect(rack()).toBe("r01a r03a b01a k01a k13a j1");
+			expect(breaks()).toBe("b01a");
+			store.undo();
+			expect(breaks()).toBe("b01a");
+			receive({ rack: `${RACK} p05a` });
+			expect(rack()).toBe("r01a r02a r03a b01a k01a k13a j1 p05a");
+			expect(breaks()).toBe("b01a");
+		});
+
+		it("are forgotten when I move a tile in my rack, or get a new one", () => {
+			store.place(["k13a"], { kind: "rack", index: 0 });
+			expect(breaks()).toBe("");
+			store.toggleSort();
+			store.toggleSort();
+			store.toggleSort();
+			expect(breaks()).toBe("b01a");
+			receive({ status: "finished" });
+			receive({ rack: RACK });
+			expect(breaks()).toBe("");
+		});
+	});
+
+	describe("the badges", () => {
+		it("are only on what I changed in my turn", () => {
+			start();
+			expect(store.badges()).toEqual([null, null]);
+			store.place(["r08a"], { kind: "meld", meld: 0, index: 3 });
+			expect(store.badges()).toEqual([{ kind: "valid", label: "Valid meld" }, null]);
+			receive({ turn: ADA });
+			expect(store.badges()).toEqual([]);
+		});
+	});
+
+	describe("the wish to draw", () => {
+		beforeEach(() => start());
+
+		const move = () => store.place(["r08a"], { kind: "meld", meld: 0, index: 3 });
+
+		it("draws at once when nothing was moved", () => {
+			store.requestDraw();
+			expect(store.drawQuestion()).toBe(false);
+			expect(socket.sent).toEqual([{ type: "draw" }]);
+		});
+
+		it("asks after a move, and a yes takes all back and draws once", () => {
+			move();
+			store.requestDraw();
+			expect(store.drawQuestion()).toBe(true);
+			expect(socket.sent).toEqual([]);
+			store.answerDraw(true);
+			store.answerDraw(true);
+			expect(store.drawQuestion()).toBe(false);
+			expect(table()).toEqual([RUN, GROUP]);
+			expect(socket.sent).toEqual([{ type: "draw" }]);
+		});
+
+		it("keeps the moves after a no", () => {
+			move();
+			store.requestDraw();
+			store.answerDraw(false);
+			expect(store.drawQuestion()).toBe(false);
+			expect(table()[0]).toBe(`${RUN} r08a`);
+			expect(socket.sent).toEqual([]);
+		});
+
+		it("is forgotten when my turn ends or the connection is lost", () => {
+			move();
+			store.requestDraw();
+			expect(store.drawQuestion()).toBe(true);
+			socket.status.set("reconnecting");
+			expect(store.drawQuestion()).toBe(false);
+			socket.status.set("open");
+			expect(store.drawQuestion()).toBe(false);
+			store.requestDraw();
+			expect(store.drawQuestion()).toBe(true);
+			receive({ turn: ADA });
+			expect(store.drawQuestion()).toBe(false);
+			store.answerDraw(true);
+			expect(socket.sent).toEqual([]);
 		});
 	});
 

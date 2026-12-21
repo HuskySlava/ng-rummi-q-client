@@ -32,7 +32,11 @@ export interface TilePress {
 			(longPress)="pressed.emit({ extend: true, half: 'end' })"
 		>
 			<span class="rq-drag-body"
-				><rq-tile [tile]="tile()" [state]="state()" [attr.data-motion-key]="tile()"
+				><rq-tile
+					[tile]="tile()"
+					[state]="state()"
+					[hinted]="hinted()"
+					[attr.data-motion-key]="tile()"
 			/></span>
 		</button>
 	`,
@@ -46,6 +50,8 @@ export class TileButton {
 	readonly selected = input(false);
 	/** Whether another player just put the tile on the table. */
 	readonly played = input(false);
+	/** Whether a hint suggests the tile. */
+	readonly hinted = input(false);
 
 	/** The tile was pressed. */
 	readonly pressed = output<TilePress>();

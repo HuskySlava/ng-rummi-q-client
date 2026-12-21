@@ -1,5 +1,5 @@
-import { FIRST_MELD_MIN, Table } from "./draft";
-import { classify } from "./melds";
+import type { Table } from "./draft";
+import { classify, FIRST_MELD_MIN } from "./melds";
 import {
 	isJoker,
 	MAX_NUMBER,
@@ -38,8 +38,8 @@ export function findHint(rack: readonly TileId[], table: Table, melded: boolean)
 	return best ?? findExtension(rack, table);
 }
 
-/** The meld with the highest value, then the fewest jokers. */
-function bestMeld(rack: readonly TileId[]): MeldHint | null {
+/** The meld in a rack with the highest value, then the fewest jokers, or `null`. */
+export function bestMeld(rack: readonly TileId[]): MeldHint | null {
 	let best: MeldHint | null = null;
 	let bestJokers = 0;
 	for (const tiles of [...runCandidates(rack), ...groupCandidates(rack)]) {

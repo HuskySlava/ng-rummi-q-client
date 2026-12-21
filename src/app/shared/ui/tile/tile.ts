@@ -48,6 +48,9 @@ export class Tile {
 	/** Which state to show. */
 	readonly state = input<TileState>("rest");
 
+	/** Lifts the tile and lets it glow, because a hint suggests it. */
+	readonly hinted = input(false);
+
 	/** Hides what the tile is, also from the DOM. */
 	readonly faceDown = input(false, { transform: booleanAttribute });
 
@@ -72,6 +75,9 @@ export class Tile {
 		const classes = [`state-${this.state()}`, face ? `color-${face.color}` : "face-down"];
 		if (size) {
 			classes.push(`size-${size}`);
+		}
+		if (this.hinted()) {
+			classes.push("hinted");
 		}
 		return classes.join(" ");
 	});

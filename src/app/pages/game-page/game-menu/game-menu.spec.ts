@@ -2,6 +2,7 @@ import { Component, signal } from "@angular/core";
 import { ComponentFixture, TestBed } from "@angular/core/testing";
 import { provideRouter, type Routes } from "@angular/router";
 import { ThemeService } from "../../../shared/theme/theme-service";
+import { type ShortcutAction, SHORTCUTS } from "../shortcuts.service";
 import { GameMenu } from "./game-menu";
 
 @Component({ template: "" })
@@ -51,11 +52,48 @@ describe("GameMenu", () => {
 		await render();
 		await press(toggle());
 		item("Leave game")?.focus();
-		const init = { key: "Escape", bubbles: true };
-		item("Leave game")?.dispatchEvent(new KeyboardEvent("keydown", init));
+		const escape = () =>
+			new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true });
+		const first = escape();
+		item("Leave game")?.dispatchEvent(first);
 		await fixture.whenStable();
 		expect(panel().hidden).toBe(true);
 		expect(document.activeElement).toBe(toggle());
+		// Only the one that closes the menu is used up.
+		const second = escape();
+		toggle().dispatchEvent(second);
+		expect([first.defaultPrevented, second.defaultPrevented]).toEqual([true, false]);
+	});
+
+	it("shows every key, and does what it does", async () => {
+		await render();
+		const all = SHORTCUTS.map((one) => one.action);
+		fixture.componentRef.setInput("available", new Set(all));
+		const actions: ShortcutAction[] = [];
+		fixture.componentInstance.action.subscribe((action) => actions.push(action));
+		const rows = [...panel().querySelectorAll<HTMLButtonElement>(".action")];
+		expect(rows.map((row) => [...row.children].map((one) => one.textContent))).toEqual([
+			["Draw", "D"],
+			["End turn", "Enter"],
+			["Undo", "Z"],
+			["Sort", "S"],
+			["Hint", "H"],
+			["Clear selection", "Esc"],
+		]);
+		for (const row of rows) {
+			await press(toggle());
+			await press(row);
+			expect(panel().hidden).toBe(true);
+		}
+		expect(actions).toEqual(all);
+	});
+
+	it("blocks what isn't possible now", async () => {
+		await render();
+		fixture.componentRef.setInput("available", new Set(["sort"]));
+		await fixture.whenStable();
+		const rows = [...panel().querySelectorAll<HTMLButtonElement>(".action")];
+		expect(rows.map((row) => row.disabled)).toEqual([true, true, true, false, true, true]);
 	});
 
 	it("closes with a click outside, but not with one on the theme", async () => {

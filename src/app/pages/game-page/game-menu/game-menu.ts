@@ -12,8 +12,9 @@ import {
 import { Router, RouterLink } from "@angular/router";
 import { ThemeButton } from "../../../shared/theme/theme-button";
 import { Icon } from "../../../shared/ui/icon/icon";
+import { type ShortcutAction, SHORTCUTS } from "../shortcuts.service";
 
-/** The menu of the game: reset the turn, change the theme, leave. */
+/** The menu of the game: all actions with their keys, reset the turn, change the theme, leave. */
 @Component({
 	selector: "app-game-menu",
 	imports: [Icon, RouterLink, ThemeButton],
@@ -22,7 +23,7 @@ import { Icon } from "../../../shared/ui/icon/icon";
 	changeDetection: ChangeDetectionStrategy.OnPush,
 	host: {
 		"(document:click)": "clickAnywhere($event)",
-		"(keydown.escape)": "close()",
+		"(keydown.escape)": "escape($event)",
 	},
 })
 export class GameMenu {
@@ -31,11 +32,17 @@ export class GameMenu {
 
 	/** Whether there is a move to take back. */
 	readonly canReset = input(false);
+	/** The actions that are possible now. */
+	readonly available = input<ReadonlySet<ShortcutAction>>(new Set<ShortcutAction>());
 
 	/** Take back all moves of this turn. */
 	readonly resetTurn = output<void>();
+	/** Do what a key does. */
+	readonly action = output<ShortcutAction>();
 	/** Leave the game. */
 	readonly leave = output<void>();
+
+	protected readonly shortcuts = SHORTCUTS;
 
 	private readonly toggleButton = viewChild.required<ElementRef<HTMLButtonElement>>("toggleButton");
 	protected readonly open = signal(false);
@@ -63,6 +70,19 @@ export class GameMenu {
 		if (!(event.target instanceof Node && this.host.nativeElement.contains(event.target))) {
 			this.close();
 		}
+	}
+
+	/** Escape closes the menu, and does nothing else then. */
+	protected escape(event: Event): void {
+		if (this.open()) {
+			event.preventDefault();
+			this.close();
+		}
+	}
+
+	protected runAction(action: ShortcutAction): void {
+		this.close();
+		this.action.emit(action);
 	}
 
 	protected reset(): void {

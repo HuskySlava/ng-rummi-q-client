@@ -8,23 +8,26 @@ import {
 	signal,
 	untracked,
 } from "@angular/core";
+import { type MeldBadge, meldBadges } from "../../game/badges";
 import {
 	check,
 	type Draft,
+	dropTiles,
 	hasMoved,
 	type MoveTarget,
-	moveTiles,
 	orderRack,
 	refreshDraft,
 	reset,
 	type SortBy,
-	sortTiles,
+	sortOrder,
+	splitMeld,
 	startDraft,
 	toPlayMessage,
 	undo,
 } from "../../game/draft";
 import { problemText } from "../../game/problem-text";
 import { mergeOrder, moveInOrder } from "../../game/rack-order";
+import { groupRack, rackBreaks } from "../../game/rack-sets";
 import type { TileId } from "../../game/tiles";
 import { GameSocket } from "../../shared/api/game-socket";
 import type { GameAction, LobbyStatus, StateMessage } from "../../shared/api/protocol";
@@ -72,9 +75,21 @@ interface Board {
 	/** My turn, or `null` when it isn't. */
 	readonly draft: Draft | null;
 	readonly selection: ReadonlySet<TileId>;
+	/** The runs and groups that the last sort found in my rack. Another order forgets them. */
+	readonly sets: readonly (readonly TileId[])[];
 }
 
-const NO_BOARD: Board = { code: "", status: null, order: [], draft: null, selection: new Set() };
+const NO_BOARD: Board = {
+	code: "",
+	status: null,
+	order: [],
+	draft: null,
+	selection: new Set(),
+	sets: [],
+};
+
+/** What each way to sort is followed by. */
+const NEXT_SORT: Record<SortBy, SortBy> = { color: "number", number: "sets", sets: "color" };
 
 /** Joins the server's state with my turn, my rack order and my selection. For one game screen. */
 @Injectable()
@@ -89,7 +104,8 @@ export class GameStore {
 		source: this.state,
 		computation: (state, previous) => this.nextBoard(state, previous?.value ?? NO_BOARD),
 	});
-	private readonly draft = computed(() => this.board().draft);
+	/** My turn as it is now, or `null` when it isn't mine. A new object for every change. */
+	readonly draft = computed(() => this.board().draft);
 	private readonly checked = computed(() => {
 		const draft = this.draft();
 		return draft && check(draft);
@@ -98,6 +114,15 @@ export class GameStore {
 	/** My turn is on its way to the server. Any answer or change of the connection ends that. */
 	private readonly pending = linkedSignal({
 		source: () => [this.state(), this.socket.lastError(), this.socket.status()],
+		computation: () => false,
+	});
+	/** Whether the server would take a draw now: with moved tiles, these go back first. */
+	readonly canDraw = computed(
+		() => this.draft() !== null && !this.pending() && this.connection.online(),
+	);
+	/** I want to draw, but moved tiles. The question goes when I can't draw any more. */
+	private readonly askingDraw = linkedSignal({
+		source: this.canDraw,
 		computation: () => false,
 	});
 	private readonly nextSort = signal<SortBy>("color");
@@ -134,6 +159,23 @@ export class GameStore {
 			}
 		}
 		return texts;
+	});
+	/** The badge of each meld in `table`. Without my turn there are none. */
+	readonly badges = computed((): readonly (MeldBadge | null)[] => {
+		const draft = this.draft();
+		return draft ? meldBadges(draft) : [];
+	});
+	/** The melds in `table` that I may take apart or move as a whole now. */
+	readonly movableMelds = computed(
+		(): ReadonlySet<number> =>
+			new Set(this.table().flatMap((meld, index) => (this.canLift(meld) ? [index] : []))),
+	);
+	/** The tiles of my rack with a small gap before them, after a sort into sets. */
+	readonly rackBreaks = computed(() => rackBreaks(this.rack(), this.board().sets));
+	/** Whether to ask me if I really want to take my tiles back and draw. */
+	readonly drawQuestion = computed(() => {
+		const draft = this.draft();
+		return this.askingDraw() && draft !== null && hasMoved(draft);
 	});
 	/** What the main button does now, or whom I wait for. */
 	readonly mainAction = computed((): MainAction => {
@@ -230,7 +272,39 @@ export class GameStore {
 		this.moveToRack(this.selectedInOrder(), before);
 	}
 
-	/** Moves tiles to a place, in the order given. Returns whether anything changed. */
+	/** Selects a whole meld, or nothing when it is selected already. */
+	selectMeld(meld: number): void {
+		const tiles = this.table()[meld] ?? [];
+		if (this.isMyTurn()) {
+			const { selection } = this.board();
+			const same = selection.size === tiles.length && tiles.every((id) => selection.has(id));
+			this.select(same ? [] : tiles);
+		}
+	}
+
+	/** Selects nothing. */
+	clearSelection(): void {
+		this.select([]);
+	}
+
+	/** Splits a meld before the tile that is at `index` now. The second part goes to the end. */
+	split(meld: number, index: number): void {
+		const draft = this.draft();
+		const tiles = this.table()[meld] ?? [];
+		if (!draft || !this.canLift(tiles)) {
+			return;
+		}
+		const next = splitMeld(draft, meld, index);
+		if (next !== draft) {
+			this.changeDraft(() => next);
+			this.lastMoved.set({ tile: tiles[index] });
+		}
+	}
+
+	/**
+	 * Moves tiles to a place, in the order given, or to the one place in the meld where they make it
+	 * valid. A whole meld joins another one like this. Returns whether anything changed.
+	 */
 	place(ids: readonly TileId[], target: DropTarget): boolean {
 		const moving = new Set(ids);
 		switch (target.kind) {
@@ -297,11 +371,32 @@ export class GameStore {
 		}
 	}
 
-	/** Sorts my rack: by colour, the next time by number, and so on. */
+	/** Sorts my rack: by colour, the next time by number, then into sets, and so on. */
 	toggleSort(): void {
 		const by = this.nextSort();
-		this.setOrder(sortTiles(this.board().order, by), "sort");
-		this.nextSort.set(by === "color" ? "number" : "color");
+		const rack = this.rack();
+		const sets = by === "sets" ? groupRack(rack).sets : [];
+		this.setOrder(sortOrder(this.board().order, rack, by), "sort", sets);
+		this.nextSort.set(NEXT_SORT[by]);
+	}
+
+	/** Draws a tile, or asks first when that would take back what I moved. */
+	requestDraw(): void {
+		if (this.canDraw() && this.mainAction().kind === "end") {
+			this.askingDraw.set(true);
+		} else {
+			this.draw();
+		}
+	}
+
+	/** The answer to `drawQuestion`. Yes takes my tiles back and draws. */
+	answerDraw(yes: boolean): void {
+		const asked = this.drawQuestion();
+		this.askingDraw.set(false);
+		if (asked && yes) {
+			this.reset();
+			this.draw();
+		}
 	}
 
 	/** Ends my turn by drawing a tile. */
@@ -336,7 +431,9 @@ export class GameStore {
 		if (ids.some((id) => played.has(id)) && !this.move(ids, { kind: "rack" })) {
 			return false;
 		}
-		this.setOrder(moveInOrder(order, ids, before), "move");
+		const next = moveInOrder(order, ids, before);
+		const same = next.every((id, index) => id === order[index]);
+		this.setOrder(next, "move", same ? this.board().sets : []);
 		this.select([]);
 		this.lastMoved.set({ tile: ids[0] });
 		return true;
@@ -348,7 +445,7 @@ export class GameStore {
 		if (!draft || this.pending()) {
 			return false;
 		}
-		const next = moveTiles(draft, ids, to);
+		const next = dropTiles(draft, ids, to);
 		if (next === draft) {
 			return false;
 		}
@@ -378,11 +475,12 @@ export class GameStore {
 		this.board.update((board) => ({ ...board, selection: new Set(ids) }));
 	}
 
-	private setOrder(order: readonly TileId[], cause: ChangeCause): void {
+	private setOrder(order: readonly TileId[], cause: ChangeCause, sets: Board["sets"]): void {
 		this.commit(cause, () =>
 			this.board.update((board) => ({
 				...board,
 				order,
+				sets,
 				draft: board.draft && orderRack(board.draft, order),
 			})),
 		);
@@ -406,7 +504,8 @@ export class GameStore {
 		}
 		const usable = new Set([...order, ...(draft?.melds.flat() ?? [])]);
 		const selection = new Set(same ? [...last.selection].filter((id) => usable.has(id)) : []);
-		return { code, status, order, draft, selection };
+		const sets = same && !rematch ? last.sets : [];
+		return { code, status, order, draft, selection, sets };
 	}
 
 	private loadOrder(code: string): TileId[] {

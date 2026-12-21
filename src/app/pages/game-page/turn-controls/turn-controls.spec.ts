@@ -18,6 +18,7 @@ describe("TurnControls", () => {
 		fixture.componentInstance.endTurn.subscribe(() => calls.push("end"));
 		fixture.componentInstance.undo.subscribe(() => calls.push("undo"));
 		fixture.componentInstance.sort.subscribe(() => calls.push("sort"));
+		fixture.componentInstance.hint.subscribe(() => calls.push("hint"));
 		await fixture.whenStable();
 	}
 
@@ -87,11 +88,37 @@ describe("TurnControls", () => {
 		expect(meter()?.textContent?.trim()).toBe("");
 	});
 
-	it("undoes and sorts, and says how", async () => {
-		await render(END, { canUndo: true, sortBy: "number" });
+	it.each([
+		["color", "Sort by colour"],
+		["number", "Sort by number"],
+		["sets", "Sort into sets"],
+	])("undoes and sorts, and says how: %s", async (sortBy, label) => {
+		await render(END, { canUndo: true, sortBy });
 		button("Undo").click();
 		button("Sort").click();
 		expect(calls).toEqual(["undo", "sort"]);
-		expect(button("Sort").getAttribute("aria-label")).toBe("Sort by number");
+		expect(button("Sort").getAttribute("aria-label")).toBe(label);
+	});
+
+	it("gives a hint, but only on my turn", async () => {
+		await render(DRAW);
+		button("Hint").click();
+		expect(calls).toEqual(["hint"]);
+		expect(button("Hint").classList).not.toContain("btn-accent");
+		await render(WAITING);
+		expect(button("Hint").disabled).toBe(true);
+	});
+
+	it("shows that a hint was too recent, without losing the focus", async () => {
+		await render(DRAW, { hintCooling: true });
+		expect(button("Hint").getAttribute("aria-disabled")).toBe("true");
+		expect(button("Hint").disabled).toBe(false);
+	});
+
+	it("shows a message instead of the reason", async () => {
+		const action: MainAction = { kind: "end", blocked: true, reason: "A meld needs 3 tiles." };
+		await render(action, { message: "No move found. Draw a tile." });
+		const reason = element.querySelector("#turn-reason");
+		expect(reason?.textContent).toBe("No move found. Draw a tile.");
 	});
 });

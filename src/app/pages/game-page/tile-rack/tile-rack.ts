@@ -33,6 +33,10 @@ export class TileRack {
 	readonly tiles = input.required<readonly TileId[]>();
 	/** All selected tiles, also those on the table. */
 	readonly selection = input<ReadonlySet<TileId>>(new Set<TileId>());
+	/** The tiles with a small gap before them, which shows where a run or a group ends. */
+	readonly breaks = input<ReadonlySet<TileId>>(new Set<TileId>());
+	/** The tiles that a hint suggests. */
+	readonly hinted = input<ReadonlySet<TileId>>(new Set<TileId>());
 
 	/** A tile was pressed. */
 	readonly tilePress = output<{ readonly id: TileId; readonly extend: boolean }>();

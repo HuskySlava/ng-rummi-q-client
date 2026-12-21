@@ -1,4 +1,5 @@
 import { ComponentFixture, TestBed } from "@angular/core/testing";
+import { readText } from "../../testing/files";
 import { Tile, TileSize, TileState } from "./tile";
 
 type Inputs = { tile?: string; state?: TileState; faceDown?: boolean; size?: TileSize };
@@ -58,6 +59,18 @@ describe("Tile", () => {
 	it.each(STATES)("has only its own class in the state %s", async (state) => {
 		const element = await render({ tile: "r07a", state });
 		expect(classesWith(element, "state-")).toEqual([`state-${state}`]);
+	});
+
+	it("rises and glows for a hint, and only glows with reduced motion", async () => {
+		const element = await render({ tile: "r07a", state: "selected" });
+		expect(element.classList).not.toContain("hinted");
+		fixture.componentRef.setInput("hinted", true);
+		await fixture.whenStable();
+		expect(element.classList).toContain("hinted");
+		expect(element.classList).toContain("state-selected");
+		expect(await readText("src/styles/_turn.css")).toMatch(
+			/\[data-motion="reduced"\] rq-tile\.hinted \{\s*translate: none;/,
+		);
 	});
 
 	it("rests unless told otherwise", async () => {

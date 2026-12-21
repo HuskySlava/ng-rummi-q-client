@@ -1,10 +1,26 @@
-import { ChangeDetectionStrategy, Component, computed, input, output } from "@angular/core";
+import {
+	afterRenderEffect,
+	ChangeDetectionStrategy,
+	Component,
+	computed,
+	DOCUMENT,
+	effect,
+	ElementRef,
+	inject,
+	input,
+	linkedSignal,
+	output,
+	viewChild,
+} from "@angular/core";
+import type { MeldBadge as Badge } from "../../../game/badges";
 import type { TileId } from "../../../game/tiles";
 import { tileName } from "../../../shared/models/tile";
 import { Tile } from "../../../shared/ui/tile/tile";
+import { DragService } from "../drag/drag.service";
 import { Draggable } from "../drag/draggable";
 import { DropZone } from "../drag/drop-zone";
 import { clickedHalf, type MeldEnd, nearerEnd } from "../game-view";
+import { MeldBadge } from "../meld-badge/meld-badge";
 import { TileButton, type TilePress } from "../tile-button/tile-button";
 import { TileGap } from "../tile-gap/tile-gap";
 
@@ -18,20 +34,30 @@ export interface MeldTilePress {
 /** One meld on the table, with what is wrong with it. */
 @Component({
 	selector: "app-table-meld",
-	imports: [Draggable, DropZone, Tile, TileButton, TileGap],
+	imports: [Draggable, DropZone, MeldBadge, Tile, TileButton, TileGap],
 	templateUrl: "./table-meld.html",
 	styleUrl: "./table-meld.css",
 	changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class TableMeld {
+	private readonly document = inject(DOCUMENT);
+	private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+	protected readonly drag = inject(DragService, { optional: true });
+
 	/** The tiles in order. */
 	readonly tiles = input.required<readonly TileId[]>();
 	/** The number of the meld on the table, from 0. */
 	readonly index = input.required<number>();
 	/** Why the meld is not valid, or `null`. */
 	readonly problem = input<string | null>(null);
+	/** What the badge says, or `null` for none. */
+	readonly badge = input<Badge | null>(null);
 	/** Whether I can change the meld. */
 	readonly editable = input(false);
+	/** Whether I can also split the meld and move it as a whole. */
+	readonly movable = input(false);
+	/** Whether a hint is about this meld. */
+	readonly hinted = input(false);
 	/** All selected tiles, here and elsewhere. */
 	readonly selection = input<ReadonlySet<TileId>>(new Set<TileId>());
 	/** The tiles that another player just put on the table. */
@@ -43,9 +69,43 @@ export class TableMeld {
 	readonly meldPress = output<MeldEnd>();
 	/** The gap before the tile with this index was pressed. */
 	readonly gapPress = output<number>();
+	/** The meld should be split before the tile with this index. */
+	readonly split = output<number>();
+	/** The line under the meld was pressed, which stands for the whole meld. */
+	readonly linePress = output<void>();
 
 	protected readonly problemId = computed(() => `meld-problem-${this.index()}`);
 	protected readonly showGaps = computed(() => this.editable() && this.selection().size > 0);
+
+	private readonly splitButton = viewChild<ElementRef<HTMLElement>>("splitButton");
+	/** Where "Split here" is, or `null`. Any change of the table and any drag closes it. */
+	protected readonly splitAt = linkedSignal<unknown, number | null>({
+		source: () => [this.tiles(), this.movable(), this.drag?.target()],
+		computation: () => null,
+	});
+
+	constructor() {
+		afterRenderEffect(() => this.splitButton()?.nativeElement.focus({ preventScroll: true }));
+		// A press or a focus anywhere else closes "Split here".
+		effect((onCleanup) => {
+			if (this.splitAt() === null) {
+				return;
+			}
+			const leave = (event: Event) => {
+				const button = this.splitButton()?.nativeElement;
+				if (!(event.target instanceof Node && button?.contains(event.target))) {
+					this.splitAt.set(null);
+				}
+			};
+			const types = ["pointerdown", "focusin"];
+			types.forEach((type) => this.document.addEventListener(type, leave, { capture: true }));
+			onCleanup(() =>
+				types.forEach((type) =>
+					this.document.removeEventListener(type, leave, { capture: true }),
+				),
+			);
+		});
+	}
 
 	protected gapLabel(index: number): string {
 		const tiles = this.tiles();
@@ -56,10 +116,33 @@ export class TableMeld {
 		this.tilePress.emit({ id, extend, end: nearerEnd(index, this.tiles().length, half) });
 	}
 
-	/** A shift-click on a gap is meant for the tile below it. */
-	protected extendAt(index: number, side: MeldEnd): void {
+	/** A click on an idle gap, or a shift-click on any, is meant for the tile below it. */
+	protected pressUnder(index: number, side: MeldEnd, extend: boolean): void {
 		const id = this.tiles()[side === "start" ? index - 1 : index];
-		this.tilePress.emit({ id, extend: true, end: "end" });
+		this.tilePress.emit({ id, extend, end: "end" });
+	}
+
+	/** Shift and Enter on a tile offer to split before it. The first tile has only the gap after. */
+	protected offerSplit(index: number, event: Event): void {
+		if (this.movable() && this.tiles().length > 1) {
+			// Or the tile would also be pressed.
+			event.preventDefault();
+			this.splitAt.set(Math.max(index, 1));
+		}
+	}
+
+	protected splitHere(index: number): void {
+		this.splitAt.set(null);
+		this.split.emit(index);
+	}
+
+	protected cancelSplit(index: number, event: Event): void {
+		// Escape does only this, and doesn't also clear the selection.
+		event.preventDefault();
+		this.splitAt.set(null);
+		this.host.nativeElement
+			.querySelector<HTMLElement>(`[data-tile="${this.tiles()[index]}"]`)
+			?.focus({ preventScroll: true });
 	}
 
 	/** Only for a pointer beside the tiles: with the keyboard, the tiles do the same. */
