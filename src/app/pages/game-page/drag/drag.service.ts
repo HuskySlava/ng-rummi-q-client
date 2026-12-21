@@ -1,16 +1,11 @@
-import {
-	afterNextRender,
-	type AfterRenderRef,
-	DestroyRef,
-	inject,
-	Injectable,
-	InjectionToken,
-	Injector,
-	signal,
-} from "@angular/core";
+import { DestroyRef, inject, Injectable, signal } from "@angular/core";
 import type { TileId } from "../../../game/tiles";
 import { MOVE_LIMIT_PX } from "../../../shared/long-press";
+import { type Box, boxOf } from "../../../shared/motion/flip-math";
+import { T_BASE } from "../../../shared/motion/motion-tokens";
+import { MotionService } from "../../../shared/motion/motion.service";
 import { type DropTarget, GameStore } from "../game-store";
+import { GameMotion } from "../motion/game-motion";
 import {
 	clipRect,
 	edgeSpeed,
@@ -23,13 +18,6 @@ import {
 	tilt,
 	type ZoneRect,
 } from "./drag-math";
-
-/** Whether the player asked for less motion. A function, because the setting can change. */
-export const REDUCED_MOTION = new InjectionToken<() => boolean>("REDUCED_MOTION", {
-	providedIn: "root",
-	// `matchMedia` is missing where nothing is drawn, such as in specs.
-	factory: () => () => window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false,
-});
 
 /** A place for tiles. Without `index` the place in the list follows the pointer. */
 export type DropZoneSpec =
@@ -52,10 +40,8 @@ export const MOUSE_START_PX = 6;
 export const TOUCH_START_PX = 10;
 /** How long a finger holds still before the tile lifts. */
 export const TOUCH_HOLD_MS = 120;
-/** How long a tile takes to its place: `--t-base`, and `--t-fade`. */
-export const SETTLE_MS = 220;
-/** `--t-fade` with reduced motion. */
-export const REDUCED_FADE_MS = 120;
+/** How far apart the dragged tiles are fanned: `--space-12`, as in the drag layer. */
+export const FAN_PX = 12;
 
 /** How near the pointer must be to a zone. */
 const REACH_PX = 24;
@@ -75,6 +61,8 @@ interface Session {
 	point: Point;
 	/** From the corner of the tile to the pointer. */
 	grab: Point;
+	/** Of the tile. */
+	size: Pick<Box, "width" | "height">;
 	/** The copy follows the pointer. */
 	lifted: boolean;
 	/** The pointer went far enough for a real drag. Before that, a finger may still long-press. */
@@ -93,8 +81,8 @@ interface MeasuredZone extends ZoneRect {
 @Injectable()
 export class DragService {
 	private readonly store = inject(GameStore);
-	private readonly injector = inject(Injector);
-	private readonly reducedMotion = inject(REDUCED_MOTION);
+	private readonly gameMotion = inject(GameMotion);
+	private readonly motion = inject(MotionService);
 
 	private readonly tiles = new Map<TileId, HTMLElement>();
 	private readonly zones = new Set<DropArea>();
@@ -121,8 +109,6 @@ export class DragService {
 	private session: Session | null = null;
 	private holdTimer: ReturnType<typeof setTimeout> | undefined;
 	private nudgeTimer: ReturnType<typeof setTimeout> | undefined;
-	private settleTimer: ReturnType<typeof setTimeout> | undefined;
-	private settleRender: AfterRenderRef | undefined;
 	private clickTimer: ReturnType<typeof setTimeout> | undefined;
 
 	private frame: number | undefined;
@@ -144,7 +130,7 @@ export class DragService {
 			if (session?.lifted) {
 				releaseCapture(session);
 			}
-			this.finishSettle();
+			this.putAway();
 			this.stopSwallowing();
 			clearTimeout(this.nudgeTimer);
 		});
@@ -222,8 +208,8 @@ export class DragService {
 			}
 			// The same pointer is down again, so its release got lost.
 			this.endSession();
+			this.putAway();
 		}
-		this.finishSettle();
 		const start = pointOf(event);
 		this.session = {
 			pointerId: event.pointerId,
@@ -233,6 +219,7 @@ export class DragService {
 			start,
 			point: start,
 			grab: { x: 0, y: 0 },
+			size: { width: 0, height: 0 },
 			lifted: false,
 			travelled: false,
 			cancelled: false,
@@ -307,7 +294,7 @@ export class DragService {
 			this.drop(session);
 		} else if (session.lifted && !session.cancelled) {
 			// It was a tap or a long press: the click does the rest.
-			this.flyBack();
+			this.letGo(session, null);
 		}
 		this.endSession();
 	};
@@ -336,8 +323,8 @@ export class DragService {
 	/** Picks the tiles up. `moved` is false when a finger only held still. */
 	private lift(moved: boolean): void {
 		const session = this.session;
-		const home = session && this.tileRect(session.tile);
-		if (!session || !home) {
+		const element = session && this.tiles.get(session.tile);
+		if (!session || !element) {
 			return;
 		}
 		const ids = this.store.dragIds(session.tile);
@@ -351,7 +338,13 @@ export class DragService {
 		}
 		clearTimeout(this.holdTimer);
 		session.lifted = true;
+		const rest = boxOf(element);
+		// The pointer can be on a tile that is still moving, or on the place where it will land.
+		const seen = this.motion.boxOf(session.tile);
+		const home = seen && contains(seen, session.start) ? seen : rest;
 		session.grab = { x: session.start.x - home.left, y: session.start.y - home.top };
+		session.size = { width: rest.width, height: rest.height };
+		ids.forEach((id) => this.motion.finish(id));
 		try {
 			session.element.setPointerCapture(session.pointerId);
 		} catch {
@@ -482,7 +475,7 @@ export class DragService {
 
 	private moveOverlay({ point, grab }: Session): void {
 		if (this.overlay) {
-			const angle = this.reducedMotion() ? 0 : tilt(this.speed);
+			const angle = this.motion.reduced() ? 0 : tilt(this.speed);
 			this.overlay.style.transform =
 				`translate(${point.x - grab.x}px, ${point.y - grab.y}px) ` +
 				`rotate(${angle}deg) scale(${LIFTED_SCALE})`;
@@ -496,17 +489,7 @@ export class DragService {
 		}
 		// The last frame can be older than the last move.
 		this.findTarget(session.point);
-		const target = this.currentTarget();
-		if (!target || !this.store.place(this.draggedIds(), target)) {
-			this.flyBack();
-			return;
-		}
-		this.clearTarget();
-		// The tiles are new elements now, and only have a place after the next render.
-		this.settleRender = afterNextRender(
-			{ read: () => this.flyHome("var(--ease-spring)") },
-			{ injector: this.injector },
-		);
+		this.letGo(session, this.currentTarget());
 	}
 
 	/** Gives the drag up. The pointer can still be down, so the session goes on until it is up. */
@@ -514,60 +497,54 @@ export class DragService {
 		if (this.session?.lifted && !this.session.cancelled) {
 			this.session.cancelled = true;
 			this.stopFrames();
-			this.flyBack();
+			this.letGo(this.session, null);
 		}
 	}
 
-	private flyBack(): void {
-		this.clearTarget();
-		this.flyHome("var(--ease)");
+	/**
+	 * Puts the tiles down at the target, or back without one. `GameMotion` takes them from where
+	 * they are now, in the same render in which the copies at the pointer go.
+	 */
+	private letGo(session: Session, target: DropTarget | null): void {
+		const ids = this.draggedIds();
+		const boxes = this.boxesInAir(session);
+		ids.forEach((id, index) => {
+			const box = boxes.get(id);
+			const copy = this.overlay?.children[index]?.querySelector<HTMLElement>("rq-tile");
+			if (box && copy && !this.tiles.has(id)) {
+				// The server took it off the page, so it has no place to go to.
+				this.motion.fly(box, box, { copy });
+			}
+		});
+		this.putAway();
+		const dropped = target !== null && this.store.place(ids, target);
+		this.gameMotion.release(boxes, dropped);
 	}
 
-	/** Moves the copies to where their tiles are now, or fades them out when they can't travel. */
-	private flyHome(easing: string): void {
-		const lead = this.leadId();
-		const home = lead === null ? null : this.tileRect(lead);
-		const reduced = this.reducedMotion();
-		if (this.overlay && home && !reduced) {
-			this.overlay.style.transition = `transform var(--t-base) ${easing}`;
-			this.overlay.style.transform = `translate(${home.left}px, ${home.top}px)`;
-			this.copies().forEach((copy, index) => {
-				const own = this.tileRect(this.draggedIds()[index]) ?? home;
-				copy.style.transform = `translate(${own.left - home.left}px, ${own.top - home.top}px)`;
-			});
-		} else if (this.overlay) {
-			this.overlay.style.transition = "opacity var(--t-fade) var(--ease)";
-			this.overlay.style.opacity = "0";
-		}
-		this.settleTimer = setTimeout(
-			() => this.finishSettle(),
-			reduced ? REDUCED_FADE_MS : SETTLE_MS,
+	/** Where the dragged tiles are, as if they were neither tilted nor bigger. */
+	private boxesInAir({ point, grab, size }: Session): Map<TileId, Box> {
+		const ids = this.draggedIds();
+		const held = ids.findIndex((id) => id === this.leadId());
+		return new Map(
+			ids.map((id, index) => [
+				id,
+				{ left: point.x - grab.x + (index - held) * FAN_PX, top: point.y - grab.y, ...size },
+			]),
 		);
 	}
 
-	/** Puts the copies away, also when they are still on their way. */
-	private finishSettle(): void {
-		clearTimeout(this.settleTimer);
-		this.settleRender?.destroy();
-		this.settleRender = undefined;
+	/** Nothing is dragged any more. */
+	private putAway(): void {
 		this.clearTarget();
 		this.draggedIds.set([]);
 		this.leadId.set(null);
-		if (this.overlay) {
-			this.overlay.removeAttribute("style");
-			// The next drag can use the same copies again.
-			this.copies().forEach((copy) => copy.style.removeProperty("transform"));
-		}
-	}
-
-	private copies(): HTMLElement[] {
-		return [...(this.overlay?.children ?? [])].filter((copy) => copy instanceof HTMLElement);
+		this.overlay?.removeAttribute("style");
 	}
 
 	private nudge(tile: TileId): void {
 		clearTimeout(this.nudgeTimer);
 		this.nudgedId.set(tile);
-		this.nudgeTimer = setTimeout(() => this.nudgedId.set(null), SETTLE_MS);
+		this.nudgeTimer = setTimeout(() => this.nudgedId.set(null), T_BASE);
 	}
 
 	private tileRect(id: TileId): Rect | null {
@@ -595,6 +572,10 @@ export class DragService {
 
 function pointOf(event: PointerEvent): Point {
 	return { x: event.clientX, y: event.clientY };
+}
+
+function contains({ left, top, width, height }: Box, { x, y }: Point): boolean {
+	return x >= left && x <= left + width && y >= top && y <= top + height;
 }
 
 function tilesIn(element: HTMLElement): Element[] {

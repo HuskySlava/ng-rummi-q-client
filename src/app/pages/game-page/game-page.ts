@@ -20,6 +20,7 @@ import { GameMenu } from "./game-menu/game-menu";
 import { GameOver } from "./game-over/game-over";
 import { GameStore } from "./game-store";
 import { GameTable } from "./game-table/game-table";
+import { GameMotion } from "./motion/game-motion";
 import { PlayerPill } from "./player-pill/player-pill";
 import { TileRack } from "./tile-rack/tile-rack";
 import { TurnControls } from "./turn-controls/turn-controls";
@@ -43,14 +44,20 @@ type View = "failed" | "connecting" | "lobby" | "game";
 	],
 	templateUrl: "./game-page.html",
 	styleUrl: "./game-page.css",
-	providers: [GameStore, DragService],
+	providers: [GameStore, GameMotion, DragService],
 	changeDetection: ChangeDetectionStrategy.OnPush,
+	host: { "[class.rq-dragging]": "dragging()" },
 })
 export class GamePage {
 	private readonly connection = inject(RoomConnection);
+	private readonly drag = inject(DragService);
 	private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
 	private readonly router = inject(Router);
+	protected readonly motion = inject(GameMotion);
 	protected readonly store = inject(GameStore);
+
+	/** Tiles slide apart only during a drag. After it, `GameMotion` moves them. */
+	protected readonly dragging = computed(() => this.drag.dragged().length > 0);
 
 	/** The lobby's code, from the address. An address may have it in lower case. */
 	readonly code = input.required({ transform: (code: string) => code.toUpperCase() });
@@ -123,6 +130,16 @@ export class GamePage {
 					?.focus({ preventScroll: true });
 			}
 		});
+	}
+
+	/** Ends my turn, or shows which melds are in the way. */
+	protected endTurn(): void {
+		const action = this.store.mainAction();
+		if (action.kind === "end" && action.blocked) {
+			this.motion.shakeProblems();
+		} else {
+			this.store.endTurn();
+		}
 	}
 
 	protected leave(): void {

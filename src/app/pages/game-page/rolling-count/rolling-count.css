@@ -1,0 +1,12 @@
+/* Both numbers share one place, and are only seen inside it. */
+:host {
+	display: inline-grid;
+	overflow: clip;
+	font-variant-numeric: tabular-nums;
+}
+
+.now,
+.old {
+	grid-area: 1 / 1;
+	text-align: end;
+}

@@ -81,3 +81,12 @@ textarea {
 		--t-fade: 120ms;
 	}
 }
+
+/* The same when the app's own setting is off. `MotionService` sets the attribute. */
+:root[data-motion="reduced"] {
+	--t-fast: 1ms;
+	--t-base: 1ms;
+	--t-slow: 1ms;
+	--t-glow: 120ms;
+	--t-fade: 120ms;
+}

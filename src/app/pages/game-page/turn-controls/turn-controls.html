@@ -8,8 +8,10 @@
 		<button
 			type="button"
 			class="btn btn-accent btn-lg main"
+			data-motion-key="main"
 			aria-describedby="turn-reason"
-			[disabled]="main.blocked"
+			[disabled]="main.blocked && main.kind === 'draw'"
+			[attr.aria-disabled]="main.blocked && main.kind === 'end' ? 'true' : null"
 			(click)="pressMain()"
 		>
 			{{ main.kind === "draw" ? "Draw" : "End turn" }}

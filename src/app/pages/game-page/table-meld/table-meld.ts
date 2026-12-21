@@ -34,7 +34,7 @@ export class TableMeld {
 	readonly editable = input(false);
 	/** All selected tiles, here and elsewhere. */
 	readonly selection = input<ReadonlySet<TileId>>(new Set<TileId>());
-	/** The tiles that I put on the table in this turn. */
+	/** The tiles that another player just put on the table. */
 	readonly played = input<ReadonlySet<TileId>>(new Set<TileId>());
 
 	/** A tile was pressed. */

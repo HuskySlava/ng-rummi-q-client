@@ -12,6 +12,10 @@
 
 .rq-drag-body {
 	display: block;
+}
+
+/* Only during a drag. After it `MotionService` moves the tiles, and two would be too many. */
+.rq-dragging .rq-drag-body {
 	transition:
 		transform var(--t-fast) var(--ease),
 		opacity var(--t-fast) var(--ease);
@@ -64,8 +68,8 @@
 
 /* Tiles that slide apart show the place already. */
 @media (prefers-reduced-motion: no-preference) {
-	.rq-slides .rq-line-before::before,
-	.rq-slides .rq-line-after::after {
+	:root:not([data-motion="reduced"]) .rq-slides .rq-line-before::before,
+	:root:not([data-motion="reduced"]) .rq-slides .rq-line-after::after {
 		content: none;
 	}
 }
@@ -79,4 +83,13 @@
 	.rq-slide-right .rq-drag-body {
 		transform: none;
 	}
+}
+
+[data-motion="reduced"] .rq-nudge .rq-drag-body {
+	animation: none;
+}
+
+[data-motion="reduced"] .rq-slide-left .rq-drag-body,
+[data-motion="reduced"] .rq-slide-right .rq-drag-body {
+	transform: none;
 }

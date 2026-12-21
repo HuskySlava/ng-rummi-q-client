@@ -106,3 +106,11 @@
 		animation-name: seat-fade-out;
 	}
 }
+
+:host-context([data-motion="reduced"]) .enter {
+	animation-name: seat-fade-in;
+}
+
+:host-context([data-motion="reduced"]) .leave {
+	animation-name: seat-fade-out;
+}

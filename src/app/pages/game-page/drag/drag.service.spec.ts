@@ -1,14 +1,17 @@
 import { TestBed } from "@angular/core/testing";
 import type { TileId } from "../../../game/tiles";
+import type { Box } from "../../../shared/motion/flip-math";
+import { T_BASE } from "../../../shared/motion/motion-tokens";
+import { MotionService } from "../../../shared/motion/motion.service";
+import { readText } from "../../../shared/testing/files";
 import { type DropTarget, GameStore } from "../game-store";
+import { GameMotion } from "../motion/game-motion";
 import {
 	DRAGGABLE_CLASS,
 	DragService,
 	type DropZoneSpec,
+	FAN_PX,
 	MOUSE_START_PX,
-	REDUCED_FADE_MS,
-	REDUCED_MOTION,
-	SETTLE_MS,
 	TOUCH_HOLD_MS,
 	TOUCH_START_PX,
 } from "./drag.service";
@@ -31,6 +34,11 @@ describe("DragService", () => {
 	let kinds: Set<DropTarget["kind"]>;
 	let reduced: boolean;
 	let place: ReturnType<typeof vi.fn<(ids: readonly TileId[], target: DropTarget) => boolean>>;
+	let release: ReturnType<typeof vi.fn<GameMotion["release"]>>;
+	let fly: ReturnType<typeof vi.fn<MotionService["fly"]>>;
+	let finish: ReturnType<typeof vi.fn<(key: string) => void>>;
+	/** Where tiles are seen that are still moving. */
+	let moving: Map<TileId, Box>;
 	let elements: Map<string, HTMLElement>;
 	let table: HTMLElement;
 	let rack: HTMLElement;
@@ -44,6 +52,10 @@ describe("DragService", () => {
 		kinds = new Set(["meld", "newMeld", "rack"]);
 		reduced = false;
 		place = vi.fn(() => true);
+		release = vi.fn();
+		fly = vi.fn();
+		finish = vi.fn();
+		moving = new Map();
 		elements = new Map();
 		removeTile = new Map();
 		const store: Pick<GameStore, "canLift" | "canPlace" | "dragIds" | "place"> = {
@@ -56,7 +68,16 @@ describe("DragService", () => {
 			providers: [
 				DragService,
 				{ provide: GameStore, useValue: store },
-				{ provide: REDUCED_MOTION, useValue: () => reduced },
+				{ provide: GameMotion, useValue: { release } },
+				{
+					provide: MotionService,
+					useValue: {
+						reduced: () => reduced,
+						boxOf: (id: TileId) => moving.get(id) ?? null,
+						finish,
+						fly,
+					},
+				},
 			],
 		});
 		drag = TestBed.inject(DragService);
@@ -217,8 +238,25 @@ describe("DragService", () => {
 			up(x + 8, y, touch);
 			expect(place).not.toHaveBeenCalled();
 			expect(clickArrives()).toBe(true);
-			vi.advanceTimersByTime(SETTLE_MS);
 			expect(lifted()).toBe("");
+			expect(release).toHaveBeenCalledOnce();
+		});
+
+		it("takes a moving tile from where it is seen, and stops it", () => {
+			moving.set("k01a", { left: 10, top: 320, width: 40, height: 50 });
+			const { x, y } = press("k01a");
+			move(x + 10, y);
+			expect(finish).toHaveBeenCalledExactlyOnceWith("k01a");
+			// It was seen 10 px to the left of its place, and 5 px higher.
+			expect(overlay.style.transform).toContain("translate(20px, 320px)");
+		});
+
+		it("takes a tile from its place when it is still far from it", () => {
+			moving.set("k01a", { left: 300, top: 0, width: 40, height: 50 });
+			const { x, y } = press("k01a");
+			move(x + 10, y);
+			expect(finish).toHaveBeenCalledExactlyOnceWith("k01a");
+			expect(overlay.style.transform).toContain("translate(30px, 325px)");
 		});
 
 		it("takes what a long press selected before the finger moved", () => {
@@ -276,7 +314,7 @@ describe("DragService", () => {
 			move(x + 100, y);
 			up(x + 100, y);
 			expect(place).not.toHaveBeenCalled();
-			vi.advanceTimersByTime(SETTLE_MS);
+			vi.advanceTimersByTime(T_BASE);
 			expect(drag.nudged()).toBeNull();
 		});
 
@@ -348,45 +386,42 @@ describe("DragService", () => {
 			expect(place).toHaveBeenCalledExactlyOnceWith(selection, { kind: "newMeld" });
 		});
 
-		it("settles at the new place of the tile, after the render", () => {
+		it("lets the tile go from the pointer, once the store has moved it", () => {
 			press("k01a");
 			move(260, 125);
 			up(260, 125);
-			// The store moved it, so it is a new element.
-			tile(table, "k01a", 204, 102);
-			TestBed.tick();
-			expect(overlay.style.transform).toBe("translate(204px, 102px)");
-			expect(overlay.style.transition).toContain("--ease-spring");
-			expect(lifted()).toBe("k01a");
-			vi.advanceTimersByTime(SETTLE_MS);
+			// It was held in its middle.
+			const from = { left: 240, top: 100, width: 40, height: 50 };
+			expect(release).toHaveBeenCalledExactlyOnceWith(new Map([["k01a", from]]), true);
+			expect(release.mock.invocationCallOrder[0]).toBeGreaterThan(
+				place.mock.invocationCallOrder[0],
+			);
+			// The copy goes in the same render in which the flight starts.
 			expect(lifted()).toBe("");
-			expect(overlay.style.transform).toBe("");
+			expect(overlay.hasAttribute("style")).toBe(false);
 		});
 
-		it("sends every copy of a selection to its own tile", () => {
+		it("lets every tile of a selection go from its place in the fan", () => {
 			selection = ["k01a", "k02a"];
-			const copies = selection.map(() => box(overlay, new DOMRect()));
 			const { x, y } = press("k02a");
 			move(x, y - 100);
 			key("Escape");
-			expect(overlay.style.transform).toBe("translate(64px, 325px)");
-			expect(copies.map((copy) => copy.style.transform)).toEqual([
-				"translate(-44px, 0px)",
-				"translate(0px, 0px)",
-			]);
-			vi.advanceTimersByTime(SETTLE_MS);
-			expect(copies.map((copy) => copy.style.transform)).toEqual(["", ""]);
+			const lead = { left: 64, top: 225, width: 40, height: 50 };
+			expect(release).toHaveBeenCalledExactlyOnceWith(
+				new Map([
+					["k01a", { ...lead, left: 64 - FAN_PX }],
+					["k02a", lead],
+				]),
+				false,
+			);
 		});
 
-		it("lets go of a settling tile when the next one is pressed", () => {
+		it("can lift the next tile at once", () => {
 			press("k01a");
 			move(260, 125);
 			up(260, 125);
 			const { x, y } = press("k02a");
-			expect(lifted()).toBe("");
-			TestBed.tick();
 			move(x + 6, y);
-			vi.advanceTimersByTime(SETTLE_MS * 2);
 			expect(lifted()).toBe("k02a");
 		});
 
@@ -409,13 +444,11 @@ describe("DragService", () => {
 
 	describe("no drop", () => {
 		function expectFlight(id: TileId): void {
-			const { left, top } = elements.get(id)!.getBoundingClientRect();
-			expect(overlay.style.transform).toBe(`translate(${left}px, ${top}px)`);
-			expect(overlay.style.transition).toContain("var(--ease)");
+			expect(release).toHaveBeenCalledExactlyOnceWith(expect.any(Map), false);
+			expect([...release.mock.calls[0][0].keys()]).toEqual([id]);
 			expect(drag.target()).toBeNull();
-			vi.advanceTimersByTime(SETTLE_MS);
 			expect(lifted()).toBe("");
-			expect(overlay.style.transform).toBe("");
+			expect(overlay.hasAttribute("style")).toBe(false);
 		}
 
 		it("flies back from anywhere else", () => {
@@ -484,15 +517,17 @@ describe("DragService", () => {
 		});
 
 		it("fades out when the tile is gone", () => {
+			const copy = document.createElement("rq-tile");
+			box(overlay, new DOMRect()).append(copy);
 			press("k01a");
 			move(260, 125);
 			frame();
+			expect(fly).not.toHaveBeenCalled();
 			removeTile.get("k01a")?.();
 			frame();
-			expect(overlay.style.opacity).toBe("0");
-			vi.advanceTimersByTime(SETTLE_MS);
+			const at = { left: 240, top: 100, width: 40, height: 50 };
+			expect(fly).toHaveBeenCalledExactlyOnceWith(at, at, { copy });
 			expect(lifted()).toBe("");
-			expect(overlay.style.opacity).toBe("");
 			up(260, 125);
 			expect(place).not.toHaveBeenCalled();
 		});
@@ -542,7 +577,7 @@ describe("DragService", () => {
 			expect(angle()).toBeLessThan(0);
 		});
 
-		it("doesn't tilt or fly with reduced motion", () => {
+		it("doesn't tilt with reduced motion", () => {
 			reduced = true;
 			const { x, y } = press("k01a");
 			move(x + 10, y);
@@ -550,12 +585,11 @@ describe("DragService", () => {
 			move(x + 200, y - 150);
 			frame();
 			expect(overlay.style.transform).toContain("rotate(0deg)");
-			const last = overlay.style.transform;
-			key("Escape");
-			expect(overlay.style.transform).toBe(last);
-			expect(overlay.style.opacity).toBe("0");
-			vi.advanceTimersByTime(REDUCED_FADE_MS);
-			expect(lifted()).toBe("");
+		});
+
+		it("has the same fan as the one that tiles are let go from", async () => {
+			const css = await readText("src/app/pages/game-page/drag/drag-layer/drag-layer.css");
+			expect(css).toContain(`translateX(calc(var(--fan) * var(--space-${FAN_PX})))`);
 		});
 	});
 
