@@ -10,6 +10,7 @@ import { EASE, EASE_SPRING, T_BASE, T_FAST, T_SLOW } from "../../../shared/motio
 import { type MotionSetting, SettingsService } from "../../../shared/services/settings.service";
 import { type FakeAnimation, FakeAnimator } from "../../../shared/testing/fake-animator";
 import { FakeGameSocket, playingExample } from "../../../shared/testing/fake-game-socket";
+import { readText } from "../../../shared/testing/files";
 import { ThemeService } from "../../../shared/theme/theme-service";
 import { GamePage } from "../game-page";
 import { RACK_STORAGE } from "../game-store";
@@ -60,7 +61,8 @@ describe("GameMotion", () => {
 
 	/**
 	 * Tiles are 30 by 40. The table's melds are at y 100, each 200 further, and the rack at y 400.
-	 * The pills are at y 0, each 100 further, and the pool is at x 600.
+	 * The pills are at y 0, each 100 further, and the pool is at x 600. The shelf begins at y 384, and
+	 * the marker on it at y 378, so wholly above it.
 	 */
 	function layOut(one: Element): DOMRect {
 		const at = (list: string, tile: string) =>
@@ -74,7 +76,17 @@ describe("GameMotion", () => {
 			return pill ? new DOMRect(layOut(pill).x + 40, 38, 20, 4) : new DOMRect(400, 378, 20, 4);
 		}
 		if (one.classList.contains("backing")) {
-			return new DOMRect(0, one.classList.contains("lifted") ? 376 : 380, 900, 200);
+			return new DOMRect(0, one.classList.contains("lifted") ? 380 : 384, 900, 200);
+		}
+		switch (one.getAttribute("data-motion-zone")) {
+			case "bar":
+				return new DOMRect(0, 0, 900, 45);
+			case "table":
+				return new DOMRect(0, 50, 900, 300);
+			case "shelf":
+				return new DOMRect(0, 384, 900, 200);
+			case "rack":
+				return new DOMRect(0, 390, 600, 180);
 		}
 		if (one.matches("rq-tile[data-motion-key]")) {
 			const meld = one.closest("[data-meld]");
@@ -451,9 +463,19 @@ describe("GameMotion", () => {
 			await open({ turn_seat: ADA });
 			await receive({ turn_seat: ME });
 			expect(flights()).toEqual([{ key: "turn", from: "-360, -340", ...SETTLE }]);
+			// The flight ends exactly where the marker is, above the shelf.
+			const copy = document.querySelector<HTMLElement>(".rq-flight");
+			expect([copy?.style.left, copy?.style.top]).toEqual(["400px", "378px"]);
 			expect(moves()).toEqual([{ key: "shelf", from: "0, 4", ...SETTLE }]);
 			expect(fades()).toContainEqual(["main", T_BASE]);
 			await expectClean();
+		});
+
+		it("lifts the shelf with a property that the animation doesn't replace", async () => {
+			const css = await readText("src/app/pages/game-page/game-page.css");
+			const lifted = /\.lifted\s*\{([^}]*)\}/.exec(css)?.[1];
+			expect(lifted).toMatch(/\btranslate: 0 /);
+			expect(lifted).not.toContain("transform");
 		});
 	});
 

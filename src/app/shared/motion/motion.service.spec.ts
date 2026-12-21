@@ -245,6 +245,14 @@ describe("MotionService", () => {
 			expect(copies()[0].style.top).toBe("40px");
 		});
 
+		it("ends at its own place outside of the zone when that is on purpose", () => {
+			const table = page.querySelector('[data-motion-zone="table"]')!;
+			boxes.set(table, { left: 0, top: 0, width: 400, height: 90 });
+			toTable({ a: { clamp: false } });
+			expect(copies()[0].style.top).toBe("100px");
+			expect(from(0)).toBe("translate(-200px, 300px)");
+		});
+
 		it("goes on when a change doesn't touch its place", () => {
 			toTable();
 			const b = add("b", "rack", box(0, 400));

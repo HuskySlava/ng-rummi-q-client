@@ -67,8 +67,9 @@
 	pointer-events: none;
 }
 
+/* Not transform: `MotionService` animates that one, and would replace the lift until it ends. */
 .lifted {
-	transform: translateY(calc(var(--space-4) * -1));
+	translate: 0 calc(var(--space-4) * -1);
 }
 
 .rack,

@@ -32,6 +32,11 @@ export interface ItemMotion {
 	readonly copy?: "face" | "back";
 	/** `false` keeps the new size on the way. */
 	readonly scale?: boolean;
+	/**
+	 * A flight to a place that is scrolled out of its zone ends at the edge of the zone. `false` is
+	 * for what lies outside of its zone on purpose.
+	 */
+	readonly clamp?: boolean;
 	/** Called once it is there, or at once when nothing travels. */
 	readonly onLand?: () => void;
 }
@@ -290,7 +295,8 @@ export class MotionService {
 			onLand?.();
 			return;
 		}
-		const end = flies && way.area ? nearestInside(to, way.area) : to;
+		const clamps = flies && way.clamp !== false;
+		const end = clamps && way.area ? nearestInside(to, way.area) : to;
 		const frames = reduced ? null : flipFrames(from, end, { scale: way.scale });
 		if (!frames) {
 			onLand?.();
