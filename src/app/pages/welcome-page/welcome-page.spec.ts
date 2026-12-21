@@ -1,23 +1,429 @@
-import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { Component, signal } from "@angular/core";
+import { ComponentFixture, TestBed } from "@angular/core/testing";
+import { provideRouter, Router, type Routes, withComponentInputBinding } from "@angular/router";
+import { RouterTestingHarness } from "@angular/router/testing";
+import { ApiError, ownError } from "../../shared/api/api-error";
+import { LobbyApi } from "../../shared/api/lobby-api";
+import type { LobbyCreated, LobbyInfo, PlayerCreated } from "../../shared/api/protocol";
+import { SessionService } from "../../shared/api/session.service";
+import { ThemeService } from "../../shared/theme/theme-service";
+import { WelcomePage } from "./welcome-page";
 
-import { WelcomePage } from './welcome-page';
+const CODE = "K7QM2P";
+const ADA: PlayerCreated = { player_id: "p_1", name: "Ada", token: "tok_1" };
+const WAITING: LobbyInfo = { code: CODE, status: "waiting", seats_taken: 2, seats_total: 4 };
 
-describe('WelcomePage', () => {
-  let component: WelcomePage;
-  let fixture: ComponentFixture<WelcomePage>;
+@Component({ template: "" })
+class Blank {}
 
-  beforeEach(async () => {
-    await TestBed.configureTestingModule({
-      imports: [WelcomePage]
-    })
-    .compileComponents();
+/** A promise that the test settles itself. */
+function deferred<T>() {
+	let resolve!: (value: T) => void;
+	let reject!: (error: unknown) => void;
+	const promise = new Promise<T>((yes, no) => {
+		resolve = yes;
+		reject = no;
+	});
+	return { promise, resolve, reject };
+}
 
-    fixture = TestBed.createComponent(WelcomePage);
-    component = fixture.componentInstance;
-    await fixture.whenStable();
-  });
+describe("WelcomePage", () => {
+	const player = signal<PlayerCreated | null>(null);
+	/** Every call that matters, in order. */
+	let calls: string[];
+	let session: { ensurePlayer: ReturnType<typeof vi.fn>; forget: ReturnType<typeof vi.fn> };
+	let createLobby: ReturnType<typeof vi.fn<(seconds: number) => Promise<LobbyCreated>>>;
+	let lobbyInfo: ReturnType<typeof vi.fn<(code: string) => Promise<LobbyInfo>>>;
+	let fixture: ComponentFixture<unknown>;
+	let element: HTMLElement;
 
-  it('should create', () => {
-    expect(component).toBeTruthy();
-  });
+	beforeEach(() => {
+		calls = [];
+		player.set(ADA);
+		session = {
+			ensurePlayer: vi.fn(async (name: string) => {
+				calls.push(`ensure ${name}`);
+				player.update((current) => current ?? { ...ADA, name });
+				return player();
+			}),
+			forget: vi.fn(() => {
+				calls.push("forget");
+				player.set(null);
+			}),
+		};
+		createLobby = vi.fn(async (seconds: number) => {
+			calls.push(`create ${seconds}`);
+			return { code: CODE };
+		});
+		lobbyInfo = vi.fn(async (code: string) => {
+			calls.push(`info ${code}`);
+			return WAITING;
+		});
+	});
+
+	/** Opens the page through the router, as the app does. */
+	async function open(url = "/", more: Routes = []): Promise<void> {
+		TestBed.configureTestingModule({
+			providers: [
+				provideRouter(
+					[
+						{ path: "", component: WelcomePage },
+						{ path: "lobby/:code", component: Blank },
+						{ path: "leaderboard", component: Blank },
+						...more,
+					],
+					withComponentInputBinding(),
+				),
+				{ provide: SessionService, useValue: { ...session, player } },
+				{ provide: LobbyApi, useValue: { createLobby, lobbyInfo } },
+				{ provide: ThemeService, useValue: { theme: signal("system"), set: vi.fn() } },
+			],
+		});
+		const harness = await RouterTestingHarness.create(url);
+		fixture = harness.fixture;
+		element = harness.fixture.nativeElement as HTMLElement;
+		await settle();
+	}
+
+	/** Lets the settled promises run, then renders. */
+	async function settle(): Promise<void> {
+		for (let i = 0; i < 20; i++) {
+			await Promise.resolve();
+		}
+		await fixture.whenStable();
+	}
+
+	const url = () => TestBed.inject(Router).url;
+	const nameField = () => element.querySelector<HTMLInputElement>("#player-name")!;
+	const codeField = () => element.querySelector<HTMLInputElement>("app-code-field input")!;
+	const reason = () => element.querySelector("#name-problem")?.textContent;
+	const alert = () => element.querySelector('[role="alert"]')?.textContent;
+	const buttons = () => [...element.querySelectorAll<HTMLButtonElement>(".card button")];
+	const button = (text: string) =>
+		buttons().find((one) => one.textContent?.trim() === text) ?? expect.fail(`No button ${text}`);
+	const enabled = () =>
+		buttons().flatMap((one) => (one.disabled ? [] : [one.textContent?.trim()]));
+
+	async function press(text: string): Promise<void> {
+		button(text).click();
+		await settle();
+	}
+
+	async function type(field: HTMLInputElement, text: string): Promise<void> {
+		field.value = text;
+		field.dispatchEvent(new Event("input"));
+		await settle();
+	}
+
+	async function enter(field: HTMLInputElement, init: KeyboardEventInit = {}): Promise<void> {
+		field.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true, ...init }));
+		await settle();
+	}
+
+	function expectOneAccent(): void {
+		const accents = [...element.querySelectorAll(".btn-accent")];
+		expect(accents.map((one) => one.textContent?.trim())).toEqual(["Play with bots"]);
+	}
+
+	describe("at rest", () => {
+		it("shows the logo, one line and one accent button", async () => {
+			await open();
+			expect(element.querySelector("h1")?.textContent?.trim()).toBe("Rummi Q");
+			expect(element.textContent).toContain("A tile game for 2 to 4 players.");
+			expectOneAccent();
+		});
+
+		it("links to the leaderboard, and to How to play only when the page exists", async () => {
+			const links = () =>
+				[...element.querySelectorAll("nav a")].map((link) => link.getAttribute("href"));
+			await open();
+			expect(links()).toEqual(["/leaderboard"]);
+
+			TestBed.resetTestingModule();
+			await open("/", [{ path: "how", component: Blank }]);
+			expect(links()).toEqual(["/leaderboard", "/how"]);
+		});
+	});
+
+	describe("the name", () => {
+		it("comes from the session", async () => {
+			await open();
+			expect(nameField().value).toBe("Ada");
+			expect(reason()).toBe("");
+			expect(enabled()).toEqual(["Play with bots", "Create a game"]);
+		});
+
+		it("follows the session until the player types", async () => {
+			await open();
+			player.set({ ...ADA, name: "Ada L" });
+			await settle();
+			expect(nameField().value).toBe("Ada L");
+
+			await type(nameField(), "");
+			player.set(ADA);
+			await settle();
+			expect(nameField().value).toBe("");
+		});
+
+		it("disables the buttons with a reason until it is valid", async () => {
+			player.set(null);
+			await open(`/?join=${CODE}`);
+			expect(reason()).toBe("Enter your name to play.");
+			expect(enabled()).toEqual([]);
+			for (const one of buttons()) {
+				expect(one.getAttribute("aria-describedby")).toBe("name-problem");
+			}
+
+			await type(nameField(), "a".repeat(21));
+			expect(reason()).toBe("Use 20 characters or fewer.");
+			expect(nameField().getAttribute("aria-invalid")).toBe("true");
+			expect(enabled()).toEqual([]);
+
+			await type(nameField(), "Linus");
+			expect(reason()).toBe("");
+			expect(enabled()).toEqual(["Play with bots", "Create a game", "Join"]);
+		});
+	});
+
+	describe("a new lobby", () => {
+		it("with bots: creates it and goes there", async () => {
+			await open();
+			await press("Play with bots");
+			expect(calls).toEqual(["ensure Ada", "create 60"]);
+			expect(url()).toBe("/lobby/K7QM2P?bots=2");
+		});
+
+		it("without bots: creates it and goes there", async () => {
+			await open();
+			await press("Create a game");
+			expect(calls).toEqual(["ensure Ada", "create 60"]);
+			expect(url()).toBe("/lobby/K7QM2P");
+		});
+
+		it("starts a new player when the name has changed", async () => {
+			await open();
+			await type(nameField(), " Linus ");
+			await press("Create a game");
+			expect(calls).toEqual(["forget", "ensure Linus", "create 60"]);
+		});
+
+		it("keeps the player when only spaces were added", async () => {
+			await open();
+			await type(nameField(), "Ada ");
+			await press("Create a game");
+			expect(calls).toEqual(["ensure Ada", "create 60"]);
+		});
+	});
+
+	describe("joining with a code", () => {
+		it("checks a completed code and goes there", async () => {
+			await open();
+			await type(codeField(), "k7qm2");
+			expect(calls).toEqual([]);
+			await type(codeField(), "K7QM2p");
+			expect(calls).toEqual([`info ${CODE}`, "ensure Ada"]);
+			expect(url()).toBe("/lobby/K7QM2P");
+		});
+
+		it.each<[string, () => Promise<LobbyInfo>, string]>([
+			[
+				"an unknown code",
+				() => Promise.reject(new ApiError("not_found", "Lobby not found.")),
+				"No game with this code.",
+			],
+			[
+				"a full lobby",
+				() => Promise.resolve({ ...WAITING, seats_taken: 4 }),
+				"This game is full.",
+			],
+			[
+				"a running game, also when it is full",
+				() => Promise.resolve({ ...WAITING, status: "playing", seats_taken: 4 }),
+				"This game has already started.",
+			],
+			[
+				"a finished game",
+				() => Promise.resolve({ ...WAITING, status: "finished" }),
+				"This game has already started.",
+			],
+		])("refuses %s and creates no player", async (_, answer, message) => {
+			player.set(null);
+			lobbyInfo.mockImplementation(answer);
+			await open();
+			await type(nameField(), "Ada");
+			await type(codeField(), CODE);
+			expect(alert()).toBe(message);
+			expect(codeField().getAttribute("aria-invalid")).toBe("true");
+			expect(calls).toEqual([]);
+			expect(url()).toBe("/");
+
+			await type(codeField(), "K7QM2");
+			expect(alert()).toBe("");
+			expect(codeField().hasAttribute("aria-invalid")).toBe(false);
+		});
+
+		it("shows a network error without blaming the code, and can try again", async () => {
+			lobbyInfo.mockRejectedValueOnce(ownError("network"));
+			await open();
+			await type(codeField(), CODE);
+			expect(alert()).toBe(ownError("network").message);
+			expect(codeField().hasAttribute("aria-invalid")).toBe(false);
+
+			await press("Join");
+			expect(url()).toBe("/lobby/K7QM2P");
+		});
+
+		it("sends nothing while the name is not valid", async () => {
+			player.set(null);
+			await open();
+			await type(codeField(), CODE);
+			await enter(codeField());
+			expect(calls).toEqual([]);
+			expect(url()).toBe("/");
+		});
+	});
+
+	describe("while a request runs", () => {
+		const busy = () =>
+			buttons().flatMap((one) =>
+				one.getAttribute("aria-busy") === "true" ? [one.textContent?.trim()] : [],
+			);
+		const spinners = () =>
+			[...element.querySelectorAll(".spinner")].map((one) =>
+				one.closest("button")?.textContent?.trim(),
+			);
+
+		it.each(["Play with bots", "Create a game"])("shows it on %s only", async (text) => {
+			const answer = deferred<LobbyCreated>();
+			createLobby.mockReturnValue(answer.promise);
+			await open(`/?join=${CODE}`);
+			await press(text);
+
+			expect(busy()).toEqual([text]);
+			expect(spinners()).toEqual([text]);
+			expect(enabled()).toEqual([]);
+			expect(nameField().readOnly).toBe(true);
+			expect(codeField().readOnly).toBe(true);
+			expectOneAccent();
+
+			// A second start, by a way that a disabled button doesn't stop.
+			await enter(nameField());
+			expect(lobbyInfo).not.toHaveBeenCalled();
+			expect(createLobby).toHaveBeenCalledTimes(1);
+
+			answer.resolve({ code: CODE });
+			await settle();
+			expect(url()).toMatch(/^\/lobby\/K7QM2P/);
+		});
+
+		it("shows it on Join only", async () => {
+			lobbyInfo.mockReturnValue(deferred<LobbyInfo>().promise);
+			await open(`/?join=${CODE}`);
+			await press("Join");
+			expect(busy()).toEqual(["Join"]);
+			expect(spinners()).toEqual(["Join"]);
+			expect(enabled()).toEqual([]);
+		});
+
+		it("goes nowhere when the player has left the page", async () => {
+			const answer = deferred<LobbyCreated>();
+			createLobby.mockReturnValue(answer.promise);
+			await open();
+			await press("Play with bots");
+			await TestBed.inject(Router).navigateByUrl("/leaderboard");
+			answer.resolve({ code: CODE });
+			await settle();
+			expect(url()).toBe("/leaderboard");
+		});
+
+		it("creates no player when the player has left during the check of a code", async () => {
+			const answer = deferred<LobbyInfo>();
+			lobbyInfo.mockReturnValue(answer.promise);
+			await open();
+			await type(codeField(), CODE);
+			await TestBed.inject(Router).navigateByUrl("/leaderboard");
+			answer.resolve(WAITING);
+			await settle();
+			expect(calls).toEqual([]);
+			expect(url()).toBe("/leaderboard");
+		});
+	});
+
+	describe("after a failure", () => {
+		it("shows the reason, gives the focus back and lets me try again", async () => {
+			const answer = deferred<LobbyCreated>();
+			createLobby.mockReturnValueOnce(answer.promise);
+			await open();
+			button("Create a game").focus();
+			await press("Create a game");
+			// A browser takes the focus from a disabled button; jsdom doesn't.
+			button("Create a game").blur();
+			answer.reject(ownError("network"));
+			await settle();
+
+			expect(alert()).toBe(ownError("network").message);
+			expect(element.querySelector(".spinner")).toBeNull();
+			expect(document.activeElement).toBe(button("Create a game"));
+
+			await press("Create a game");
+			expect(url()).toBe("/lobby/K7QM2P");
+		});
+
+		it("leaves the focus where the player has put it", async () => {
+			const answer = deferred<LobbyCreated>();
+			createLobby.mockReturnValueOnce(answer.promise);
+			await open();
+			await press("Create a game");
+			nameField().focus();
+			answer.reject(ownError("network"));
+			await settle();
+			expect(document.activeElement).toBe(nameField());
+		});
+
+		it("forgets a player the server doesn't know, but keeps the name", async () => {
+			createLobby.mockRejectedValueOnce(ownError("unauthorized"));
+			await open();
+			await press("Create a game");
+			expect(session.forget).toHaveBeenCalledTimes(1);
+			expect(nameField().value).toBe("Ada");
+
+			calls = [];
+			await press("Create a game");
+			expect(calls).toEqual(["ensure Ada", "create 60"]);
+			expect(url()).toBe("/lobby/K7QM2P");
+		});
+	});
+
+	describe("an invite", () => {
+		it("fills the code, focuses the name and waits for Enter", async () => {
+			player.set(null);
+			await open("/?join=k7qm2p");
+			expect(codeField().value).toBe(CODE);
+			expect(document.activeElement).toBe(nameField());
+			expectOneAccent();
+
+			await type(nameField(), "Linus");
+			await enter(nameField(), { isComposing: true });
+			expect(calls).toEqual([]);
+
+			await enter(nameField());
+			expect(calls).toEqual([`info ${CODE}`, "ensure Linus"]);
+			expect(url()).toBe("/lobby/K7QM2P");
+		});
+
+		it("can be joined with the button", async () => {
+			await open(`/?join=${CODE}`);
+			expect(calls).toEqual([]);
+			await press("Join");
+			expect(url()).toBe("/lobby/K7QM2P");
+		});
+
+		it.each(["/", "/?join=", "/?join=A&join=B"])("is not there at %s", async (address) => {
+			await open(address);
+			expect(codeField().value).toBe("");
+			expect(document.activeElement).not.toBe(nameField());
+			await enter(nameField());
+			expect(calls).toEqual([]);
+		});
+	});
 });

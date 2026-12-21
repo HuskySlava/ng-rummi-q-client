@@ -1,7 +1,91 @@
-<h1 class="logo"><rq-logo /></h1>
-<h2>Welcome to Rummi Q</h2>
-<nav class="welcome-actions">
-	<button class="btn">Join game</button>
-	<button class="btn btn-accent" (click)="navigate('/game')">New game</button>
-	<button class="btn" (click)="navigate('/leaderboard')">Leaderboard</button>
-</nav>
+<app-tile-drift />
+<rq-theme-button class="theme" />
+
+<div class="column">
+	<header class="intro">
+		<h1 class="logo"><rq-logo /></h1>
+		<p>A tile game for 2 to 4 players.</p>
+	</header>
+
+	<div class="card actions">
+		<div class="group">
+			<label class="label" for="player-name">Your name</label>
+			<input
+				#nameField
+				id="player-name"
+				class="input"
+				type="text"
+				autocomplete="nickname"
+				spellcheck="false"
+				aria-describedby="name-problem"
+				[value]="name()"
+				[readOnly]="busy() !== null"
+				[attr.aria-invalid]="draft() && problem() ? 'true' : null"
+				(input)="draft.set(nameField.value)"
+				(keydown.enter)="enterName($event)"
+			/>
+			<p id="name-problem" class="problem">{{ problem() }}</p>
+		</div>
+
+		<button
+			type="button"
+			class="btn btn-accent btn-lg"
+			aria-describedby="name-problem"
+			[disabled]="blocked()"
+			[attr.aria-busy]="busy() === 'bots' ? 'true' : null"
+			(click)="playWithBots($event)"
+		>
+			@if (busy() === "bots") {
+				<span class="spinner" aria-hidden="true"></span>
+			}
+			Play with bots
+		</button>
+		<button
+			type="button"
+			class="btn btn-lg"
+			aria-describedby="name-problem"
+			[disabled]="blocked()"
+			[attr.aria-busy]="busy() === 'create' ? 'true' : null"
+			(click)="createGame($event)"
+		>
+			@if (busy() === "create") {
+				<span class="spinner" aria-hidden="true"></span>
+			}
+			Create a game
+		</button>
+
+		<div class="group join">
+			<h2 class="label">Join with a code</h2>
+			<app-code-field
+				[value]="code()"
+				[readonly]="busy() !== null"
+				[invalid]="error()?.wrongCode ?? false"
+				(valueChange)="editCode($event)"
+				(completed)="joinGame()"
+				(keydown.enter)="joinGame()"
+			/>
+			<button
+				type="button"
+				class="btn"
+				aria-describedby="name-problem"
+				[disabled]="blocked() || !codeComplete()"
+				[attr.aria-busy]="busy() === 'join' ? 'true' : null"
+				(click)="joinGame($event)"
+			>
+				@if (busy() === "join") {
+					<span class="spinner" aria-hidden="true"></span>
+				}
+				Join
+			</button>
+		</div>
+	</div>
+
+	<p class="error" role="alert">{{ error()?.message }}</p>
+
+	<nav class="links" aria-label="More">
+		<a class="link-quiet" routerLink="/leaderboard">Leaderboard</a>
+		@if (hasHowToPlay) {
+			<a class="link-quiet" routerLink="/how">How to play</a>
+		}
+	</nav>
+</div>

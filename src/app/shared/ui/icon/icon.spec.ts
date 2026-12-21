@@ -12,6 +12,7 @@ const NAMES: IconName[] = [
 	"sound-off",
 	"sun",
 	"moon",
+	"system",
 	"sort",
 	"undo",
 	"hint",
