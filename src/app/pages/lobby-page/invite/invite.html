@@ -1,0 +1,20 @@
+<button type="button" class="btn" (click)="copy()">
+	@if (copied()) {
+		<rq-icon name="check" [size]="16" />Copied
+	} @else {
+		<rq-icon name="copy" [size]="16" />Copy invite link
+	}
+</button>
+@if (canShare) {
+	<button type="button" class="btn share" (click)="share()">Share</button>
+}
+@if (byHand()) {
+	<input
+		#linkField
+		class="input link"
+		type="text"
+		readonly
+		aria-label="Invite link"
+		[value]="link()"
+	/>
+}
