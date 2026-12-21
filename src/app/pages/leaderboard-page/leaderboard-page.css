@@ -1,31 +1,24 @@
 .leaderboard-page {
-	background-color: var(--color-bg);
-	color: var(--color-text);
-	min-height: 100vh;
-	padding: 3rem 1rem 2rem 1rem;
+	padding: var(--space-48) var(--space-16) var(--space-32);
 	display: flex;
 	flex-direction: column;
 	align-items: center;
-	font-family: inherit;
 }
 
-.button.back {
+.back {
 	align-self: flex-start;
 }
 
 .leaderboard-title {
-	font-size: 2.25rem;
-	margin-bottom: 2rem;
-	color: var(--color-primary);
-	font-weight: 600;
+	margin-bottom: var(--space-32);
+	font-size: var(--fs-40);
 }
 
+/* The table runs to the edges of the card. */
 .leaderboard-card {
-	background-color: var(--color-card-bg);
 	width: 100%;
-	max-width: 900px;
-	border-radius: 12px;
-	box-shadow: 0 6px 18px rgba(0, 0, 0, 0.1);
+	max-width: var(--width-page);
+	padding: 0;
 	overflow-x: auto;
 }
 
@@ -36,33 +29,19 @@
 
 .leaderboard-table th,
 .leaderboard-table td {
-	padding: 1rem 1.5rem;
+	padding: var(--space-16) var(--space-24);
 	text-align: left;
-	font-size: 0.95rem;
 }
 
 .leaderboard-table th {
-	background-color: var(--color-primary);
-	color: var(--color-text-btn);
+	background-color: var(--surface-2);
+	color: var(--text-2);
+	font-size: var(--fs-13);
 	font-weight: 600;
-	text-transform: uppercase;
-	letter-spacing: 0.5px;
 }
 
 .leaderboard-table tbody tr {
-	background-color: var(--color-card-bg);
-	transition: background-color 0.2s, transform 0.2s;
-	border-bottom: 1px solid rgba(0,0,0,0.05);
-}
-
-.leaderboard-table tbody tr:hover {
-	background-color: rgba(52, 152, 219, 0.1); /* light primary shade hover */
-	transform: translateY(-1px);
-}
-
-.leaderboard-table td:first-child {
-	font-weight: 500;
-	width: 60px;
+	border-top: var(--line-w) solid var(--line);
 }
 
 .leaderboard-table td:last-child {
@@ -70,25 +49,14 @@
 	text-align: right;
 }
 
-/* Zebra stripes for readability */
-.leaderboard-table tbody tr:nth-child(even) {
-	background-color: rgba(0, 0, 0, 0.03);
-}
-
-/* Responsive adjustments */
 @media (max-width: 600px) {
 	.leaderboard-table th,
 	.leaderboard-table td {
-		padding: 0.6rem 1rem;
-		font-size: 0.85rem;
+		padding: var(--space-8) var(--space-16);
+		font-size: var(--fs-13);
 	}
 
 	.leaderboard-title {
-		font-size: 1.75rem;
-	}
-
-	.button.back {
-		font-size: 0.85rem;
-		padding: 0.4rem 0.8rem;
+		font-size: var(--fs-28);
 	}
 }

@@ -1,11 +1,22 @@
 <!doctype html>
-<html lang="en" class="light-theme">
+<html lang="en">
 	<head>
 		<meta charset="utf-8" />
+		<!-- Applies the saved theme before the first paint. ThemeService uses the same key. -->
+		<script>
+			try {
+				var theme = localStorage.getItem("rq-theme");
+				if (theme === "light" || theme === "dark") {
+					document.documentElement.setAttribute("data-theme", theme);
+				}
+			} catch (e) {}
+		</script>
 		<title>Rummi Q</title>
 		<base href="/" />
 		<meta name="viewport" content="width=device-width, initial-scale=1" />
-		<link rel="icon" type="image/x-icon" href="favicon.ico" />
+		<meta name="theme-color" media="(prefers-color-scheme: light)" content="#F2F2F4" />
+		<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0E0E10" />
+		<link rel="icon" type="image/svg+xml" href="favicon.svg" />
 	</head>
 	<body>
 		<app-root></app-root>

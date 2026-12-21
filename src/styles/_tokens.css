@@ -1,0 +1,125 @@
+/* Every value comes from docs/DESIGN.md. Components use these variables, never raw values. */
+
+/* The same in both themes. */
+:root {
+	--font-text: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+	--font-round: ui-rounded, "SF Pro Rounded", "Nunito", system-ui, sans-serif;
+
+	--fs-13: 13px;
+	--fs-15: 15px;
+	--fs-17: 17px;
+	--fs-22: 22px;
+	--fs-28: 28px;
+	--fs-40: 40px;
+
+	--lh-text: 1.4;
+	--lh-headline: 1.1;
+
+	--space-4: 4px;
+	--space-8: 8px;
+	--space-12: 12px;
+	--space-16: 16px;
+	--space-24: 24px;
+	--space-32: 32px;
+	--space-48: 48px;
+
+	--radius-control: 8px;
+	--radius-card: 16px;
+	--radius-pill: 999px;
+
+	--shadow-1: 0 1px 2px rgb(0 0 0 / .12);
+	--shadow-2: 0 6px 16px rgb(0 0 0 / .16);
+	--shadow-3: 0 18px 40px rgb(0 0 0 / .28);
+
+	--t-fast: 120ms;
+	--t-base: 220ms;
+	--t-slow: 420ms;
+	--ease: cubic-bezier(.2, .8, .2, 1);
+	--ease-spring: cubic-bezier(.34, 1.56, .64, 1);
+
+	--line-w: 1px;
+	--ring-w: 2px;
+	--touch: 44px;
+	--tile-w: 44px;
+
+	/* The widest a column of buttons, and a page of content, may grow. */
+	--width-actions: 200px;
+	--width-page: 900px;
+}
+
+@media (max-width: 600px) {
+	:root {
+		--tile-w: 36px;
+	}
+}
+
+@media (min-width: 1200px) {
+	:root {
+		--tile-w: 56px;
+	}
+}
+
+/* Light is the default. */
+:root,
+html[data-theme="light"] {
+	--bg: #F2F2F4;
+	--surface: #FFFFFF;
+	--surface-2: #E9E9ED;
+	--table: #E4E6EA;
+	--text: #111114;
+	--text-2: #5C5C66;
+	--line: #D6D6DC;
+	--accent: #0A64E0;
+	--on-accent: #FFFFFF;
+	--good: #0B7A43;
+	--bad: #C4262E;
+	--tile-face: #FBF8F1;
+	--tile-edge: #D9D3C4;
+	--tile-red: #C8102E;
+	--tile-blue: #0B5FD6;
+	--tile-black: #17171A;
+	--tile-purple: #7B2CBF;
+}
+
+/* Dark is written twice, for the system and for the forced theme: keep the two blocks the same. */
+@media (prefers-color-scheme: dark) {
+	:root {
+		--bg: #0E0E10;
+		--surface: #1A1A1E;
+		--surface-2: #25252B;
+		--table: #15161A;
+		--text: #F4F4F6;
+		--text-2: #A0A0AB;
+		--line: #33333B;
+		--accent: #4C9BFF;
+		--on-accent: #06121F;
+		--good: #3DCB83;
+		--bad: #FF6B6B;
+		--tile-face: #EFEADF;
+		--tile-edge: #BDB6A4;
+		--tile-red: #C8102E;
+		--tile-blue: #0B5FD6;
+		--tile-black: #17171A;
+		--tile-purple: #7B2CBF;
+	}
+}
+
+html[data-theme="dark"] {
+	--bg: #0E0E10;
+	--surface: #1A1A1E;
+	--surface-2: #25252B;
+	--table: #15161A;
+	--text: #F4F4F6;
+	--text-2: #A0A0AB;
+	--line: #33333B;
+	--accent: #4C9BFF;
+	--on-accent: #06121F;
+	--good: #3DCB83;
+	--bad: #FF6B6B;
+	--tile-face: #EFEADF;
+	--tile-edge: #BDB6A4;
+	--tile-red: #C8102E;
+	--tile-blue: #0B5FD6;
+	--tile-black: #17171A;
+	--tile-purple: #7B2CBF;
+}

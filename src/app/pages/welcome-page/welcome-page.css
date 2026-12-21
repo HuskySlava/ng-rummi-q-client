@@ -1,19 +1,20 @@
 :host {
-	display: block;
-}
-
-.title {
+	display: flex;
+	flex-direction: column;
+	gap: var(--space-24);
+	padding: var(--space-48) var(--space-16);
 	text-align: center;
 }
 
+.logo {
+	font-size: var(--fs-40);
+}
+
 .welcome-actions {
-	margin: 0 auto;
 	display: flex;
 	flex-direction: column;
-	row-gap: 20px;
-	max-width: 200px;
-
-	button {
-		display: block;
-	}
+	gap: var(--space-16);
+	width: 100%;
+	max-width: var(--width-actions);
+	margin: 0 auto;
 }

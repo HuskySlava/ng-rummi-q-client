@@ -14,10 +14,11 @@ describe("App", () => {
 		expect(app).toBeTruthy();
 	});
 
-	it("should render title", async () => {
+	it("shows the page inside main and leaves the h1 to the page", async () => {
 		const fixture = TestBed.createComponent(App);
 		await fixture.whenStable();
 		const compiled = fixture.nativeElement as HTMLElement;
-		expect(compiled.querySelector("h1")?.textContent).toContain("Rummi Q");
+		expect(compiled.querySelector("main router-outlet")).not.toBeNull();
+		expect(compiled.querySelector("h1")).toBeNull();
 	});
 });
