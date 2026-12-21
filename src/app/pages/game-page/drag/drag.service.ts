@@ -1,0 +1,625 @@
+import {
+	afterNextRender,
+	type AfterRenderRef,
+	DestroyRef,
+	inject,
+	Injectable,
+	InjectionToken,
+	Injector,
+	signal,
+} from "@angular/core";
+import type { TileId } from "../../../game/tiles";
+import { MOVE_LIMIT_PX } from "../../../shared/long-press";
+import { type DropTarget, GameStore } from "../game-store";
+import {
+	clipRect,
+	edgeSpeed,
+	nearestGap,
+	nearestRow,
+	nearestZone,
+	type Point,
+	type Rect,
+	type Row,
+	tilt,
+	type ZoneRect,
+} from "./drag-math";
+
+/** Whether the player asked for less motion. A function, because the setting can change. */
+export const REDUCED_MOTION = new InjectionToken<() => boolean>("REDUCED_MOTION", {
+	providedIn: "root",
+	// `matchMedia` is missing where nothing is drawn, such as in specs.
+	factory: () => () => window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false,
+});
+
+/** A place for tiles. Without `index` the place in the list follows the pointer. */
+export type DropZoneSpec =
+	| { readonly kind: "meld"; readonly meld: number; readonly index?: number }
+	| { readonly kind: "newMeld" }
+	| { readonly kind: "rack"; readonly index?: number };
+
+/** What the service knows about an element that takes tiles. */
+export interface DropArea {
+	readonly element: HTMLElement;
+	readonly spec: () => DropZoneSpec;
+}
+
+/** The class of every element that can be dragged. The tiles of a list are found by it. */
+export const DRAGGABLE_CLASS = "rq-draggable";
+
+/** How far a mouse or a pen moves before it drags. */
+export const MOUSE_START_PX = 6;
+/** How far a finger moves before it drags. */
+export const TOUCH_START_PX = 10;
+/** How long a finger holds still before the tile lifts. */
+export const TOUCH_HOLD_MS = 120;
+/** How long a tile takes to its place: `--t-base`, and `--t-fade`. */
+export const SETTLE_MS = 220;
+/** `--t-fade` with reduced motion. */
+export const REDUCED_FADE_MS = 120;
+
+/** How near the pointer must be to a zone. */
+const REACH_PX = 24;
+const LIFTED_SCALE = 1.08;
+/** How much of the newest speed counts in each frame, so the tilt doesn't jitter. */
+const TILT_SMOOTHING = 0.2;
+
+/** From the press on a tile until the pointer is up again. */
+interface Session {
+	readonly pointerId: number;
+	readonly touch: boolean;
+	/** The tile under the pointer. */
+	readonly tile: TileId;
+	/** What was pressed: the tile, or a gap over its edge. */
+	readonly element: HTMLElement;
+	readonly start: Point;
+	point: Point;
+	/** From the corner of the tile to the pointer. */
+	grab: Point;
+	/** The copy follows the pointer. */
+	lifted: boolean;
+	/** The pointer went far enough for a real drag. Before that, a finger may still long-press. */
+	travelled: boolean;
+	/** The tile went back already, but the pointer is still down. */
+	cancelled: boolean;
+}
+
+interface MeasuredZone extends ZoneRect {
+	readonly spec: DropZoneSpec;
+	/** The tiles of a list. */
+	readonly slots: readonly Rect[];
+}
+
+/** Drags tiles with mouse, touch and pen, and drops them through the store. For one game screen. */
+@Injectable()
+export class DragService {
+	private readonly store = inject(GameStore);
+	private readonly injector = inject(Injector);
+	private readonly reducedMotion = inject(REDUCED_MOTION);
+
+	private readonly tiles = new Map<TileId, HTMLElement>();
+	private readonly zones = new Set<DropArea>();
+	private scroller: HTMLElement | null = null;
+	private overlay: HTMLElement | null = null;
+
+	private readonly draggedIds = signal<readonly TileId[]>([]);
+	private readonly leadId = signal<TileId | null>(null);
+	private readonly nudgedId = signal<TileId | null>(null);
+	private readonly currentTarget = signal<DropTarget | null>(null, { equal: sameTarget });
+	private readonly currentRow = signal<Row | null>(null, { equal: sameRow });
+
+	/** The tiles in the air, in the order in which they will land. */
+	readonly dragged = this.draggedIds.asReadonly();
+	/** The one of them that the pointer holds. */
+	readonly lead = this.leadId.asReadonly();
+	/** The tile that was just pulled but may not move. */
+	readonly nudged = this.nudgedId.asReadonly();
+	/** Where the tiles would land now. */
+	readonly target = this.currentTarget.asReadonly();
+	/** The row of the target's list that the pointer is at. */
+	readonly row = this.currentRow.asReadonly();
+
+	private session: Session | null = null;
+	private holdTimer: ReturnType<typeof setTimeout> | undefined;
+	private nudgeTimer: ReturnType<typeof setTimeout> | undefined;
+	private settleTimer: ReturnType<typeof setTimeout> | undefined;
+	private settleRender: AfterRenderRef | undefined;
+	private clickTimer: ReturnType<typeof setTimeout> | undefined;
+
+	private frame: number | undefined;
+	private frameTime: number | null = null;
+	private frameX = 0;
+	private speed = 0;
+	/** What is left of the scrolling after whole pixels. */
+	private scrollRest = 0;
+
+	private measured: readonly MeasuredZone[] = [];
+	private tableRect: Rect | null = null;
+	/** Something moved on the page, so the rectangles are no longer right. */
+	private dirty = false;
+
+	constructor() {
+		inject(DestroyRef).onDestroy(() => {
+			const session = this.session;
+			this.endSession();
+			if (session?.lifted) {
+				releaseCapture(session);
+			}
+			this.finishSettle();
+			this.stopSwallowing();
+			clearTimeout(this.nudgeTimer);
+		});
+	}
+
+	/** Adds a tile that can be dragged. Returns what removes it. */
+	registerTile(id: TileId, element: HTMLElement): () => void {
+		this.tiles.set(id, element);
+		this.dirty = true;
+		return () => {
+			// After a move, the new element of the tile can come before the old one goes.
+			if (this.tiles.get(id) === element) {
+				this.tiles.delete(id);
+			}
+			this.dirty = true;
+		};
+	}
+
+	/** Adds a place that takes tiles. Returns what removes it. */
+	registerZone(zone: DropArea): () => void {
+		this.zones.add(zone);
+		this.dirty = true;
+		return () => {
+			this.zones.delete(zone);
+			this.dirty = true;
+		};
+	}
+
+	/** Sets the element that scrolls the table. Returns what removes it. */
+	registerScroller(element: HTMLElement): () => void {
+		this.scroller = element;
+		return () => {
+			if (this.scroller === element) {
+				this.scroller = null;
+			}
+		};
+	}
+
+	/** Sets the element that follows the pointer. Its children are the copies of `dragged`. */
+	registerOverlay(element: HTMLElement): () => void {
+		this.overlay = element;
+		return () => {
+			if (this.overlay === element) {
+				this.overlay = null;
+			}
+		};
+	}
+
+	/**
+	 * The pointer went down on an element that covers the edges of these tiles. The tile under the
+	 * pointer is pressed, if any: a neighbour can be missing, or be in another row.
+	 */
+	pressThrough(tiles: readonly (TileId | null)[], element: HTMLElement, event: PointerEvent): void {
+		const { x, y } = pointOf(event);
+		const under = tiles.find((id) => {
+			const rect = id === null ? null : this.tileRect(id);
+			return rect && x >= rect.left && x <= rect.right && y >= rect.top && y <= rect.bottom;
+		});
+		if (under) {
+			this.press(under, element, event);
+		}
+	}
+
+	/**
+	 * The pointer went down on a tile. `element` is what got the event. It also gets the rest of
+	 * them, so that its click and its long press go on working.
+	 */
+	press(tile: TileId, element: HTMLElement, event: PointerEvent): void {
+		if (!event.isPrimary || event.button !== 0) {
+			return;
+		}
+		if (this.session) {
+			if (this.session.pointerId !== event.pointerId) {
+				return;
+			}
+			// The same pointer is down again, so its release got lost.
+			this.endSession();
+		}
+		this.finishSettle();
+		const start = pointOf(event);
+		this.session = {
+			pointerId: event.pointerId,
+			touch: event.pointerType === "touch",
+			tile,
+			element,
+			start,
+			point: start,
+			grab: { x: 0, y: 0 },
+			lifted: false,
+			travelled: false,
+			cancelled: false,
+		};
+		this.listen();
+		if (this.session.touch) {
+			this.holdTimer = setTimeout(() => this.lift(false), TOUCH_HOLD_MS);
+		}
+	}
+
+	private listen(): void {
+		window.addEventListener("pointermove", this.onMove);
+		window.addEventListener("pointerup", this.onUp);
+		window.addEventListener("pointercancel", this.onPointerCancel);
+		window.addEventListener("keydown", this.onKey, { capture: true });
+		window.addEventListener("scroll", this.onLayout, { capture: true, passive: true });
+		window.addEventListener("resize", this.onLayout);
+	}
+
+	private endSession(): void {
+		clearTimeout(this.holdTimer);
+		this.stopFrames();
+		this.session = null;
+		window.removeEventListener("pointermove", this.onMove);
+		window.removeEventListener("pointerup", this.onUp);
+		window.removeEventListener("pointercancel", this.onPointerCancel);
+		window.removeEventListener("keydown", this.onKey, { capture: true });
+		window.removeEventListener("scroll", this.onLayout, { capture: true });
+		window.removeEventListener("resize", this.onLayout);
+	}
+
+	private readonly onMove = (event: PointerEvent): void => {
+		const session = this.session;
+		if (event.pointerId !== session?.pointerId) {
+			return;
+		}
+		if (event.pointerType === "mouse" && event.buttons === 0) {
+			// The button went up where the page couldn't see it, such as in a menu.
+			this.onPointerCancel(event);
+			return;
+		}
+		session.point = pointOf(event);
+		if (session.cancelled) {
+			return;
+		}
+		const distance = Math.hypot(
+			session.point.x - session.start.x,
+			session.point.y - session.start.y,
+		);
+		if (!session.lifted && distance >= (session.touch ? TOUCH_START_PX : MOUSE_START_PX)) {
+			this.lift(true);
+		}
+		if (
+			session.lifted &&
+			!session.travelled &&
+			(!session.touch || distance > MOVE_LIMIT_PX)
+		) {
+			this.travel(session);
+		}
+	};
+
+	private readonly onUp = (event: PointerEvent): void => {
+		const session = this.session;
+		if (event.pointerId !== session?.pointerId) {
+			return;
+		}
+		session.point = pointOf(event);
+		if (session.travelled || session.cancelled) {
+			this.swallowClick();
+		}
+		if (session.travelled && !session.cancelled) {
+			this.drop(session);
+		} else if (session.lifted && !session.cancelled) {
+			// It was a tap or a long press: the click does the rest.
+			this.flyBack();
+		}
+		this.endSession();
+	};
+
+	private readonly onPointerCancel = (event: PointerEvent): void => {
+		if (event.pointerId !== this.session?.pointerId) {
+			return;
+		}
+		this.cancel();
+		this.endSession();
+	};
+
+	private readonly onKey = (event: KeyboardEvent): void => {
+		if (event.key === "Escape" && this.session?.lifted && !this.session.cancelled) {
+			// Only the drag ends, not also an open menu.
+			event.preventDefault();
+			event.stopImmediatePropagation();
+			this.cancel();
+		}
+	};
+
+	private readonly onLayout = (): void => {
+		this.dirty = true;
+	};
+
+	/** Picks the tiles up. `moved` is false when a finger only held still. */
+	private lift(moved: boolean): void {
+		const session = this.session;
+		const home = session && this.tileRect(session.tile);
+		if (!session || !home) {
+			return;
+		}
+		const ids = this.store.dragIds(session.tile);
+		if (!this.store.canLift(ids)) {
+			// A slow tap on a locked tile is still a tap.
+			if (moved) {
+				this.nudge(session.tile);
+				this.endSession();
+			}
+			return;
+		}
+		clearTimeout(this.holdTimer);
+		session.lifted = true;
+		session.grab = { x: session.start.x - home.left, y: session.start.y - home.top };
+		try {
+			session.element.setPointerCapture(session.pointerId);
+		} catch {
+			// The pointer is gone already. The listeners on `window` work without the capture.
+		}
+		this.leadId.set(session.tile);
+		this.draggedIds.set(ids);
+		this.measure();
+		this.frameTime = null;
+		this.frameX = session.point.x;
+		this.speed = 0;
+		this.scrollRest = 0;
+		this.moveOverlay(session);
+		this.frame = requestAnimationFrame(this.onFrame);
+	}
+
+	/** The real drag begins. A long press may have changed the selection since the lift. */
+	private travel(session: Session): void {
+		session.travelled = true;
+		const ids = this.store.dragIds(session.tile);
+		if (this.store.canLift(ids)) {
+			this.draggedIds.set(ids);
+		} else {
+			this.cancel();
+		}
+	}
+
+	private readonly onFrame = (time: number): void => {
+		const session = this.session;
+		if (!session) {
+			return;
+		}
+		if (!this.canGoOn(session)) {
+			this.cancel();
+			return;
+		}
+		const seconds = this.frameTime === null ? 0 : (time - this.frameTime) / 1000;
+		this.frameTime = time;
+		if (session.travelled) {
+			this.scrollTable(session.point, seconds);
+			this.findTarget(session.point);
+		}
+		if (seconds > 0) {
+			const speed = (session.point.x - this.frameX) / seconds;
+			this.speed += (speed - this.speed) * TILT_SMOOTHING;
+			this.frameX = session.point.x;
+		}
+		this.moveOverlay(session);
+		this.frame = requestAnimationFrame(this.onFrame);
+	};
+
+	private stopFrames(): void {
+		if (this.frame !== undefined) {
+			cancelAnimationFrame(this.frame);
+			this.frame = undefined;
+		}
+	}
+
+	/** My turn can end during a drag, and the server can take the tile off the page. */
+	private canGoOn(session: Session): boolean {
+		return this.tiles.has(session.tile) && this.store.canLift(this.draggedIds());
+	}
+
+	private scrollTable(point: Point, seconds: number): void {
+		if (!this.scroller || !this.tableRect) {
+			return;
+		}
+		this.scrollRest += edgeSpeed(point.y, this.tableRect) * seconds;
+		// Some browsers drop parts of a pixel, and then a slow scroll would stand still.
+		const whole = Math.trunc(this.scrollRest);
+		if (whole !== 0) {
+			this.scrollRest -= whole;
+			this.scroller.scrollTop += whole;
+			this.dirty = true;
+		}
+	}
+
+	private measure(): void {
+		this.dirty = false;
+		this.tableRect = this.scroller?.getBoundingClientRect() ?? null;
+		const measured: MeasuredZone[] = [];
+		for (const { element, spec: getSpec } of this.zones) {
+			const spec = getSpec();
+			const full = element.getBoundingClientRect();
+			const inTable = this.tableRect !== null && this.scroller?.contains(element);
+			// What is scrolled out of the table lies behind the rack or the top bar.
+			const rect = inTable && this.tableRect ? clipRect(full, this.tableRect) : full;
+			if (rect) {
+				const gap = spec.kind !== "newMeld" && spec.index !== undefined;
+				const list = spec.kind === "newMeld" || gap ? [] : tilesIn(element);
+				const slots = list.map((tile) => tile.getBoundingClientRect());
+				measured.push({ spec, rect, gap, slots });
+			}
+		}
+		this.measured = measured;
+	}
+
+	private findTarget(point: Point): void {
+		if (this.dirty) {
+			this.measure();
+		}
+		const ids = this.draggedIds();
+		const allowed = this.measured.filter(({ spec }) => this.store.canPlace(ids, spec.kind));
+		const hit = nearestZone(allowed, point, REACH_PX);
+		if (!hit) {
+			this.clearTarget();
+			return;
+		}
+		const { spec } = hit;
+		if (spec.kind === "newMeld") {
+			this.currentTarget.set({ kind: "newMeld" });
+			this.currentRow.set(null);
+			return;
+		}
+		const list = hit.gap ? allowed.find((one) => !one.gap && sameList(one.spec, spec)) : hit;
+		const slots = list?.slots ?? [];
+		const index = spec.index ?? nearestGap(slots, point);
+		this.currentTarget.set(
+			spec.kind === "meld" ? { kind: "meld", meld: spec.meld, index } : { kind: "rack", index },
+		);
+		this.currentRow.set(nearestRow(slots, point));
+	}
+
+	private clearTarget(): void {
+		this.currentTarget.set(null);
+		this.currentRow.set(null);
+	}
+
+	private moveOverlay({ point, grab }: Session): void {
+		if (this.overlay) {
+			const angle = this.reducedMotion() ? 0 : tilt(this.speed);
+			this.overlay.style.transform =
+				`translate(${point.x - grab.x}px, ${point.y - grab.y}px) ` +
+				`rotate(${angle}deg) scale(${LIFTED_SCALE})`;
+		}
+	}
+
+	private drop(session: Session): void {
+		if (!this.canGoOn(session)) {
+			this.cancel();
+			return;
+		}
+		// The last frame can be older than the last move.
+		this.findTarget(session.point);
+		const target = this.currentTarget();
+		if (!target || !this.store.place(this.draggedIds(), target)) {
+			this.flyBack();
+			return;
+		}
+		this.clearTarget();
+		// The tiles are new elements now, and only have a place after the next render.
+		this.settleRender = afterNextRender(
+			{ read: () => this.flyHome("var(--ease-spring)") },
+			{ injector: this.injector },
+		);
+	}
+
+	/** Gives the drag up. The pointer can still be down, so the session goes on until it is up. */
+	private cancel(): void {
+		if (this.session?.lifted && !this.session.cancelled) {
+			this.session.cancelled = true;
+			this.stopFrames();
+			this.flyBack();
+		}
+	}
+
+	private flyBack(): void {
+		this.clearTarget();
+		this.flyHome("var(--ease)");
+	}
+
+	/** Moves the copies to where their tiles are now, or fades them out when they can't travel. */
+	private flyHome(easing: string): void {
+		const lead = this.leadId();
+		const home = lead === null ? null : this.tileRect(lead);
+		const reduced = this.reducedMotion();
+		if (this.overlay && home && !reduced) {
+			this.overlay.style.transition = `transform var(--t-base) ${easing}`;
+			this.overlay.style.transform = `translate(${home.left}px, ${home.top}px)`;
+			this.copies().forEach((copy, index) => {
+				const own = this.tileRect(this.draggedIds()[index]) ?? home;
+				copy.style.transform = `translate(${own.left - home.left}px, ${own.top - home.top}px)`;
+			});
+		} else if (this.overlay) {
+			this.overlay.style.transition = "opacity var(--t-fade) var(--ease)";
+			this.overlay.style.opacity = "0";
+		}
+		this.settleTimer = setTimeout(
+			() => this.finishSettle(),
+			reduced ? REDUCED_FADE_MS : SETTLE_MS,
+		);
+	}
+
+	/** Puts the copies away, also when they are still on their way. */
+	private finishSettle(): void {
+		clearTimeout(this.settleTimer);
+		this.settleRender?.destroy();
+		this.settleRender = undefined;
+		this.clearTarget();
+		this.draggedIds.set([]);
+		this.leadId.set(null);
+		if (this.overlay) {
+			this.overlay.removeAttribute("style");
+			// The next drag can use the same copies again.
+			this.copies().forEach((copy) => copy.style.removeProperty("transform"));
+		}
+	}
+
+	private copies(): HTMLElement[] {
+		return [...(this.overlay?.children ?? [])].filter((copy) => copy instanceof HTMLElement);
+	}
+
+	private nudge(tile: TileId): void {
+		clearTimeout(this.nudgeTimer);
+		this.nudgedId.set(tile);
+		this.nudgeTimer = setTimeout(() => this.nudgedId.set(null), SETTLE_MS);
+	}
+
+	private tileRect(id: TileId): Rect | null {
+		return this.tiles.get(id)?.getBoundingClientRect() ?? null;
+	}
+
+	/** A browser can end a drag with a click, which would press the tile. */
+	private swallowClick(): void {
+		this.stopSwallowing();
+		window.addEventListener("click", this.onClick, { capture: true });
+		this.clickTimer = setTimeout(() => this.stopSwallowing(), 0);
+	}
+
+	private stopSwallowing(): void {
+		clearTimeout(this.clickTimer);
+		window.removeEventListener("click", this.onClick, { capture: true });
+	}
+
+	private readonly onClick = (event: MouseEvent): void => {
+		this.stopSwallowing();
+		event.preventDefault();
+		event.stopImmediatePropagation();
+	};
+}
+
+function pointOf(event: PointerEvent): Point {
+	return { x: event.clientX, y: event.clientY };
+}
+
+function tilesIn(element: HTMLElement): Element[] {
+	return [...element.querySelectorAll(`.${DRAGGABLE_CLASS}`)];
+}
+
+function releaseCapture({ element, pointerId }: Session): void {
+	try {
+		element.releasePointerCapture(pointerId);
+	} catch {
+		// The browser let go of it already.
+	}
+}
+
+function sameList(a: DropZoneSpec, b: DropZoneSpec): boolean {
+	return a.kind === b.kind && (a.kind !== "meld" || b.kind !== "meld" || a.meld === b.meld);
+}
+
+function sameTarget(a: DropTarget | null, b: DropTarget | null): boolean {
+	if (a === null || b === null || a.kind === "newMeld" || b.kind === "newMeld") {
+		return a?.kind === b?.kind;
+	}
+	return sameList(a, b) && a.index === b.index;
+}
+
+function sameRow(a: Row | null, b: Row | null): boolean {
+	return a?.start === b?.start && a?.end === b?.end;
+}

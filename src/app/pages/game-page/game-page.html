@@ -58,6 +58,7 @@
 			} @else {
 				<app-tile-rack
 					class="rack"
+					[rqDropZone]="{ kind: 'rack' }"
 					[tiles]="store.rack()"
 					[selection]="store.selection()"
 					(tilePress)="store.pressTile($event.id, $event.extend, 'end')"
@@ -79,3 +80,4 @@
 }
 
 <rq-toast [message]="toast()" />
+<rq-drag-layer />

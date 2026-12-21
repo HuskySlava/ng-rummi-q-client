@@ -1,13 +1,24 @@
-import { ChangeDetectionStrategy, Component, computed, input, output } from "@angular/core";
+import {
+	ChangeDetectionStrategy,
+	Component,
+	computed,
+	DestroyRef,
+	ElementRef,
+	inject,
+	input,
+	output,
+} from "@angular/core";
 import type { Table } from "../../../game/draft";
 import type { TileId } from "../../../game/tiles";
+import { DragService } from "../drag/drag.service";
+import { DropZone } from "../drag/drop-zone";
 import type { MeldEnd } from "../game-view";
 import { type MeldTilePress, TableMeld } from "../table-meld/table-meld";
 
 /** The middle of the game: all melds, and on my turn a place for a new one. */
 @Component({
 	selector: "app-game-table",
-	imports: [TableMeld],
+	imports: [DropZone, TableMeld],
 	templateUrl: "./game-table.html",
 	styleUrl: "./game-table.css",
 	changeDetection: ChangeDetectionStrategy.OnPush,
@@ -38,4 +49,13 @@ export class GameTable {
 			.map((tiles, index) => ({ tiles, index }))
 			.filter((meld) => meld.tiles.length > 0),
 	);
+
+	constructor() {
+		// The table scrolls when a tile is dragged to its edge.
+		const element = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
+		const remove = inject(DragService, { optional: true })?.registerScroller(element);
+		if (remove) {
+			inject(DestroyRef).onDestroy(remove);
+		}
+	}
 }

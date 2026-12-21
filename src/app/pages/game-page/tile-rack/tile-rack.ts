@@ -1,6 +1,7 @@
-import { ChangeDetectionStrategy, Component, computed, input, output } from "@angular/core";
+import { ChangeDetectionStrategy, Component, computed, inject, input, output } from "@angular/core";
 import type { TileId } from "../../../game/tiles";
 import { tileName } from "../../../shared/models/tile";
+import { DropZone } from "../drag/drop-zone";
 import type { MeldEnd } from "../game-view";
 import { TileButton } from "../tile-button/tile-button";
 import { TileGap } from "../tile-gap/tile-gap";
@@ -10,6 +11,8 @@ const MIN_ROW = 7;
 
 interface RackTile {
 	readonly id: TileId;
+	/** Its place in the whole rack, from 0. */
+	readonly index: number;
 	/** The tile before it, also when that is in the row above. */
 	readonly previous: TileId | null;
 	/** What the gap before it is called. */
@@ -19,7 +22,7 @@ interface RackTile {
 /** My tiles, in two rows. Only the order can change here: the parent keeps it. */
 @Component({
 	selector: "app-tile-rack",
-	imports: [TileButton, TileGap],
+	imports: [DropZone, TileButton, TileGap],
 	templateUrl: "./tile-rack.html",
 	styleUrl: "./tile-rack.css",
 	changeDetection: ChangeDetectionStrategy.OnPush,
@@ -36,6 +39,9 @@ export class TileRack {
 	/** A gap was pressed. Gives the tile after it, or `null` for the end and for the empty space. */
 	readonly rackPress = output<TileId | null>();
 
+	/** The parent makes the rack a drop zone. It is this element, because the rows can be wider. */
+	protected readonly zone = inject(DropZone, { self: true, optional: true });
+
 	protected readonly showGaps = computed(() => this.selection().size > 0);
 	protected readonly last = computed(() => this.tiles().at(-1) ?? null);
 
@@ -46,7 +52,7 @@ export class TileRack {
 				previous === null
 					? "Put at the start of the rack"
 					: `Insert between ${tileName(previous)} and ${tileName(id)}`;
-			return { id, previous, gapLabel };
+			return { id, index, previous, gapLabel };
 		});
 		const length = Math.max(MIN_ROW, Math.ceil(all.length / 2));
 		return [all.slice(0, length), all.slice(length)];

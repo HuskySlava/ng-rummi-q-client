@@ -1,18 +1,28 @@
 <div
 	#meld
+	#zone="rqDropZone"
 	class="meld"
 	role="group"
+	[rqDropZone]="{ kind: 'meld', meld: index() }"
 	[class.bad]="problem() !== null"
 	[attr.aria-label]="'Meld ' + (index() + 1)"
 	[attr.aria-describedby]="problem() === null ? null : problemId()"
 	(click)="pressBeside($event, meld)"
 >
-	<div class="tiles">
+	<div class="tiles rq-slides">
 		@for (tile of tiles(); track tile; let i = $index) {
-			<div class="slot">
+			<div
+				class="slot"
+				[class.rq-slide-left]="zone.slide(i) < 0"
+				[class.rq-slide-right]="zone.slide(i) > 0"
+				[class.rq-line-before]="zone.lineBefore(i)"
+				[class.rq-line-after]="zone.lineAfter(i)"
+			>
 				@if (showGaps() && i > 0) {
 					<app-tile-gap
+						[rqDropZone]="{ kind: 'meld', meld: index(), index: i }"
 						[label]="gapLabel(i)"
+						[tiles]="[tiles()[i - 1], tile]"
 						(insert)="gapPress.emit(i)"
 						(extend)="extendAt(i, $event)"
 					/>
@@ -25,7 +35,10 @@
 						(pressed)="pressTile(tile, i, $event)"
 					/>
 				} @else {
-					<rq-tile [tile]="tile" />
+					<!-- It can't be moved now, but it says so when it is pulled. -->
+					<span [rqDraggable]="tile">
+						<span class="rq-drag-body"><rq-tile [tile]="tile" /></span>
+					</span>
 				}
 			</div>
 		}

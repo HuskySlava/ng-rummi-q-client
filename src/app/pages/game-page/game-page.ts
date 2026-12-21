@@ -13,6 +13,9 @@ import { Router } from "@angular/router";
 import { TileStack } from "../../shared/ui/tile-stack/tile-stack";
 import { Toast, type ToastMessage } from "../../shared/ui/toast/toast";
 import { RoomConnection } from "../room-shell/room-connection";
+import { DragLayer } from "./drag/drag-layer/drag-layer";
+import { DragService } from "./drag/drag.service";
+import { DropZone } from "./drag/drop-zone";
 import { GameMenu } from "./game-menu/game-menu";
 import { GameOver } from "./game-over/game-over";
 import { GameStore } from "./game-store";
@@ -26,10 +29,21 @@ type View = "failed" | "connecting" | "lobby" | "game";
 /** The game at `/game/:code`: the other players, the table, my rack and the buttons of my turn. */
 @Component({
 	selector: "app-game-page",
-	imports: [GameMenu, GameOver, GameTable, PlayerPill, TileRack, TileStack, Toast, TurnControls],
+	imports: [
+		DragLayer,
+		DropZone,
+		GameMenu,
+		GameOver,
+		GameTable,
+		PlayerPill,
+		TileRack,
+		TileStack,
+		Toast,
+		TurnControls,
+	],
 	templateUrl: "./game-page.html",
 	styleUrl: "./game-page.css",
-	providers: [GameStore],
+	providers: [GameStore, DragService],
 	changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class GamePage {
