@@ -1,0 +1,80 @@
+*,
+*::before,
+*::after {
+	box-sizing: border-box;
+}
+
+:root {
+	color-scheme: light dark;
+}
+
+html[data-theme="light"] {
+	color-scheme: light;
+}
+
+html[data-theme="dark"] {
+	color-scheme: dark;
+}
+
+body {
+	margin: 0;
+	background-color: var(--bg);
+	color: var(--text);
+	font-family: var(--font-text);
+	font-size: var(--fs-15);
+	line-height: var(--lh-text);
+}
+
+h1,
+h2,
+h3,
+p {
+	margin: 0;
+}
+
+h1,
+h2,
+h3 {
+	font-family: var(--font-round);
+	font-weight: 700;
+	line-height: var(--lh-headline);
+}
+
+h1 {
+	font-size: var(--fs-28);
+}
+
+h2 {
+	font-size: var(--fs-22);
+}
+
+h3 {
+	font-size: var(--fs-17);
+}
+
+button,
+input,
+select,
+textarea {
+	font: inherit;
+	color: inherit;
+}
+
+:focus-visible {
+	outline: var(--ring-w) solid var(--accent);
+	outline-offset: var(--ring-w);
+}
+
+::selection {
+	background-color: var(--accent);
+	color: var(--on-accent);
+}
+
+/* Comes after the tokens, so these values win. */
+@media (prefers-reduced-motion: reduce) {
+	:root {
+		--t-fast: 1ms;
+		--t-base: 1ms;
+		--t-slow: 1ms;
+	}
+}

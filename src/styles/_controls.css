@@ -1,0 +1,118 @@
+/* Buttons: quiet by default. Works on <button> and <a>. */
+.btn {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	gap: var(--space-8);
+	min-width: var(--touch);
+	min-height: var(--touch);
+	padding: var(--space-8) var(--space-16);
+	border: var(--line-w) solid var(--line);
+	border-radius: var(--radius-control);
+	background-color: var(--surface);
+	color: var(--text);
+	font-size: var(--fs-15);
+	font-weight: 600;
+	line-height: var(--lh-headline);
+	text-decoration: none;
+	cursor: pointer;
+	transition: transform var(--t-fast) var(--ease);
+}
+
+/* The one main action of a screen. */
+.btn-accent {
+	border-color: transparent;
+	background-color: var(--accent);
+	color: var(--on-accent);
+}
+
+/* No box until it is touched: for toolbars and "Back". */
+.btn-ghost {
+	border-color: transparent;
+	background-color: transparent;
+}
+
+/* Small is smaller to the eye only: it keeps the 44 px touch target. */
+.btn-sm {
+	padding: var(--space-4) var(--space-12);
+	font-size: var(--fs-13);
+}
+
+.btn-lg {
+	min-height: calc(var(--touch) + var(--space-8));
+	padding: var(--space-12) var(--space-24);
+	font-size: var(--fs-17);
+}
+
+@media (hover: hover) {
+	.btn:hover:not(:disabled) {
+		background-color: var(--surface-2);
+	}
+
+	.btn-accent:hover:not(:disabled) {
+		background-color: color-mix(in srgb, var(--accent), var(--text) 12%);
+	}
+}
+
+.btn:active:not(:disabled) {
+	transform: scale(.97);
+}
+
+.btn:active:not(:disabled),
+.btn[aria-pressed="true"]:not(:disabled) {
+	background-color: var(--line);
+}
+
+.btn-accent:active:not(:disabled),
+.btn-accent[aria-pressed="true"]:not(:disabled) {
+	background-color: color-mix(in srgb, var(--accent), var(--text) 20%);
+}
+
+.btn:disabled {
+	opacity: .5;
+	cursor: not-allowed;
+}
+
+/* Text inputs. 17 px also stops iOS from zooming in on focus. */
+.input {
+	width: 100%;
+	min-height: var(--touch);
+	padding: var(--space-8) var(--space-12);
+	border: var(--line-w) solid var(--line);
+	border-radius: var(--radius-control);
+	background-color: var(--surface);
+	color: var(--text);
+	font-size: var(--fs-17);
+}
+
+.input::placeholder {
+	color: var(--text-2);
+	opacity: 1;
+}
+
+.input[aria-invalid="true"] {
+	border-color: var(--bad);
+}
+
+.input:disabled {
+	opacity: .5;
+	cursor: not-allowed;
+}
+
+.card {
+	padding: var(--space-24);
+	border-radius: var(--radius-card);
+	background-color: var(--surface);
+	box-shadow: var(--shadow-1);
+}
+
+.pill {
+	display: inline-flex;
+	align-items: center;
+	gap: var(--space-8);
+	padding: var(--space-4) var(--space-12);
+	border-radius: var(--radius-pill);
+	background-color: var(--surface-2);
+	color: var(--text);
+	font-size: var(--fs-13);
+}
