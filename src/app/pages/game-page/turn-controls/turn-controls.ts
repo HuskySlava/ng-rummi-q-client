@@ -23,7 +23,10 @@ export class TurnControls {
 
 	/** End my turn by drawing. */
 	readonly draw = output<void>();
-	/** End my turn with the table as it is. */
+	/**
+	 * End my turn with the table as it is. Also comes while the action is blocked, so that the
+	 * parent can show what is wrong.
+	 */
 	readonly endTurn = output<void>();
 	/** Take back the last move. */
 	readonly undo = output<void>();

@@ -1,0 +1,108 @@
+/*
+ * What `MotionService` shows over the page, and how screens change. How a tile travels is in the
+ * service: it uses the Web Animations API.
+ */
+
+/* Holds the copies that fly. Under the toast and the dragged tiles, and in nobody's way. */
+.rq-flights {
+	position: fixed;
+	z-index: 2;
+	inset: 0;
+	overflow: clip;
+	pointer-events: none;
+}
+
+.rq-flight {
+	position: absolute;
+	will-change: transform;
+}
+
+/* A tile face down, as big as the element. Looks like `rq-tile` with `faceDown`. */
+.rq-tile-back {
+	border: calc(var(--tile-w) / 44) solid var(--tile-edge);
+	border-radius: calc(var(--tile-w) * .18);
+	background-color: var(--surface-2);
+	box-shadow: var(--shadow-1);
+}
+
+/* Whose turn it is. On the lower edge of a pill, and on the upper one of my shelf. */
+.rq-turn-marker {
+	position: absolute;
+	bottom: calc(var(--space-4) / -2);
+	left: calc(50% - var(--space-12));
+	width: var(--space-24);
+	height: var(--space-4);
+	border-radius: var(--radius-pill);
+	background-color: var(--accent);
+	pointer-events: none;
+}
+
+.shelf > .rq-turn-marker {
+	/* On the edge of the backing, which is lifted. */
+	top: calc(var(--space-4) * -1.5);
+	bottom: auto;
+}
+
+.rq-flight > .rq-turn-marker {
+	inset: 0;
+	width: auto;
+}
+
+/* One screen fades into the next, and the new one rises. Browsers without this just change. */
+::view-transition {
+	/* Or it would hold back every press until it is over. */
+	pointer-events: none;
+}
+
+::view-transition-old(root),
+::view-transition-new(root) {
+	animation: var(--t-slow) var(--ease) both;
+	mix-blend-mode: normal;
+}
+
+::view-transition-old(root) {
+	animation-name: rq-screen-out;
+}
+
+::view-transition-new(root) {
+	animation-name: rq-screen-in;
+}
+
+@keyframes rq-screen-out {
+	to {
+		opacity: 0;
+	}
+}
+
+@keyframes rq-screen-in {
+	from {
+		opacity: 0;
+		transform: translateY(var(--space-12));
+	}
+}
+
+@keyframes rq-screen-fade-in {
+	from {
+		opacity: 0;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	::view-transition-old(root),
+	::view-transition-new(root) {
+		animation-duration: var(--t-fade);
+	}
+
+	::view-transition-new(root) {
+		animation-name: rq-screen-fade-in;
+	}
+}
+
+:root[data-motion="reduced"]::view-transition-old(root),
+:root[data-motion="reduced"]::view-transition-new(root) {
+	animation-duration: var(--t-fade);
+}
+
+:root[data-motion="reduced"]::view-transition-new(root) {
+	animation-name: rq-screen-fade-in;
+}

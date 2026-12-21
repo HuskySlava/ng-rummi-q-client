@@ -179,13 +179,15 @@ describe("GamePage", () => {
 		expect(melds()).toEqual([[...RUN, "r10a"], GROUP]);
 		expect(document.activeElement).toBe(tile("r10a"));
 		expect(mainButton()?.textContent?.trim()).toBe("End turn");
-		expect(mainButton()?.disabled).toBe(false);
+		expect(mainButton()?.getAttribute("aria-disabled")).toBeNull();
 
 		await click(tile("k01a"));
 		await click(button("New meld"));
-		expect(mainButton()?.disabled).toBe(true);
+		expect(mainButton()?.getAttribute("aria-disabled")).toBe("true");
 		expect(text("#turn-reason")).toBe("A meld needs 3 tiles.");
 		expect(text(".meld .problem")).toBe("A meld needs 3 tiles.");
+		await click(mainButton()!);
+		expect(socket.sent).toEqual([]);
 
 		await click(tile("k02a"));
 		await click(tile("k03a"), true);
@@ -340,7 +342,7 @@ describe("GamePage", () => {
 			expect(toast()).toBe("A meld on the table is not valid.");
 			expect(element.querySelector(".toast")).not.toBe(before);
 			expect(melds()[0]).toEqual([...RUN, "r10a"]);
-			expect(mainButton()?.disabled).toBe(false);
+			expect(mainButton()?.getAttribute("aria-disabled")).toBeNull();
 		}
 	});
 

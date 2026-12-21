@@ -31,7 +31,9 @@ export interface TilePress {
 			(click)="pressed.emit({ extend: $event.shiftKey, half: half($event, button) })"
 			(longPress)="pressed.emit({ extend: true, half: 'end' })"
 		>
-			<span class="rq-drag-body"><rq-tile [tile]="tile()" [state]="state()" /></span>
+			<span class="rq-drag-body"
+				><rq-tile [tile]="tile()" [state]="state()" [attr.data-motion-key]="tile()"
+			/></span>
 		</button>
 	`,
 	styleUrl: "./tile-button.css",
@@ -42,7 +44,7 @@ export class TileButton {
 	readonly tile = input.required<TileId>();
 	/** Whether the tile is selected. */
 	readonly selected = input(false);
-	/** Whether I put the tile on the table in this turn. */
+	/** Whether another player just put the tile on the table. */
 	readonly played = input(false);
 
 	/** The tile was pressed. */

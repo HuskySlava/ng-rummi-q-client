@@ -30,7 +30,7 @@ export class GameTable {
 	readonly editable = input(false);
 	/** All selected tiles, also those in the rack. */
 	readonly selection = input<ReadonlySet<TileId>>(new Set<TileId>());
-	/** The tiles that I put on the table in this turn. */
+	/** The tiles that another player just put on the table. */
 	readonly played = input<ReadonlySet<TileId>>(new Set<TileId>());
 	/** What is wrong with a meld, by its index. */
 	readonly problems = input<ReadonlyMap<number, string>>(new Map<number, string>());

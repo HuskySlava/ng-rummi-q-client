@@ -88,3 +88,7 @@
 		animation: none;
 	}
 }
+
+:host-context([data-motion="reduced"]) .drifter {
+	animation: none;
+}

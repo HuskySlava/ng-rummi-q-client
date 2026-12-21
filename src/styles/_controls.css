@@ -44,31 +44,33 @@
 	font-size: var(--fs-17);
 }
 
+/* `aria-disabled` is for a button that says why it can't work when it is pressed. */
 @media (hover: hover) {
-	.btn:hover:not(:disabled) {
+	.btn:hover:not(:disabled, [aria-disabled="true"]) {
 		background-color: var(--surface-2);
 	}
 
-	.btn-accent:hover:not(:disabled) {
+	.btn-accent:hover:not(:disabled, [aria-disabled="true"]) {
 		background-color: color-mix(in srgb, var(--accent), var(--text) 12%);
 	}
 }
 
-.btn:active:not(:disabled) {
+.btn:active:not(:disabled, [aria-disabled="true"]) {
 	transform: scale(.97);
 }
 
-.btn:active:not(:disabled),
+.btn:active:not(:disabled, [aria-disabled="true"]),
 .btn[aria-pressed="true"]:not(:disabled) {
 	background-color: var(--line);
 }
 
-.btn-accent:active:not(:disabled),
+.btn-accent:active:not(:disabled, [aria-disabled="true"]),
 .btn-accent[aria-pressed="true"]:not(:disabled) {
 	background-color: color-mix(in srgb, var(--accent), var(--text) 20%);
 }
 
-.btn:disabled {
+.btn:disabled,
+.btn[aria-disabled="true"] {
 	opacity: .5;
 	cursor: not-allowed;
 }
@@ -174,6 +176,10 @@
 	.spinner {
 		animation: spinner-fade var(--t-spin) linear infinite alternate;
 	}
+}
+
+[data-motion="reduced"] .spinner {
+	animation: spinner-fade var(--t-spin) linear infinite alternate;
 }
 
 /* A link that doesn't ask for attention. */

@@ -1,5 +1,5 @@
 @if (melds().length === 0) {
-	<p class="empty">Drag tiles here to start a meld</p>
+	<p class="empty" data-motion-key="empty">Drag tiles here to start a meld</p>
 }
 <div class="melds">
 	@for (meld of melds(); track meld.index) {
@@ -19,6 +19,7 @@
 		<button
 			type="button"
 			class="new-meld"
+			data-motion-key="new-meld"
 			[rqDropZone]="{ kind: 'newMeld' }"
 			(click)="newMeld.emit()"
 			>New meld</button

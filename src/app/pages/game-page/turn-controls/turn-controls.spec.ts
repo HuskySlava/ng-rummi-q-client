@@ -46,9 +46,21 @@ describe("TurnControls", () => {
 
 	it("says why it can't", async () => {
 		await render({ kind: "end", blocked: true, reason: "A meld needs 3 tiles." });
-		expect(main()?.disabled).toBe(true);
+		expect(main()?.getAttribute("aria-disabled")).toBe("true");
 		const reason = element.querySelector(`#${main()?.getAttribute("aria-describedby")}`);
 		expect(reason?.textContent).toBe("A meld needs 3 tiles.");
+		// It can still be pressed, so that the parent can show which meld it is.
+		expect(main()?.disabled).toBe(false);
+		main()?.click();
+		expect(calls).toEqual(["end"]);
+	});
+
+	it("can't be pressed while a draw is on its way", async () => {
+		await render({ kind: "draw", blocked: true, reason: null });
+		expect(main()?.disabled).toBe(true);
+		expect(main()?.hasAttribute("aria-disabled")).toBe(false);
+		main()?.click();
+		expect(calls).toEqual([]);
 	});
 
 	it("says whom I wait for, instead of the main button", async () => {

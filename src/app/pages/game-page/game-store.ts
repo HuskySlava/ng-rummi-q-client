@@ -57,6 +57,12 @@ export type DropTarget =
 	| { readonly kind: "newMeld" }
 	| { readonly kind: "rack"; readonly index: number };
 
+/** Why tiles change their places: I moved some, also back, or I sorted my rack. */
+export type ChangeCause = "move" | "sort";
+
+/** Runs a change of the places of tiles, with something around it. It must call `change` at once. */
+export type ChangeWrapper = (cause: ChangeCause, change: () => void) => void;
+
 /** What I add to the server's state. */
 interface Board {
 	readonly code: string;
@@ -164,8 +170,16 @@ export class GameStore {
 	/** The first tile of my latest move. A new object for every move. */
 	readonly moved = this.lastMoved.asReadonly();
 
+	/** Every change that I make to the places of tiles goes through this. */
+	private commit: ChangeWrapper = (_, change) => change();
+
 	constructor() {
 		effect(() => this.saveOrder(this.board()));
+	}
+
+	/** Puts something around every change that I make, such as motion. */
+	wrapChanges(wrapper: ChangeWrapper): void {
+		this.commit = wrapper;
 	}
 
 	/**
@@ -286,7 +300,7 @@ export class GameStore {
 	/** Sorts my rack: by colour, the next time by number, and so on. */
 	toggleSort(): void {
 		const by = this.nextSort();
-		this.setOrder(sortTiles(this.board().order, by));
+		this.setOrder(sortTiles(this.board().order, by), "sort");
 		this.nextSort.set(by === "color" ? "number" : "color");
 	}
 
@@ -322,7 +336,7 @@ export class GameStore {
 		if (ids.some((id) => played.has(id)) && !this.move(ids, { kind: "rack" })) {
 			return false;
 		}
-		this.setOrder(moveInOrder(order, ids, before));
+		this.setOrder(moveInOrder(order, ids, before), "move");
 		this.select([]);
 		this.lastMoved.set({ tile: ids[0] });
 		return true;
@@ -345,11 +359,13 @@ export class GameStore {
 
 	/** Changes my turn. The selection was for the table as it was, so it goes. */
 	private changeDraft(change: (draft: Draft) => Draft): void {
-		this.board.update((board) => ({
-			...board,
-			draft: board.draft && change(board.draft),
-			selection: new Set(),
-		}));
+		this.commit("move", () =>
+			this.board.update((board) => ({
+				...board,
+				draft: board.draft && change(board.draft),
+				selection: new Set(),
+			})),
+		);
 	}
 
 	/** The selection as it is on the screen: the table first, then the rack. */
@@ -362,12 +378,14 @@ export class GameStore {
 		this.board.update((board) => ({ ...board, selection: new Set(ids) }));
 	}
 
-	private setOrder(order: readonly TileId[]): void {
-		this.board.update((board) => ({
-			...board,
-			order,
-			draft: board.draft && orderRack(board.draft, order),
-		}));
+	private setOrder(order: readonly TileId[], cause: ChangeCause): void {
+		this.commit(cause, () =>
+			this.board.update((board) => ({
+				...board,
+				order,
+				draft: board.draft && orderRack(board.draft, order),
+			})),
+		);
 	}
 
 	private nextBoard(state: StateMessage | null, last: Board): Board {

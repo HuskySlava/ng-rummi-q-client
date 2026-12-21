@@ -15,7 +15,7 @@
 	will-change: transform;
 }
 
-/* On the way to its place, a copy leaves the fan. The service sets that transform. */
+/* The step of the fan is also in the service, which lets the tiles go from there. */
 .copy {
 	position: absolute;
 	top: 0;

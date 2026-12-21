@@ -21,16 +21,21 @@
 		<div class="message"><h1>Opening the lobby…</h1></div>
 	}
 	@case ("game") {
-		<header class="bar">
+		<header class="bar" data-motion-zone="bar">
 			<h1 class="visually-hidden">Rummi Q</h1>
 			<ul class="players" aria-label="Other players">
 				@for (player of store.opponents(); track player.seat) {
-					<li class="player"><app-player-pill [player]="player" /></li>
+					<li class="player" [attr.data-motion-place]="'seat-' + player.seat">
+						<app-player-pill
+							[player]="player"
+							[countDelay]="motion.countDelay().get(player.seat) ?? 0"
+						/>
+					</li>
 				}
 			</ul>
 			<p class="pool">
 				<span class="visually-hidden">Pool</span>
-				<rq-tile-stack [count]="store.pool()" />
+				<rq-tile-stack data-motion-place="pool" [count]="store.pool()" />
 			</p>
 			<app-game-menu
 				[canReset]="store.canUndo()"
@@ -41,10 +46,11 @@
 
 		<app-game-table
 			class="table"
+			data-motion-zone="table"
 			[table]="store.table()"
 			[editable]="store.isMyTurn()"
 			[selection]="store.selection()"
-			[played]="store.playedTiles()"
+			[played]="motion.played()"
 			[problems]="store.meldProblems()"
 			(tilePress)="store.pressTile($event.id, $event.extend, $event.end)"
 			(meldPress)="store.pressMeld($event.meld, $event.end)"
@@ -52,12 +58,18 @@
 			(newMeld)="store.pressNewMeld()"
 		/>
 
-		<section class="shelf" aria-label="Your side">
+		<section class="shelf" aria-label="Your side" data-motion-zone="shelf">
+			<!-- Only this rises on my turn: the tiles on it stay where they are. -->
+			<div class="backing" data-motion-key="shelf" [class.lifted]="store.isMyTurn()"></div>
+			@if (store.isMyTurn()) {
+				<span class="rq-turn-marker" data-motion-key="turn" aria-hidden="true"></span>
+			}
 			@if (store.result(); as result) {
 				<app-game-over class="over" [result]="result" (home)="goHome()" />
 			} @else {
 				<app-tile-rack
 					class="rack"
+					data-motion-zone="rack"
 					[rqDropZone]="{ kind: 'rack' }"
 					[tiles]="store.rack()"
 					[selection]="store.selection()"
@@ -70,7 +82,7 @@
 					[canUndo]="store.canUndo()"
 					[sortBy]="store.sortBy()"
 					(draw)="store.draw()"
-					(endTurn)="store.endTurn()"
+					(endTurn)="endTurn()"
 					(undo)="store.undo()"
 					(sort)="store.toggleSort()"
 				/>

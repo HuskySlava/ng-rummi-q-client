@@ -48,11 +48,27 @@
 }
 
 .shelf {
+	/* Keeps the backing behind the rack, but over the table. */
+	position: relative;
+	isolation: isolate;
 	display: flex;
 	flex-shrink: 0;
 	padding-bottom: env(safe-area-inset-bottom);
+	/* Also here, so nothing shows under the backing when that rises. */
+	background-color: var(--surface);
+}
+
+.backing {
+	position: absolute;
+	z-index: -1;
+	inset: 0;
 	background-color: var(--surface);
 	box-shadow: var(--shadow-2);
+	pointer-events: none;
+}
+
+.lifted {
+	transform: translateY(calc(var(--space-4) * -1));
 }
 
 .rack,

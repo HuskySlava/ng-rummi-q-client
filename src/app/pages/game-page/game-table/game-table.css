@@ -27,6 +27,10 @@
 	background: none;
 	color: var(--text-2);
 	cursor: pointer;
+}
+
+/* Not after the drag: then the tiles and this place move with `MotionService`. */
+:host-context(.rq-dragging) .new-meld {
 	transition: transform var(--t-fast) var(--ease);
 }
 
@@ -40,6 +44,10 @@
 	.new-meld.rq-drop-active {
 		transform: none;
 	}
+}
+
+:host-context([data-motion="reduced"]) .new-meld.rq-drop-active {
+	transform: none;
 }
 
 /* In the middle when it is alone. */
