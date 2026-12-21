@@ -1,12 +1,24 @@
 import { Routes } from "@angular/router";
+import { needsPlayer } from "./pages/lobby-page/lobby.guard";
 import { WelcomePage } from "./pages/welcome-page/welcome-page";
-import { GamePage } from "./pages/game-page/game-page";
-import {LeaderboardPage} from "./pages/leaderboard-page/leaderboard-page";
 
+/** Every address of the app. Only the first screen is in the first download. */
 export const routes: Routes = [
-	{ path: '',  component: WelcomePage },
-	{ path: 'game',  component: GamePage },
-	{ path: 'leaderboard',  component: LeaderboardPage },
+	{ path: "", component: WelcomePage },
+	{
+		path: "lobby/:code",
+		canActivate: [needsPlayer],
+		loadComponent: () => import("./pages/lobby-page/lobby-page").then((m) => m.LobbyPage),
+	},
+	{
+		path: "game",
+		loadComponent: () => import("./pages/game-page/game-page").then((m) => m.GamePage),
+	},
+	{
+		path: "leaderboard",
+		loadComponent: () =>
+			import("./pages/leaderboard-page/leaderboard-page").then((m) => m.LeaderboardPage),
+	},
 	// For developers: nothing links to it.
 	{
 		path: "dev/tiles",

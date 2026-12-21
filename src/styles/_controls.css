@@ -116,3 +116,55 @@
 	color: var(--text);
 	font-size: var(--fs-13);
 }
+
+/* A running request: the pressed button stays readable while the others fade. */
+.btn[aria-busy="true"]:disabled {
+	opacity: 1;
+	cursor: progress;
+}
+
+/* A turning ring in the colour of the text around it. */
+.spinner {
+	flex-shrink: 0;
+	width: 1em;
+	height: 1em;
+	border: var(--ring-w) solid currentColor;
+	border-right-color: transparent;
+	border-radius: var(--radius-pill);
+	animation: spinner-turn var(--t-spin) linear infinite;
+}
+
+@keyframes spinner-turn {
+	to {
+		transform: rotate(1turn);
+	}
+}
+
+@keyframes spinner-fade {
+	to {
+		opacity: .3;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.spinner {
+		animation: spinner-fade var(--t-spin) linear infinite alternate;
+	}
+}
+
+/* A link that doesn't ask for attention. */
+.link-quiet {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	min-width: var(--touch);
+	min-height: var(--touch);
+	color: var(--text-2);
+	text-underline-offset: var(--space-4);
+}
+
+@media (hover: hover) {
+	.link-quiet:hover {
+		color: var(--text);
+	}
+}

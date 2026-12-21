@@ -1,0 +1,57 @@
+:host {
+	position: relative;
+	display: block;
+}
+
+/* The real input lies over the boxes and takes every touch; its own text and caret don't show. */
+.field {
+	position: absolute;
+	inset: 0;
+	z-index: 1;
+	width: 100%;
+	padding: 0;
+	border: 0;
+	background: transparent;
+	color: transparent;
+	caret-color: transparent;
+	font-size: var(--fs-17);
+	cursor: text;
+}
+
+.field::selection {
+	background: transparent;
+	color: transparent;
+}
+
+/* The active box shows the focus instead. */
+.field:focus-visible {
+	outline: none;
+}
+
+.boxes {
+	display: grid;
+	grid-template-columns: repeat(6, minmax(0, 1fr));
+	gap: var(--space-8);
+}
+
+.box {
+	display: grid;
+	place-items: center;
+	height: calc(var(--touch) + var(--space-8));
+	border: var(--line-w) solid var(--line);
+	border-radius: var(--radius-control);
+	background-color: var(--surface);
+	font-family: var(--font-round);
+	font-size: var(--fs-22);
+	font-weight: 700;
+	line-height: var(--lh-headline);
+}
+
+.field[aria-invalid="true"] + .boxes .box {
+	border-color: var(--bad);
+}
+
+.field:focus + .boxes .active {
+	outline: var(--ring-w) solid var(--accent);
+	outline-offset: var(--ring-w);
+}

@@ -1,0 +1,23 @@
+<input
+	#field
+	class="field"
+	type="text"
+	aria-label="Game code"
+	autocomplete="off"
+	autocapitalize="characters"
+	spellcheck="false"
+	[value]="value()"
+	[readOnly]="readonly()"
+	[attr.aria-invalid]="invalid() ? 'true' : null"
+	(input)="onInput(field)"
+	(paste)="onPaste($event)"
+	(focus)="caretToEnd(field)"
+	(click)="caretToEnd(field)"
+	(keyup)="caretToEnd(field)"
+	(select)="caretToEnd(field)"
+/>
+<div class="boxes" aria-hidden="true">
+	@for (box of boxes(); track $index) {
+		<span class="box" [class.active]="box.active">{{ box.char }}</span>
+	}
+</div>
