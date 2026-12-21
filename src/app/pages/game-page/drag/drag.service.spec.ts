@@ -246,6 +246,25 @@ describe("DragService", () => {
 		});
 	});
 
+	describe("a press on a gap over the tiles", () => {
+		it.each<[string, number, number, (TileId | null)[], string]>([
+			["the tile before it", 55, 350, ["k01a", "k02a"], "k01a"],
+			["the tile after it", 70, 350, ["k01a", "k02a"], "k02a"],
+			["nothing between them", 62, 350, ["k01a", "k02a"], ""],
+			["nothing where the neighbour is missing", 15, 350, [null, "k01a"], ""],
+			["the only neighbour", 25, 350, [null, "k01a"], "k01a"],
+			["nothing when the tile is in another row", 15, 350, ["r07a", "k01a"], ""],
+		])("drags %s", (_, x, y, ids, expected) => {
+			const gap = document.createElement("button");
+			gap.setPointerCapture = vi.fn();
+			drag.pressThrough(ids, gap, event("pointerdown", x, y));
+			move(x, y - 10);
+			expect(lifted()).toBe(expected);
+			// The gap keeps the pointer, or its long press would miss the move.
+			expect(gap.setPointerCapture).toHaveBeenCalledTimes(expected ? 1 : 0);
+		});
+	});
+
 	describe("a locked tile", () => {
 		beforeEach(() => (locked = new Set(["r05a"])));
 

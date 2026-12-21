@@ -274,6 +274,35 @@ describe("GamePage", () => {
 			expect(mainButton()?.textContent?.trim()).toBe("End turn");
 		});
 
+		it("drags a selection by the edge of a tile, which is under a gap", async () => {
+			await openGame(["r10a", "k01a", "p02a"]);
+			await click(tile("r10a"));
+			await click(tile("k01a"), true);
+			layOut();
+			const gap = button("Insert between red 10 and black 1");
+			pointer(gap, "pointerdown", 47, 425);
+			pointer(gap, "pointermove", 47, 418);
+			await settle();
+			expect(element.querySelectorAll("rq-drag-layer rq-tile").length).toBe(2);
+			pointer(gap, "pointermove", 800, 125);
+			pointer(gap, "pointerup", 800, 125);
+			gap.click();
+			await settle();
+			expect(melds()).toEqual([RUN, GROUP, ["r10a", "k01a"]]);
+		});
+
+		it("still inserts with a press on a gap that doesn't move", async () => {
+			await openGame(["r10a", "k01a", "p02a"]);
+			await click(tile("r10a"));
+			layOut();
+			const gap = button("Insert between black 1 and purple 2");
+			pointer(gap, "pointerdown", 91, 425);
+			pointer(gap, "pointerup", 91, 425);
+			await click(gap);
+			const rack = [...element.querySelectorAll("app-tile-rack [data-tile]")];
+			expect(rack.map((one) => one.getAttribute("data-tile"))).toEqual(["k01a", "r10a", "p02a"]);
+		});
+
 		it("reorders the rack, also when it isn't my turn", async () => {
 			await openGame(["r10a", "k01a", "p02a"], { game: { ...playing.game!, turn_seat: 0 } });
 			await dragTo("r10a", 70, 425);

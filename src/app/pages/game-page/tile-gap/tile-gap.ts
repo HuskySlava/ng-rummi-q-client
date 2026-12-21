@@ -1,5 +1,7 @@
-import { ChangeDetectionStrategy, Component, input, output } from "@angular/core";
+import { ChangeDetectionStrategy, Component, inject, input, output } from "@angular/core";
+import type { TileId } from "../../../game/tiles";
 import { LongPress } from "../../../shared/long-press";
+import { DragService } from "../drag/drag.service";
 import { clickedHalf, type MeldEnd } from "../game-view";
 
 /**
@@ -16,6 +18,7 @@ import { clickedHalf, type MeldEnd } from "../game-view";
 			class="button"
 			rqLongPress
 			[attr.aria-label]="label()"
+			(pointerdown)="drag?.pressThrough(tiles(), button, $event)"
 			(click)="press($event, button)"
 			(longPress)="extend.emit(half($event, button))"
 		></button>
@@ -26,6 +29,8 @@ import { clickedHalf, type MeldEnd } from "../game-view";
 export class TileGap {
 	/** The spoken name, such as "Insert between red 7 and red 8". */
 	readonly label = input.required<string>();
+	/** The tiles beside the gap. It lies over their edges, so they can also be dragged from here. */
+	readonly tiles = input<readonly (TileId | null)[]>([]);
 
 	/** The selected tiles should go here. */
 	readonly insert = output<void>();
@@ -35,6 +40,7 @@ export class TileGap {
 	 */
 	readonly extend = output<MeldEnd>();
 
+	protected readonly drag = inject(DragService, { optional: true });
 	protected readonly half = clickedHalf;
 
 	protected press(event: MouseEvent, button: HTMLElement): void {

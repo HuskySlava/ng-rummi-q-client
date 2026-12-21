@@ -22,6 +22,7 @@
 					<app-tile-gap
 						[rqDropZone]="{ kind: 'meld', meld: index(), index: i }"
 						[label]="gapLabel(i)"
+						[tiles]="[tiles()[i - 1], tile]"
 						(insert)="gapPress.emit(i)"
 						(extend)="extendAt(i, $event)"
 					/>

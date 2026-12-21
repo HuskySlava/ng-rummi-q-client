@@ -11,6 +11,7 @@
 						<app-tile-gap
 							[rqDropZone]="{ kind: 'rack', index: tile.index }"
 							[label]="tile.gapLabel"
+							[tiles]="[tile.previous, tile.id]"
 							(insert)="rackPress.emit(tile.id)"
 							(extend)="extend($event, tile.previous, tile.id)"
 						/>
@@ -27,6 +28,7 @@
 					<app-tile-gap
 						[rqDropZone]="{ kind: 'rack', index: tiles().length }"
 						label="Put at the end of the rack"
+						[tiles]="[last()]"
 						(insert)="rackPress.emit(null)"
 						(extend)="extend($event, last(), null)"
 					/>

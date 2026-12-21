@@ -69,6 +69,7 @@ interface Session {
 	readonly touch: boolean;
 	/** The tile under the pointer. */
 	readonly tile: TileId;
+	/** What was pressed: the tile, or a gap over its edge. */
 	readonly element: HTMLElement;
 	readonly start: Point;
 	point: Point;
@@ -192,7 +193,25 @@ export class DragService {
 		};
 	}
 
-	/** The pointer went down on a tile. */
+	/**
+	 * The pointer went down on an element that covers the edges of these tiles. The tile under the
+	 * pointer is pressed, if any: a neighbour can be missing, or be in another row.
+	 */
+	pressThrough(tiles: readonly (TileId | null)[], element: HTMLElement, event: PointerEvent): void {
+		const { x, y } = pointOf(event);
+		const under = tiles.find((id) => {
+			const rect = id === null ? null : this.tileRect(id);
+			return rect && x >= rect.left && x <= rect.right && y >= rect.top && y <= rect.bottom;
+		});
+		if (under) {
+			this.press(under, element, event);
+		}
+	}
+
+	/**
+	 * The pointer went down on a tile. `element` is what got the event. It also gets the rest of
+	 * them, so that its click and its long press go on working.
+	 */
 	press(tile: TileId, element: HTMLElement, event: PointerEvent): void {
 		if (!event.isPrimary || event.button !== 0) {
 			return;
