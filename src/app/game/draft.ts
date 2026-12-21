@@ -1,4 +1,6 @@
-import { classify } from "./melds";
+import { arrangeRun, smartIndex } from "./arrange";
+import { classify, FIRST_MELD_MIN } from "./melds";
+import { groupRack } from "./rack-sets";
 import { isJoker, TILE_COLORS, tileColor, TileId, tileNumber } from "./tiles";
 
 /** The melds on the table, each a list of tiles in order. */
@@ -30,8 +32,8 @@ export type MoveTarget =
 	| { readonly kind: "newMeld" }
 	| { readonly kind: "rack" };
 
-/** What a rack is sorted by first. */
-export type SortBy = "color" | "number";
+/** What a rack is sorted by first. "sets" puts the runs and groups in it together. */
+export type SortBy = "color" | "number" | "sets";
 
 /** The `detail` codes of `invalid_play` in `docs/PROTOCOL.md`. */
 export type ProblemCode =
@@ -68,8 +70,7 @@ export interface PlayMessage {
 	table: TileId[][];
 }
 
-/** What the first melds of a player must be worth together. */
-export const FIRST_MELD_MIN = 30;
+export { FIRST_MELD_MIN } from "./melds";
 
 /** Starts a turn from the server's table and my rack. */
 export function startDraft(state: DraftState): Draft {
@@ -113,13 +114,69 @@ export function moveTile(draft: Draft, tileId: TileId, to: MoveTarget): Draft {
  * draft.
  */
 export function moveTiles(draft: Draft, ids: readonly TileId[], to: MoveTarget): Draft {
+	return relocate(draft, ids, to, insertAt);
+}
+
+/**
+ * Moves tiles like `moveTiles`, but helps: they go where they make the meld valid, if there is
+ * exactly one such place. A meld that is only from my rack becomes a run if its tiles are one.
+ */
+export function dropTiles(draft: Draft, ids: readonly TileId[], to: MoveTarget): Draft {
+	const moving = new Set(ids);
+	const target = to.kind === "meld" ? draft.melds[to.meld] : undefined;
+	if (target?.length === moving.size && target.every((id) => moving.has(id))) {
+		// A meld that is dropped on itself.
+		return draft;
+	}
+	const mine = new Set(draft.startRack);
+	const insert = to.kind === "meld" ? insertSmart : insertAt;
+	return relocate(draft, ids, to, (staying, tiles, index) => {
+		const meld = insert(staying, tiles, index);
+		const arranges = classify(meld).kind === "invalid" && meld.every((id) => mine.has(id));
+		return (arranges ? arrangeRun(meld) : null) ?? meld;
+	});
+}
+
+/**
+ * Splits a meld before the tile at `index`, as one step for `undo`. The second part becomes the
+ * last meld, so the indexes of the others stay. At either end there is nothing to split.
+ */
+export function splitMeld(draft: Draft, meld: number, index: number): Draft {
+	const tiles = draft.melds[meld] ?? [];
+	if (index <= 0 || index >= tiles.length) {
+		return draft;
+	}
+	const melds = draft.melds.map((one, i) => (i === meld ? tiles.slice(0, index) : one));
+	return step(draft, [...melds, tiles.slice(index)]);
+}
+
+/** Makes a meld from the tiles that stay in it and those that come. */
+type Insert = (staying: readonly TileId[], tiles: readonly TileId[], index: number) => TileId[];
+
+const insertAt: Insert = (staying, tiles, index) => [
+	...staying.slice(0, index),
+	...tiles,
+	...staying.slice(index),
+];
+
+/** Tries the tiles as they come, then in ascending order. Otherwise they go to `index`. */
+const insertSmart: Insert = (staying, tiles, index) => {
+	for (const block of [tiles, sortTiles(tiles, "number")]) {
+		const place = smartIndex(staying, block);
+		if (place !== null) {
+			return insertAt(staying, block, place);
+		}
+	}
+	return insertAt(staying, tiles, index);
+};
+
+function relocate(draft: Draft, ids: readonly TileId[], to: MoveTarget, insert: Insert): Draft {
 	const moving = new Set(ids);
 	const known = new Set([...draft.melds.flat(), ...draft.rack]);
 	if (moving.size === 0 || ids.some((id) => !known.has(id))) {
 		return draft;
 	}
 	const tiles = [...moving];
-	// New lists, so the "meld" case can insert into one.
 	const melds = draft.melds.map((meld) => meld.filter((id) => !moving.has(id)));
 
 	switch (to.kind) {
@@ -133,14 +190,14 @@ export function moveTiles(draft: Draft, ids: readonly TileId[], to: MoveTarget):
 			if (draft.melds.some((meld) => meldKey(meld) === meldKey(tiles))) {
 				return draft;
 			}
-			melds.push(tiles);
+			melds.push(insert([], tiles, 0));
 			break;
 		case "meld": {
 			const target = melds[to.meld];
 			if (!target) {
 				return draft;
 			}
-			target.splice(Math.min(Math.max(to.index, 0), target.length), 0, ...tiles);
+			melds[to.meld] = insert(target, tiles, Math.min(Math.max(to.index, 0), target.length));
 			break;
 		}
 	}
@@ -165,7 +222,20 @@ export function reset(draft: Draft): Draft {
 
 /** Sorts the rack, jokers last. This is not a move, so `undo` doesn't take it back. */
 export function sortRack(draft: Draft, by: SortBy): Draft {
-	return orderRack(draft, sortTiles(draft.startRack, by));
+	return orderRack(draft, sortOrder(draft.startRack, draft.rack, by));
+}
+
+/**
+ * Sorts all tiles of a rack. `here` are those that are in it now: only they make "sets", and then
+ * the tiles that are on the table follow at the end.
+ */
+export function sortOrder(all: readonly TileId[], here: readonly TileId[], by: SortBy): TileId[] {
+	if (by !== "sets") {
+		return sortTiles(all, by);
+	}
+	const { sets, rest } = groupRack(here);
+	const away = all.filter((id) => !here.includes(id));
+	return [...sets.flat(), ...sortTiles(rest, "color"), ...away];
 }
 
 /** Shows the rack in another order. `order` holds the same tiles as `startRack`. Not a move. */
@@ -174,7 +244,7 @@ export function orderRack(draft: Draft, order: readonly TileId[]): Draft {
 }
 
 /** Sorts tiles by colour or by number, jokers last. Returns a new list. */
-export function sortTiles(tiles: readonly TileId[], by: SortBy): TileId[] {
+export function sortTiles(tiles: readonly TileId[], by: Exclude<SortBy, "sets">): TileId[] {
 	return [...tiles].sort((a, b) => {
 		const jokers = Number(isJoker(a)) - Number(isJoker(b));
 		const color = colorRank(a) - colorRank(b);

@@ -3,7 +3,13 @@ import { FIRST_MELD_MIN, type SortBy } from "../../../game/draft";
 import { Icon } from "../../../shared/ui/icon/icon";
 import type { MainAction } from "../game-view";
 
-/** The buttons next to the rack: draw or end the turn, undo and sort. */
+const SORT_LABELS: Record<SortBy, string> = {
+	color: "Sort by colour",
+	number: "Sort by number",
+	sets: "Sort into sets",
+};
+
+/** The buttons next to the rack: draw or end the turn, undo, sort and hint. */
 @Component({
 	selector: "app-turn-controls",
 	imports: [Icon],
@@ -20,6 +26,10 @@ export class TurnControls {
 	readonly canUndo = input(false);
 	/** What the next sort is by. */
 	readonly sortBy = input<SortBy>("color");
+	/** Whether the last hint was too recent for another one. */
+	readonly hintCooling = input(false);
+	/** Something to say for a moment, instead of why the turn can't end. */
+	readonly message = input("");
 
 	/** End my turn by drawing. */
 	readonly draw = output<void>();
@@ -32,8 +42,11 @@ export class TurnControls {
 	readonly undo = output<void>();
 	/** Sort my rack. */
 	readonly sort = output<void>();
+	/** Suggest a move. Also comes while it is too early for one. */
+	readonly hint = output<void>();
 
 	protected readonly firstMeldMin = FIRST_MELD_MIN;
+	protected readonly sortLabel = computed(() => SORT_LABELS[this.sortBy()]);
 	protected readonly turn = computed(() => {
 		const action = this.action();
 		return action.kind === "waiting" ? null : action;

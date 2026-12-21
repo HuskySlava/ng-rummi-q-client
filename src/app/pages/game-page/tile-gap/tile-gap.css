@@ -36,6 +36,11 @@
 	transition: opacity var(--t-fast) var(--ease);
 }
 
+/* Nothing is selected, so there is nothing to insert. */
+.button.idle::before {
+	content: none;
+}
+
 :host(.rq-drop-active) .button::before,
 .button:focus-visible::before {
 	opacity: 1;

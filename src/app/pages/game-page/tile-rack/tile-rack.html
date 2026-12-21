@@ -4,6 +4,7 @@
 			@for (tile of row; track tile.id) {
 				<div
 					class="slot"
+					[class.break]="breaks().has(tile.id) && !$first"
 					[class.rq-line-before]="zone?.lineBefore(tile.index)"
 					[class.rq-line-after]="zone?.lineAfter(tile.index)"
 				>
@@ -19,6 +20,7 @@
 					<app-tile-button
 						[tile]="tile.id"
 						[selected]="selection().has(tile.id)"
+						[hinted]="hinted().has(tile.id)"
 						(pressed)="tilePress.emit({ id: tile.id, extend: $event.extend })"
 					/>
 				</div>

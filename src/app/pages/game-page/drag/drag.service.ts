@@ -49,12 +49,20 @@ const LIFTED_SCALE = 1.08;
 /** How much of the newest speed counts in each frame, so the tilt doesn't jitter. */
 const TILT_SMOOTHING = 0.2;
 
+/** A meld that is dragged as one. */
+interface WholeMeld {
+	readonly index: number;
+	readonly tiles: readonly TileId[];
+}
+
 /** From the press on a tile until the pointer is up again. */
 interface Session {
 	readonly pointerId: number;
 	readonly touch: boolean;
-	/** The tile under the pointer. */
+	/** The tile under the pointer, or the nearest one of a whole meld. */
 	readonly tile: TileId;
+	/** The whole meld that is dragged by its line, or `null` for tiles. */
+	readonly meld: WholeMeld | null;
 	/** What was pressed: the tile, or a gap over its edge. */
 	readonly element: HTMLElement;
 	readonly start: Point;
@@ -199,6 +207,35 @@ export class DragService {
 	 * them, so that its click and its long press go on working.
 	 */
 	press(tile: TileId, element: HTMLElement, event: PointerEvent): void {
+		this.begin(tile, null, element, event);
+	}
+
+	/**
+	 * The pointer went down on the line under a meld. The whole meld is dragged, whatever is
+	 * selected, and only another meld takes it.
+	 */
+	pressMeld(
+		index: number,
+		tiles: readonly TileId[],
+		element: HTMLElement,
+		event: PointerEvent,
+	): void {
+		const slots = tiles.flatMap((id) => {
+			const rect = this.tileRect(id);
+			return rect ? [{ id, rect, gap: false }] : [];
+		});
+		const nearest = nearestZone(slots, pointOf(event), Infinity);
+		if (nearest) {
+			this.begin(nearest.id, { index, tiles }, element, event);
+		}
+	}
+
+	private begin(
+		tile: TileId,
+		meld: WholeMeld | null,
+		element: HTMLElement,
+		event: PointerEvent,
+	): void {
 		if (!event.isPrimary || event.button !== 0) {
 			return;
 		}
@@ -215,6 +252,7 @@ export class DragService {
 			pointerId: event.pointerId,
 			touch: event.pointerType === "touch",
 			tile,
+			meld,
 			element,
 			start,
 			point: start,
@@ -327,7 +365,7 @@ export class DragService {
 		if (!session || !element) {
 			return;
 		}
-		const ids = this.store.dragIds(session.tile);
+		const ids = this.idsOf(session);
 		if (!this.store.canLift(ids)) {
 			// A slow tap on a locked tile is still a tap.
 			if (moved) {
@@ -364,12 +402,23 @@ export class DragService {
 	/** The real drag begins. A long press may have changed the selection since the lift. */
 	private travel(session: Session): void {
 		session.travelled = true;
-		const ids = this.store.dragIds(session.tile);
+		const ids = this.idsOf(session);
 		if (this.store.canLift(ids)) {
 			this.draggedIds.set(ids);
 		} else {
 			this.cancel();
 		}
+	}
+
+	private idsOf({ tile, meld }: Session): readonly TileId[] {
+		return meld?.tiles ?? this.store.dragIds(tile);
+	}
+
+	/** Whether what is dragged may go to a place. A whole meld goes only to another one. */
+	private takes(spec: DropZoneSpec): boolean {
+		const own = this.session?.meld ?? null;
+		const joins = own === null || (spec.kind === "meld" && spec.meld !== own.index);
+		return joins && this.store.canPlace(this.draggedIds(), spec.kind);
 	}
 
 	private readonly onFrame = (time: number): void => {
@@ -446,8 +495,7 @@ export class DragService {
 		if (this.dirty) {
 			this.measure();
 		}
-		const ids = this.draggedIds();
-		const allowed = this.measured.filter(({ spec }) => this.store.canPlace(ids, spec.kind));
+		const allowed = this.measured.filter(({ spec }) => this.takes(spec));
 		const hit = nearestZone(allowed, point, REACH_PX);
 		if (!hit) {
 			this.clearTarget();

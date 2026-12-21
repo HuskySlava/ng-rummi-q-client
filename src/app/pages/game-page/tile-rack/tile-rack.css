@@ -30,3 +30,10 @@
 .slot {
 	position: relative;
 }
+
+/* Between two sets. What is centred on the space before the tile needs to know its width. */
+.break {
+	--tile-gap: var(--space-12);
+
+	margin-left: var(--space-8);
+}

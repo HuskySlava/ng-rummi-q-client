@@ -123,6 +123,29 @@
 	}
 }
 
+/* After the hover, so a hinted tile stays up under the pointer. */
+:host(.hinted) {
+	translate: 0 calc(var(--unit) * -4);
+}
+
+/* After the glow of a played tile, which fades. This one stays. */
+:host(.hinted)::before {
+	content: "";
+	position: absolute;
+	inset: calc(var(--unit) * -1);
+	border-radius: calc(var(--tile-w) * .18);
+	box-shadow: 0 0 calc(var(--unit) * 12) calc(var(--unit) * 2) var(--accent);
+	opacity: .7;
+	pointer-events: none;
+	animation: hint-in var(--t-fade) var(--ease);
+}
+
+@keyframes hint-in {
+	from {
+		opacity: 0;
+	}
+}
+
 /* Last, so a hidden tile stays still. */
 :host(.face-down) {
 	--shine: transparent;

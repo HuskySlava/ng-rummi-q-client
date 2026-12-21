@@ -1,4 +1,4 @@
-import { TestBed } from "@angular/core/testing";
+import { ComponentFixture, TestBed } from "@angular/core/testing";
 import { ALL_TILE_IDS } from "../../../shared/models/tile";
 import { TileRack } from "./tile-rack";
 
@@ -6,8 +6,10 @@ describe("TileRack", () => {
 	let element: HTMLElement;
 	let calls: unknown[];
 
+	let fixture: ComponentFixture<TileRack>;
+
 	async function render(tiles: readonly string[], ...selected: string[]): Promise<void> {
-		const fixture = TestBed.createComponent(TileRack);
+		fixture = TestBed.createComponent(TileRack);
 		element = fixture.nativeElement as HTMLElement;
 		fixture.componentRef.setInput("tiles", tiles);
 		fixture.componentRef.setInput("selection", new Set(selected));
@@ -33,6 +35,28 @@ describe("TileRack", () => {
 	])("puts %i tiles in two rows", async (count, expected) => {
 		await render(ALL_TILE_IDS.slice(0, count));
 		expect(rows()).toEqual(expected);
+	});
+
+	/** The tiles whose slot, or whose own class, has this class. */
+	const tilesWith = (selector: string) =>
+		[...element.querySelectorAll(selector)].map((one) =>
+			one.closest(".slot")?.querySelector("[data-tile]")?.getAttribute("data-tile"),
+		);
+
+	it("has a small gap between sets, but not at the start of a row", async () => {
+		const tiles = ALL_TILE_IDS.slice(0, 14);
+		await render(tiles);
+		expect(tilesWith(".break")).toEqual([]);
+		fixture.componentRef.setInput("breaks", new Set([tiles[3], tiles[7], tiles[9]]));
+		await fixture.whenStable();
+		expect(tilesWith(".break")).toEqual([tiles[3], tiles[9]]);
+	});
+
+	it("lifts the tiles of a hint", async () => {
+		await render(["r01a", "j1", "r03a"]);
+		fixture.componentRef.setInput("hinted", new Set(["r01a", "r03a", "k13a"]));
+		await fixture.whenStable();
+		expect(tilesWith("rq-tile.hinted")).toEqual(["r01a", "r03a"]);
 	});
 
 	it("tells which tile was pressed", async () => {

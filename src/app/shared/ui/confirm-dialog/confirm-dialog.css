@@ -1,0 +1,35 @@
+.dialog {
+	max-width: min(var(--width-column), calc(100vw - var(--space-32)));
+	padding: var(--space-24);
+	border: 0;
+	border-radius: var(--radius-card);
+	background-color: var(--surface);
+	box-shadow: var(--shadow-3);
+	color: var(--text);
+	animation: dialog-in var(--t-fade) var(--ease);
+}
+
+.dialog::backdrop {
+	background-color: var(--bg);
+	opacity: .7;
+	animation: dialog-in var(--t-fade) var(--ease);
+}
+
+.question {
+	font-size: var(--fs-17);
+	font-weight: 600;
+}
+
+.buttons {
+	display: flex;
+	flex-wrap: wrap;
+	justify-content: flex-end;
+	gap: var(--space-8);
+	margin-top: var(--space-24);
+}
+
+@keyframes dialog-in {
+	from {
+		opacity: 0;
+	}
+}

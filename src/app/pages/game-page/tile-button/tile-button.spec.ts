@@ -34,6 +34,13 @@ describe("TileButton", () => {
 		expect(button().getAttribute("aria-pressed")).toBe("true");
 	});
 
+	it("shows a hint", async () => {
+		expect(tileClass()).not.toContain("hinted");
+		fixture.componentRef.setInput("hinted", true);
+		await fixture.whenStable();
+		expect(tileClass()).toContain("hinted");
+	});
+
 	it("tells the half of a click, and the end for a key", () => {
 		vi.spyOn(button(), "getBoundingClientRect").mockReturnValue(new DOMRect(100, 0, 40, 50));
 		const click = (clientX: number, detail: number) =>

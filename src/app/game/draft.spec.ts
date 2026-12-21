@@ -3,6 +3,7 @@ import {
 	check,
 	Draft,
 	DraftState,
+	dropTiles,
 	hasMoved,
 	moveTile,
 	moveTiles,
@@ -11,6 +12,7 @@ import {
 	refreshDraft,
 	reset,
 	sortRack,
+	splitMeld,
 	startDraft,
 	Table,
 	toPlayMessage,
@@ -189,6 +191,120 @@ describe("moveTiles", () => {
 	});
 });
 
+describe("dropTiles", () => {
+	const RUN = "r05a r06a r07a";
+	const GROUP = "b11a k11a p11a";
+	const start = draftOf("r04a r08a k01a r11a j1 r09a", [RUN, GROUP]);
+	const drop = (ids: string, to: MoveTarget, from = start) =>
+		deepFreeze(dropTiles(from, tiles(ids), to));
+
+	it.each([0, 1, 2, 3])("puts a 4 at the front of 5 6 7 from gap %i", (index) => {
+		const next = drop("r04a", at(0, index));
+		expect(next.melds).toEqual([`r04a ${RUN}`, GROUP].map(tiles));
+		expect(undo(next)).toEqual(start);
+	});
+
+	it.each<[string, string, MoveTarget, string]>([
+		["an 8 to the back", "r08a", at(0, 0), `${RUN} r08a`],
+		["two tiles to the back, in ascending order", "r09a r08a", at(0, 1), `${RUN} r08a r09a`],
+		["a joker that fits at both ends to the gap", "j1", at(0, 3), `${RUN} j1`],
+		["a joker that fits at both ends to the other gap", "j1", at(0, 0), `j1 ${RUN}`],
+		["what fits nowhere to the gap", "k01a", at(0, 1), "r05a k01a r06a r07a"],
+	])("puts %s", (_, ids, to, expected) => {
+		expect(drop(ids, to).melds[0]).toEqual(tiles(expected));
+	});
+
+	it.each([0, 1, 2, 3])("leaves the place in a group to the player: gap %i", (index) => {
+		const expected = tiles(GROUP);
+		expected.splice(index, 0, "r11a");
+		expect(drop("r11a", at(1, index)).melds[1]).toEqual(expected);
+	});
+
+	it("puts a tile right that is moved within its meld", () => {
+		const wrong = withMelds(start, "r05a r07a r06a", GROUP);
+		expect(drop("r06a", at(0, 0), wrong).melds[0]).toEqual(tiles(RUN));
+		expect(dropTiles(start, ["r05a"], at(0, 2))).toBe(start);
+	});
+
+	it.each<[string, string, string]>([
+		["shuffled tiles", "k03a k01a k02a", "k01a k02a k03a"],
+		["a joker in the gap", "k01a k03a j1", "k01a j1 k03a"],
+		["an order that is valid already, with the joker in front", "j1 k02a k03a", "j1 k02a k03a"],
+		["no run", "k01a k03a b05a", "k01a k03a b05a"],
+	])("arranges a new meld from my rack: %s", (_, ids, expected) => {
+		const mine = draftOf("k01a k02a k03a j1 b05a");
+		const next = drop(ids, NEW_MELD, mine);
+		expect(next.melds).toEqual([tiles(expected)]);
+		expect(next.history.length).toBe(1);
+	});
+
+	it("arranges a new meld that grows one by one, and undoes only the last tile", () => {
+		const mine = draftOf("k07a k05a k08a k06a");
+		const three = drop("k08a", at(0, 0), drop("k05a", at(0, 1), drop("k07a", NEW_MELD, mine)));
+		expect(three.melds[0]).toEqual(tiles("k08a k07a k05a"));
+		const four = drop("k06a", at(0, 0), three);
+		expect(four.melds[0]).toEqual(tiles("k05a k06a k07a k08a"));
+		expect(undo(four)).toEqual(three);
+	});
+
+	it("doesn't arrange a meld with a tile from the table", () => {
+		expect(drop("r09a r07a r08a", NEW_MELD).melds[2]).toEqual(tiles("r09a r07a r08a"));
+	});
+
+	it("takes tiles back to the rack", () => {
+		expect(drop("k01a", RACK, drop("k01a", NEW_MELD)).rack).toEqual(start.rack);
+	});
+
+	describe("for a whole meld", () => {
+		const TABLE = ["r05a r06a r07a", "r08a r09a r10a", "r01a r02a r03a", "r04a", GROUP];
+		const table = draftOf("k01a", TABLE);
+		const join = (from: number, to: number, index = 0) =>
+			drop(table.melds[from].join(" "), at(to, index), table).melds;
+
+		it("joins at the front and at the back, and leaves an empty meld", () => {
+			expect(join(0, 1, 3)[1]).toEqual(tiles("r05a r06a r07a r08a r09a r10a"));
+			expect(join(1, 0)[0]).toEqual(tiles("r05a r06a r07a r08a r09a r10a"));
+			expect(join(1, 0)[1]).toEqual([]);
+		});
+
+		it("joins in the middle", () => {
+			const split = draftOf("k01a", ["r01a r02a r05a", "r03a r04a"]);
+			expect(drop("r03a r04a", at(0, 0), split).melds[0]).toEqual(
+				tiles("r01a r02a r03a r04a r05a"),
+			);
+		});
+
+		it("goes to the gap when it fits nowhere", () => {
+			expect(join(2, 4, 1)[4]).toEqual(tiles("b11a r01a r02a r03a k11a p11a"));
+		});
+
+		it("does nothing on itself, also when it isn't in order", () => {
+			const wrong = withMelds(table, "r07a r05a r06a");
+			expect(dropTiles(table, table.melds[0], at(0, 2))).toBe(table);
+			expect(dropTiles(wrong, wrong.melds[0], at(0, 1))).toBe(wrong);
+		});
+	});
+});
+
+describe("splitMeld", () => {
+	const start = draftOf("k01a", ["r05a r06a r07a r08a", "b11a k11a p11a"]);
+
+	it("keeps the first part in place and puts the second at the end, as one step", () => {
+		const next = deepFreeze(splitMeld(start, 0, 1));
+		expect(next.melds).toEqual(["r05a", "b11a k11a p11a", "r06a r07a r08a"].map(tiles));
+		expect(undo(next)).toEqual(start);
+	});
+
+	it.each([
+		["the start", 0, 0],
+		["the end", 0, 4],
+		["a place outside", 0, 9],
+		["a meld that isn't there", 5, 1],
+	])("does nothing at %s", (_, meld, index) => {
+		expect(splitMeld(start, meld, index)).toBe(start);
+	});
+});
+
 describe("refreshDraft", () => {
 	const TABLE = ["r05a r06a r07a"];
 	const moved = play(draftOf("r08a k01a", TABLE, false), ["r08a", at(0, 3)]);
@@ -291,6 +407,19 @@ describe("sortRack", () => {
 
 	it("sorts by number, then colour, jokers last", () => {
 		expect(sortRack(start, "number").rack).toEqual(tiles("r02a p02a b05a r09a r09b k13a j1 j2"));
+	});
+
+	it("puts sets first, then the rest by colour, jokers last", () => {
+		const rack = draftOf("j1 k13a r05a p01a r03a b13a r04a b02a");
+		expect(sortRack(rack, "sets").rack).toEqual(tiles("r03a r04a r05a b02a b13a k13a p01a j1"));
+	});
+
+	it("makes sets only of what is still in the rack", () => {
+		const rack = draftOf("b02a r05a r03a r04a k01a");
+		const moved = play(rack, ["r04a", NEW_MELD]);
+		const sorted = sortRack(moved, "sets");
+		expect(sorted.rack).toEqual(tiles("r03a r05a b02a k01a"));
+		expect(sorted.startRack).toEqual(tiles("r03a r05a b02a k01a r04a"));
 	});
 
 	it("is not a move, and leaves played tiles on the table", () => {

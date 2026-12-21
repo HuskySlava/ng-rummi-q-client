@@ -15,6 +15,8 @@ describe("GameTable", () => {
 		fixture.componentInstance.tilePress.subscribe((press) => calls.push(press));
 		fixture.componentInstance.meldPress.subscribe((press) => calls.push(press));
 		fixture.componentInstance.gapPress.subscribe((press) => calls.push(press));
+		fixture.componentInstance.linePress.subscribe((meld) => calls.push(`line ${meld}`));
+		fixture.componentInstance.split.subscribe((split) => calls.push({ split }));
 		fixture.componentInstance.newMeld.subscribe(() => calls.push("new"));
 		await fixture.whenStable();
 	}
@@ -40,6 +42,30 @@ describe("GameTable", () => {
 			{ id: "k11a", extend: false, end: "end" },
 			{ meld: 2, index: 1 },
 			{ meld: 2, end: "end" },
+		]);
+	});
+
+	it("gives each meld its badge, its hint and its line", async () => {
+		await render({
+			table: TABLE,
+			editable: true,
+			badges: [null, null, { kind: "valid", label: "Valid meld" }],
+			movable: new Set([2]),
+			hinted: 2,
+		});
+		expect(melds()[0].querySelector("app-meld-badge, .line, app-tile-gap")).toBeNull();
+		expect(melds()[0].classList).not.toContain("rq-hinted");
+		expect(melds()[1].querySelector("app-meld-badge")).not.toBeNull();
+		expect(melds()[1].classList).toContain("rq-hinted");
+		melds()[1].querySelector<HTMLElement>(".line")?.click();
+		const gap = melds()[1].querySelector<HTMLElement>("app-tile-gap button");
+		for (const detail of [1, 2]) {
+			gap?.dispatchEvent(new MouseEvent("click", { bubbles: true, detail }));
+		}
+		expect(calls).toEqual([
+			"line 2",
+			{ id: "k11a", extend: false, end: "end" },
+			{ split: { meld: 2, index: 1 } },
 		]);
 	});
 

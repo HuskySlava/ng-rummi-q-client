@@ -39,6 +39,8 @@
 			</p>
 			<app-game-menu
 				[canReset]="store.canUndo()"
+				[available]="available()"
+				(action)="run($event)"
 				(resetTurn)="store.reset()"
 				(leave)="leave()"
 			/>
@@ -52,6 +54,11 @@
 			[selection]="store.selection()"
 			[played]="motion.played()"
 			[problems]="store.meldProblems()"
+			[badges]="store.badges()"
+			[movable]="store.movableMelds()"
+			[hinted]="hints.meld()"
+			(split)="store.split($event.meld, $event.index)"
+			(linePress)="store.selectMeld($event)"
 			(tilePress)="store.pressTile($event.id, $event.extend, $event.end)"
 			(meldPress)="store.pressMeld($event.meld, $event.end)"
 			(gapPress)="store.pressGap($event.meld, $event.index)"
@@ -72,6 +79,8 @@
 					data-motion-zone="rack"
 					[rqDropZone]="{ kind: 'rack' }"
 					[tiles]="store.rack()"
+					[breaks]="store.rackBreaks()"
+					[hinted]="hints.tiles()"
 					[selection]="store.selection()"
 					(tilePress)="store.pressTile($event.id, $event.extend, 'end')"
 					(rackPress)="store.pressRack($event)"
@@ -81,14 +90,26 @@
 					[firstMeld]="store.firstMeld()"
 					[canUndo]="store.canUndo()"
 					[sortBy]="store.sortBy()"
-					(draw)="store.draw()"
-					(endTurn)="endTurn()"
-					(undo)="store.undo()"
-					(sort)="store.toggleSort()"
+					[hintCooling]="hints.coolingDown()"
+					[message]="hints.message()"
+					(draw)="run('draw')"
+					(endTurn)="run('end')"
+					(undo)="run('undo')"
+					(sort)="run('sort')"
+					(hint)="run('hint')"
 				/>
 			}
 		</section>
 	}
+}
+
+@if (store.drawQuestion()) {
+	<rq-confirm-dialog
+		question="Take your tiles back and draw?"
+		yesLabel="Take back and draw"
+		noLabel="Keep playing"
+		(answer)="store.answerDraw($event)"
+	/>
 }
 
 <rq-toast [message]="toast()" />

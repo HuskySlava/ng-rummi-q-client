@@ -303,6 +303,64 @@ describe("DragService", () => {
 		});
 	});
 
+	describe("a whole meld", () => {
+		const RUN = ["r05a", "r06a", "r07a"];
+		const OTHER = new DOMRect(200, 200, 128, 50);
+		let line: HTMLElement;
+
+		beforeEach(() => {
+			line = document.createElement("button");
+			line.setPointerCapture = vi.fn();
+			zone(table, OTHER, { kind: "meld", meld: 4 });
+			// Under the second tile.
+			drag.pressMeld(2, RUN, line, event("pointerdown", 84, 155));
+		});
+
+		it("lifts all its tiles, whatever is selected, held by the nearest one", () => {
+			selection = ["k01a", "r06a"];
+			move(84, 165);
+			expect(drag.dragged()).toEqual(RUN);
+			expect(drag.lead()).toBe("r06a");
+			expect(line.setPointerCapture).toHaveBeenCalledExactlyOnceWith(POINTER);
+		});
+
+		it("joins another meld", () => {
+			move(260, 225);
+			frame();
+			const target = { kind: "meld", meld: 4, index: 0 };
+			expect(drag.target()).toEqual(target);
+			up(260, 225);
+			expect(place).toHaveBeenCalledExactlyOnceWith(RUN, target);
+		});
+
+		it.each<[string, number, number]>([
+			["itself", 100, 125],
+			["the new-meld slot", 260, 125],
+			["the rack", 84, 350],
+			["the empty table", 20, 280],
+		])("flies back from %s", (_, x, y) => {
+			move(x, y);
+			frame();
+			expect(drag.target()).toBeNull();
+			up(x, y);
+			expect(place).not.toHaveBeenCalled();
+			expect(release).toHaveBeenCalledExactlyOnceWith(expect.any(Map), false);
+		});
+
+		it("doesn't lift when one of its tiles is locked", () => {
+			locked = new Set(["r07a"]);
+			move(84, 165);
+			expect(lifted()).toBe("");
+			expect(drag.nudged()).toBe("r06a");
+		});
+
+		it("leaves a click on the line alone", () => {
+			up(85, 155);
+			expect(clickArrives()).toBe(true);
+			expect(release).not.toHaveBeenCalled();
+		});
+	});
+
 	describe("a locked tile", () => {
 		beforeEach(() => (locked = new Set(["r05a"])));
 
