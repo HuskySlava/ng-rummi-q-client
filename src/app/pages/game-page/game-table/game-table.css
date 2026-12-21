@@ -1,0 +1,41 @@
+:host {
+	display: block;
+	padding: var(--space-16);
+	background-color: var(--table);
+}
+
+.melds {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: flex-start;
+	gap: var(--space-16);
+}
+
+.empty {
+	padding: var(--space-24) 0;
+	color: var(--text-2);
+	text-align: center;
+}
+
+/* As big as three tiles, the smallest meld. */
+.new-meld {
+	width: calc(var(--tile-w) * 3 + var(--space-8));
+	min-height: calc(var(--tile-w) * 4 / 3);
+	padding: 0;
+	border: var(--ring-w) dashed var(--line);
+	border-radius: var(--radius-control);
+	background: none;
+	color: var(--text-2);
+	cursor: pointer;
+}
+
+/* In the middle when it is alone. */
+.new-meld:only-child {
+	margin: 0 auto;
+}
+
+@media (hover: hover) {
+	.new-meld:hover {
+		color: var(--text);
+	}
+}

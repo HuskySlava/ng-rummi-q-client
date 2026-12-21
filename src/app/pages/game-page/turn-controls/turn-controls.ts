@@ -1,0 +1,50 @@
+import { ChangeDetectionStrategy, Component, computed, input, output } from "@angular/core";
+import { FIRST_MELD_MIN, type SortBy } from "../../../game/draft";
+import { Icon } from "../../../shared/ui/icon/icon";
+import type { MainAction } from "../game-view";
+
+/** The buttons next to the rack: draw or end the turn, undo and sort. */
+@Component({
+	selector: "app-turn-controls",
+	imports: [Icon],
+	templateUrl: "./turn-controls.html",
+	styleUrl: "./turn-controls.css",
+	changeDetection: ChangeDetectionStrategy.OnPush,
+})
+export class TurnControls {
+	/** What the main button does, or whom I wait for. */
+	readonly action = input.required<MainAction>();
+	/** What my first melds are worth so far, or `null` to show nothing. */
+	readonly firstMeld = input<number | null>(null);
+	/** Whether there is a move to take back. */
+	readonly canUndo = input(false);
+	/** What the next sort is by. */
+	readonly sortBy = input<SortBy>("color");
+
+	/** End my turn by drawing. */
+	readonly draw = output<void>();
+	/** End my turn with the table as it is. */
+	readonly endTurn = output<void>();
+	/** Take back the last move. */
+	readonly undo = output<void>();
+	/** Sort my rack. */
+	readonly sort = output<void>();
+
+	protected readonly firstMeldMin = FIRST_MELD_MIN;
+	protected readonly turn = computed(() => {
+		const action = this.action();
+		return action.kind === "waiting" ? null : action;
+	});
+	protected readonly waitingFor = computed(() => {
+		const action = this.action();
+		return action.kind === "waiting" ? action.name : "";
+	});
+
+	protected pressMain(): void {
+		if (this.action().kind === "draw") {
+			this.draw.emit();
+		} else {
+			this.endTurn.emit();
+		}
+	}
+}

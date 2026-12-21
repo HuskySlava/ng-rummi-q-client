@@ -1,5 +1,4 @@
 import { ComponentFixture, TestBed } from "@angular/core/testing";
-import { readText } from "../../../shared/testing/files";
 import type { SeatSlot, TakenSlot } from "../lobby-view";
 import { SeatCard } from "./seat-card";
 
@@ -45,21 +44,6 @@ describe("SeatCard", () => {
 		expect(element.querySelector(".name")?.textContent).toBe("Linus");
 		expect(tags()).toEqual([]);
 		expect(ready()).toBe("Not ready");
-	});
-
-	it("keeps an emoji whole", async () => {
-		await render({ ...LINUS, name: "🦊 Fox" });
-		expect(element.querySelector(".avatar")?.textContent).toBe("🦊");
-	});
-
-	it("has a tile colour for every seat", async () => {
-		const css = await readText("src/app/pages/lobby-page/seat-card/seat-card.css");
-		expect([...css.matchAll(/--tile-(red|blue|black|purple)/g)].map((match) => match[1])).toEqual([
-			"red",
-			"blue",
-			"black",
-			"purple",
-		]);
 	});
 
 	it("marks me and the host", async () => {

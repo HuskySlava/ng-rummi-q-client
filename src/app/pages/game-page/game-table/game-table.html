@@ -1,0 +1,21 @@
+@if (melds().length === 0) {
+	<p class="empty">Drag tiles here to start a meld</p>
+}
+<div class="melds">
+	@for (meld of melds(); track meld.index) {
+		<app-table-meld
+			[tiles]="meld.tiles"
+			[index]="meld.index"
+			[problem]="problems().get(meld.index) ?? null"
+			[editable]="editable()"
+			[selection]="selection()"
+			[played]="played()"
+			(tilePress)="tilePress.emit($event)"
+			(meldPress)="meldPress.emit({ meld: meld.index, end: $event })"
+			(gapPress)="gapPress.emit({ meld: meld.index, index: $event })"
+		/>
+	}
+	@if (editable()) {
+		<button type="button" class="new-meld" (click)="newMeld.emit()">New meld</button>
+	}
+</div>

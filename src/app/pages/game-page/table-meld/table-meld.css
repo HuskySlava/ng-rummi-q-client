@@ -1,0 +1,36 @@
+:host {
+	--tile-gap: var(--space-4);
+
+	display: block;
+	max-width: 100%;
+}
+
+/* At least three tiles wide, so a new meld doesn't grow with its first tiles. */
+.meld {
+	min-width: calc(var(--tile-w) * 3 + var(--tile-gap) * 2);
+}
+
+.tiles {
+	display: flex;
+	flex-wrap: wrap;
+	gap: var(--space-8) var(--tile-gap);
+	padding-bottom: var(--space-8);
+	border-bottom: var(--line-w) solid var(--line);
+}
+
+.bad .tiles {
+	border-color: var(--bad);
+}
+
+.slot {
+	position: relative;
+}
+
+/* As wide as the tiles above it, however long the text is. */
+.problem {
+	width: 0;
+	min-width: 100%;
+	padding-top: var(--space-4);
+	color: var(--bad);
+	font-size: var(--fs-13);
+}

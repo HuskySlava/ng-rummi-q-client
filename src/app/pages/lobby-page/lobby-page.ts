@@ -2,7 +2,6 @@ import {
 	ChangeDetectionStrategy,
 	Component,
 	computed,
-	DestroyRef,
 	effect,
 	inject,
 	input,
@@ -10,14 +9,12 @@ import {
 	untracked,
 } from "@angular/core";
 import { Router } from "@angular/router";
-import { toApiError } from "../../shared/api/api-error";
 import { GameSocket, type SocketStatus } from "../../shared/api/game-socket";
-import { LobbyApi } from "../../shared/api/lobby-api";
-import type { GameAction, ProtocolError, StateMessage } from "../../shared/api/protocol";
-import { SessionService } from "../../shared/api/session.service";
+import type { GameAction, StateMessage } from "../../shared/api/protocol";
 import { Icon } from "../../shared/ui/icon/icon";
+import { RoomConnection } from "../room-shell/room-connection";
 import { Invite } from "./invite/invite";
-import { botCount, finalErrorText, SEATS_TOTAL, seatSlots, startProblem } from "./lobby-view";
+import { botCount, SEATS_TOTAL, seatSlots, startProblem } from "./lobby-view";
 import { SeatCard } from "./seat-card/seat-card";
 
 /**
@@ -37,10 +34,8 @@ type View = "failed" | "setup" | "opening" | "connecting" | "lobby";
 	changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class LobbyPage {
-	private readonly api = inject(LobbyApi);
-	private readonly destroyRef = inject(DestroyRef);
+	private readonly connection = inject(RoomConnection);
 	private readonly router = inject(Router);
-	private readonly session = inject(SessionService);
 	private readonly socket = inject(GameSocket);
 
 	/** The lobby's code, from the address. An address may have it in lower case. */
@@ -57,19 +52,15 @@ export class LobbyPage {
 	private readonly setup = signal<Setup>("off");
 	/** How many bots there must be before the game starts by itself. */
 	private botsNeeded = 0;
-	/** Goes up with every lobby that this page opens, so a late answer for another one is ignored. */
-	private visit = 0;
 	/** The page is on its way to another screen and must do nothing more. */
 	private leaving = false;
-	/** Errors up to this count are old. */
-	private seenErrors = 0;
 
-	protected readonly failure = signal<string | null>(null);
+	protected readonly failure = this.connection.failure;
 	/** Why the last action was refused. */
 	protected readonly notice = signal<string | null>(null);
 
-	protected readonly online = computed(() => this.socket.status() === "open");
-	protected readonly reconnecting = computed(() => this.socket.status() === "reconnecting");
+	protected readonly online = this.connection.online;
+	protected readonly reconnecting = this.connection.reconnecting;
 
 	protected readonly view = computed((): View => {
 		const state = this.state();
@@ -131,18 +122,18 @@ export class LobbyPage {
 		// The order matters: a new code resets the page before anything else looks at it.
 		effect(() => {
 			const code = this.code();
-			untracked(() => void this.enter(code));
+			untracked(() => this.enter(code));
 		});
 		effect(() => {
 			const state = this.state();
 			untracked(() => this.stateChanged(state));
 		});
 		effect(() => {
-			const latest = this.socket.lastError();
+			const refusal = this.connection.refusal();
 			untracked(() => {
-				if (latest && latest.count > this.seenErrors) {
-					this.seenErrors = latest.count;
-					this.refused(latest.error);
+				if (refusal && !this.leaving) {
+					this.setup.set("off");
+					this.notice.set(refusal.error.message);
 				}
 			});
 		});
@@ -150,11 +141,6 @@ export class LobbyPage {
 			const state = this.state();
 			const status = this.socket.status();
 			untracked(() => this.continueSetup(state, status));
-		});
-		effect(() => {
-			if (this.reconnecting()) {
-				untracked(() => void this.checkStillThere());
-			}
 		});
 	}
 
@@ -176,13 +162,11 @@ export class LobbyPage {
 
 	protected leave(): void {
 		this.leaving = true;
-		this.socket.send({ type: "leave" });
-		this.socket.close();
-		this.goHome();
+		this.connection.leave();
 	}
 
 	protected goHome(): void {
-		void this.router.navigate(["/"]);
+		this.connection.goHome();
 	}
 
 	private act(message: GameAction): void {
@@ -190,62 +174,12 @@ export class LobbyPage {
 		this.socket.send(message);
 	}
 
-	/** Opens the lobby with this code, or keeps the connection that is already there. */
-	private async enter(code: string): Promise<void> {
-		const visit = ++this.visit;
+	/** Starts the page again for the lobby with this code. */
+	private enter(code: string): void {
 		this.leaving = false;
-		this.seenErrors = this.socket.lastError()?.count ?? 0;
-		this.failure.set(null);
 		this.notice.set(null);
 		this.setup.set(this.bots() > 0 ? "wanted" : "off");
-
-		if (this.state() && this.socket.status() !== "closed") {
-			return;
-		}
-		this.socket.close();
-		// A browser can't tell an unknown code from a broken connection, so ask first.
-		const missing = await this.isMissing(code);
-		if (!this.isCurrent(visit)) {
-			return;
-		}
-		if (missing) {
-			this.failNotFound();
-		} else {
-			this.socket.connect(code);
-		}
-	}
-
-	/** After a drop: the server may have removed the lobby, and then no retry can help. */
-	private async checkStillThere(): Promise<void> {
-		const visit = this.visit;
-		const missing = await this.isMissing(this.code());
-		if (missing && this.isCurrent(visit) && this.reconnecting()) {
-			this.failNotFound();
-		}
-	}
-
-	/** Any other answer or error says nothing: I may have a seat in a full or running game. */
-	private async isMissing(code: string): Promise<boolean> {
-		try {
-			await this.api.lobbyInfo(code);
-			return false;
-		} catch (error) {
-			return toApiError(error).code === "not_found";
-		}
-	}
-
-	private isCurrent(visit: number): boolean {
-		return visit === this.visit && !this.leaving && !this.destroyRef.destroyed;
-	}
-
-	private failNotFound(): void {
-		this.fail(finalErrorText("not_found") ?? "");
-	}
-
-	private fail(text: string): void {
-		this.socket.close();
-		this.setup.set("off");
-		this.failure.set(text);
+		void this.connection.enter(code);
 	}
 
 	private stateChanged(state: StateMessage | null): void {
@@ -258,26 +192,6 @@ export class LobbyPage {
 			// Replaces the lobby, so Back doesn't return to it.
 			void this.router.navigate(["/game", this.code()], { replaceUrl: true });
 		}
-	}
-
-	private refused(error: ProtocolError): void {
-		if (this.leaving) {
-			return;
-		}
-		if (error.code === "unauthorized") {
-			this.leaving = true;
-			this.socket.close();
-			this.session.forget();
-			void this.router.navigate(["/"], { queryParams: { join: this.code() } });
-			return;
-		}
-		// The socket closes itself after an error that no retry can fix.
-		if (this.socket.status() === "closed") {
-			this.fail(finalErrorText(error.code) ?? error.message);
-			return;
-		}
-		this.setup.set("off");
-		this.notice.set(error.message);
 	}
 
 	/** "Play with bots": adds the bots, sets me ready and starts, each of them once. */

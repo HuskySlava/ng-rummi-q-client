@@ -1,0 +1,587 @@
+import { TestBed } from "@angular/core/testing";
+import { provideRouter } from "@angular/router";
+import { GameSocket } from "../../shared/api/game-socket";
+import { LobbyApi } from "../../shared/api/lobby-api";
+import type { LobbyStatus, StateMessage } from "../../shared/api/protocol";
+import { SessionService } from "../../shared/api/session.service";
+import {
+	FakeGameSocket,
+	finishedExample,
+	playingExample,
+} from "../../shared/testing/fake-game-socket";
+import { RoomConnection } from "../room-shell/room-connection";
+import { GameStore, RACK_STORAGE, type RackStorage } from "./game-store";
+
+const CODE = "K7QM2P";
+const KEY = `rq-rack-${CODE}`;
+const ME = 1;
+const ADA = 0;
+
+const RUN = "r05a r06a r07a";
+const GROUP = "b11a k11a p11a";
+
+const tiles = (text: string) => text.split(" ").filter(Boolean);
+
+interface Options {
+	rack?: string;
+	table?: string[];
+	turn?: number;
+	melded?: boolean;
+	status?: LobbyStatus;
+	code?: string;
+}
+
+describe("GameStore", () => {
+	let example: StateMessage;
+	let finished: StateMessage;
+	let socket: FakeGameSocket;
+	let connection: RoomConnection;
+	let store: GameStore;
+	let saved: Map<string, string>;
+	let version: number;
+
+	beforeAll(async () => {
+		example = await playingExample();
+		finished = await finishedExample();
+	});
+
+	beforeEach(() => {
+		version = 0;
+		saved = new Map();
+	});
+
+	function state(options: Options = {}): StateMessage {
+		const { rack = "r08a r04a k01a", table = [RUN, GROUP], turn = ME, melded = true } = options;
+		const { status = "playing", code = CODE } = options;
+		return {
+			...example,
+			version: ++version,
+			lobby: { ...example.lobby, code, status },
+			you: { seat: ME, rack: tiles(rack), melded },
+			game: { ...example.game!, table: table.map(tiles), turn_seat: turn },
+			result: status === "finished" ? finished.result : null,
+		};
+	}
+
+	/** Makes the store with a socket that has this state already. */
+	function start(options: Options = {}, storage?: () => RackStorage): void {
+		TestBed.resetTestingModule();
+		socket = new FakeGameSocket();
+		const memory: RackStorage = {
+			getItem: (key) => saved.get(key) ?? null,
+			setItem: (key, value) => void saved.set(key, value),
+			removeItem: (key) => void saved.delete(key),
+		};
+		TestBed.configureTestingModule({
+			providers: [
+				GameStore,
+				provideRouter([]),
+				{ provide: GameSocket, useValue: socket },
+				{ provide: LobbyApi, useValue: { lobbyInfo: () => Promise.resolve() } },
+				{ provide: SessionService, useValue: {} },
+				{ provide: RACK_STORAGE, useValue: storage ?? (() => memory) },
+			],
+		});
+		connection = TestBed.inject(RoomConnection);
+		socket.receive(state(options));
+		void connection.enter(options.code ?? CODE);
+		store = TestBed.inject(GameStore);
+		TestBed.tick();
+	}
+
+	function receive(options: Options = {}): void {
+		socket.receive(state(options));
+		TestBed.tick();
+	}
+
+	/** Selects tiles, all but the first as with shift. */
+	function select(...ids: string[]): void {
+		ids.forEach((id, index) => store.pressTile(id, index > 0, "end"));
+	}
+
+	const table = () => store.table().map((meld) => meld.join(" "));
+	const rack = () => store.rack().join(" ");
+	const selection = () => [...store.selection()].sort().join(" ");
+	const action = () => store.mainAction();
+
+	describe("the turn", () => {
+		it("shows the server's table and rack when it isn't mine", () => {
+			start({ turn: ADA });
+			expect(store.isMyTurn()).toBe(false);
+			expect(table()).toEqual([RUN, GROUP]);
+			expect(rack()).toBe("r08a r04a k01a");
+			expect(action()).toEqual({ kind: "waiting", name: "Ada" });
+			receive({ turn: ADA, table: [RUN], rack: "r08a" });
+			expect(table()).toEqual([RUN]);
+			expect(rack()).toBe("r08a");
+		});
+
+		it("starts a draft when it becomes mine, and drops it after", () => {
+			start({ turn: ADA });
+			receive();
+			expect(store.isMyTurn()).toBe(true);
+			select("r08a");
+			store.pressMeld(0, "end");
+			expect(table()).toEqual([`${RUN} r08a`, GROUP]);
+			expect([...store.playedTiles()]).toEqual(["r08a"]);
+
+			receive({ turn: 2, table: [`${RUN} r08a`, GROUP], rack: "r04a k01a" });
+			expect(store.isMyTurn()).toBe(false);
+			expect(table()).toEqual([`${RUN} r08a`, GROUP]);
+			expect(rack()).toBe("r04a k01a");
+			expect(store.playedTiles().size).toBe(0);
+		});
+
+		it("keeps the draft and the selection when the table is the same after a reconnect", () => {
+			start();
+			select("r08a");
+			store.pressMeld(0, "end");
+			select("r04a");
+			socket.status.set("reconnecting");
+			receive();
+			expect(table()).toEqual([`${RUN} r08a`, GROUP]);
+			expect(rack()).toBe("r04a k01a");
+			expect(selection()).toBe("r04a");
+			store.undo();
+			expect(table()).toEqual([RUN, GROUP]);
+		});
+
+		it("keeps the draft with a tile that I got in the meantime", () => {
+			start();
+			select("r08a");
+			store.pressMeld(0, "end");
+			receive({ rack: "b02a r08a r04a k01a" });
+			expect(table()).toEqual([`${RUN} r08a`, GROUP]);
+			expect(rack()).toBe("r04a k01a b02a");
+		});
+
+		it("starts again when the table has changed", () => {
+			start();
+			select("r08a");
+			store.pressMeld(0, "end");
+			receive({ table: [RUN] });
+			expect(table()).toEqual([RUN]);
+			expect(rack()).toBe("r08a r04a k01a");
+			expect(store.canUndo()).toBe(false);
+		});
+
+		it("forgets everything in another lobby", async () => {
+			start();
+			select("r08a");
+			store.pressMeld(0, "end");
+			select("r04a");
+			void connection.enter("ABCDEF");
+			receive({ code: "ABCDEF", rack: "k01a r04a r08a" });
+			expect(table()).toEqual([RUN, GROUP]);
+			expect(rack()).toBe("k01a r04a r08a");
+			expect(selection()).toBe("");
+		});
+	});
+
+	describe("the rack order", () => {
+		it("stays across states, with new tiles at the end", () => {
+			start({ turn: ADA });
+			select("k01a");
+			store.pressRack("r08a");
+			expect(rack()).toBe("k01a r08a r04a");
+			receive({ turn: ADA, rack: "b09a r08a r04a k01a" });
+			expect(rack()).toBe("k01a r08a r04a b09a");
+			receive({ rack: "b09a r08a k01a" });
+			expect(rack()).toBe("k01a r08a b09a");
+		});
+
+		it("is saved, and used again after a reload", () => {
+			start();
+			store.toggleSort();
+			TestBed.tick();
+			expect(saved.get(KEY)).toBe(JSON.stringify(["r04a", "r08a", "k01a"]));
+			start({ rack: "r08a r04a k01a b02a" });
+			expect(rack()).toBe("r04a r08a k01a b02a");
+		});
+
+		it("is saved for each lobby", () => {
+			saved.set("rq-rack-ABCDEF", JSON.stringify(["k01a"]));
+			start();
+			expect(rack()).toBe("r08a r04a k01a");
+		});
+
+		it("is removed at the end, and a rematch starts fresh", () => {
+			start();
+			store.toggleSort();
+			receive({ status: "finished" });
+			expect(saved.has(KEY)).toBe(false);
+			receive({ rack: "k01a b02a r04a" });
+			expect(rack()).toBe("k01a b02a r04a");
+		});
+
+		it.each(["not json", "{}", "[1, null]"])("ignores a saved %s", (text) => {
+			saved.set(KEY, text);
+			start();
+			expect(rack()).toBe("r08a r04a k01a");
+		});
+
+		it("works without storage", () => {
+			start({}, () => {
+				throw new Error("Blocked");
+			});
+			store.toggleSort();
+			TestBed.tick();
+			receive();
+			expect(rack()).toBe("r04a r08a k01a");
+		});
+
+		it("sorts by colour, then by number, also during a draft", () => {
+			start({ rack: "k01a r08a r04a" });
+			select("r04a");
+			store.pressNewMeld();
+			expect(store.sortBy()).toBe("color");
+			store.toggleSort();
+			expect(rack()).toBe("r08a k01a");
+			expect(store.sortBy()).toBe("number");
+			store.toggleSort();
+			expect(rack()).toBe("k01a r08a");
+			expect(table()).toEqual([RUN, GROUP, "r04a"]);
+			store.undo();
+			expect(rack()).toBe("k01a r04a r08a");
+		});
+	});
+
+	describe("the selection", () => {
+		beforeEach(() => start());
+
+		it("selects with one press and unselects with the second", () => {
+			select("r08a");
+			expect(selection()).toBe("r08a");
+			select("r08a");
+			expect(selection()).toBe("");
+		});
+
+		it("changes to another rack tile", () => {
+			select("r08a");
+			select("r04a");
+			expect(selection()).toBe("r04a");
+		});
+
+		it("extends and shrinks one by one", () => {
+			select("r08a", "r04a", "r07a");
+			expect(selection()).toBe("r04a r07a r08a");
+			store.pressTile("r04a", true, "end");
+			expect(selection()).toBe("r07a r08a");
+			store.pressTile("r07a", false, "end");
+			expect(selection()).toBe("r08a");
+		});
+
+		it("ignores a tile that isn't there", () => {
+			select("p13a");
+			expect(selection()).toBe("");
+		});
+	});
+
+	describe("the moves", () => {
+		beforeEach(() => start());
+
+		it.each([
+			["r04a", "start", `r04a ${RUN}`],
+			["r08a", "end", `${RUN} r08a`],
+		] as const)("adds %s at the %s of a meld", (tile, end, meld) => {
+			select(tile);
+			store.pressMeld(0, end);
+			expect(table()).toEqual([meld, GROUP]);
+			expect(selection()).toBe("");
+			expect(store.moved()).toEqual({ tile });
+		});
+
+		it("takes a press on a table tile as one on its meld", () => {
+			select("r04a");
+			store.pressTile("r05a", false, "start");
+			expect(table()[0]).toBe(`r04a ${RUN}`);
+		});
+
+		it("inserts into a gap", () => {
+			select("k01a");
+			store.pressGap(0, 1);
+			expect(table()[0]).toBe("r05a k01a r06a r07a");
+		});
+
+		it("moves within a meld to the gap that was pressed", () => {
+			select("r05a");
+			store.pressGap(0, 2);
+			expect(table()[0]).toBe("r06a r05a r07a");
+		});
+
+		it("starts a meld", () => {
+			select("r07a");
+			store.pressNewMeld();
+			expect(table()).toEqual(["r05a r06a", GROUP, "r07a"]);
+		});
+
+		it("moves several tiles in their order on the screen, as one step", () => {
+			select("k01a", "r08a", "r07a");
+			store.pressNewMeld();
+			expect(table()).toEqual(["r05a r06a", GROUP, "r07a r08a k01a"]);
+			expect(rack()).toBe("r04a");
+			store.undo();
+			expect(table()).toEqual([RUN, GROUP]);
+			expect(store.canUndo()).toBe(false);
+		});
+
+		it("inserts several tiles, also some of the same meld", () => {
+			select("r05a", "k01a");
+			store.pressGap(0, 2);
+			expect(table()[0]).toBe("r06a r05a k01a r07a");
+		});
+
+		it("takes tiles back with a press on a rack tile", () => {
+			select("r08a", "r04a");
+			store.pressNewMeld();
+			select("r08a", "r04a");
+			store.pressTile("k01a", false, "end");
+			expect(rack()).toBe("r08a r04a k01a");
+			expect(selection()).toBe("");
+		});
+
+		it("takes tiles back to the place in the rack that was pressed", () => {
+			select("r08a");
+			store.pressNewMeld();
+			select("r08a");
+			store.pressRack("k01a");
+			expect(rack()).toBe("r04a r08a k01a");
+			select("r04a");
+			store.pressNewMeld();
+			select("r04a");
+			store.pressRack(null);
+			expect(rack()).toBe("r08a k01a r04a");
+		});
+
+		it("takes nothing back when one tile isn't mine", () => {
+			select("r08a");
+			store.pressNewMeld();
+			select("r08a", "r07a");
+			store.pressRack(null);
+			expect(table()).toEqual([RUN, GROUP, "r08a"]);
+			expect(selection()).toBe("r07a r08a");
+			store.pressTile("k01a", false, "end");
+			expect(table()).toEqual([RUN, GROUP, "r08a"]);
+			expect(selection()).toBe("k01a");
+		});
+
+		it("does nothing without a selection", () => {
+			store.pressMeld(0, "end");
+			store.pressNewMeld();
+			store.pressRack(null);
+			expect(table()).toEqual([RUN, GROUP]);
+			expect(store.canUndo()).toBe(false);
+		});
+
+		it("resets the whole turn", () => {
+			select("r08a");
+			store.pressMeld(0, "end");
+			select("r05a");
+			store.pressNewMeld();
+			store.reset();
+			expect(table()).toEqual([RUN, GROUP]);
+			expect(rack()).toBe("r08a r04a k01a");
+			expect(store.canUndo()).toBe(false);
+		});
+	});
+
+	describe("when it isn't my turn", () => {
+		beforeEach(() => start({ turn: ADA }));
+
+		it("leaves the table alone", () => {
+			select("r05a");
+			expect(selection()).toBe("");
+			select("r08a");
+			store.pressTile("r07a", false, "end");
+			store.pressMeld(0, "end");
+			store.pressGap(0, 1);
+			store.pressNewMeld();
+			expect(table()).toEqual([RUN, GROUP]);
+			expect(selection()).toBe("r08a");
+			store.draw();
+			store.endTurn();
+			expect(socket.sent).toEqual([]);
+		});
+
+		it("still sorts and reorders the rack", () => {
+			select("k01a", "r08a");
+			store.pressRack(null);
+			expect(rack()).toBe("r04a r08a k01a");
+			store.toggleSort();
+			store.toggleSort();
+			expect(rack()).toBe("k01a r04a r08a");
+		});
+
+		it("takes table tiles out of the selection when my turn ends", () => {
+			receive();
+			select("r07a", "r08a");
+			receive({ turn: 2 });
+			expect(selection()).toBe("r08a");
+		});
+	});
+
+	describe("the main button", () => {
+		const DRAW = { kind: "draw", blocked: false, reason: null };
+		const END = { kind: "end", blocked: false, reason: null };
+		const blocked = (reason: string) => ({ kind: "end", blocked: true, reason });
+
+		it("is Draw until I move something, and again when all is back", () => {
+			start();
+			expect(action()).toEqual(DRAW);
+			select("r08a");
+			store.pressMeld(0, "end");
+			expect(action()).toEqual(END);
+			select("r08a");
+			store.pressRack(null);
+			expect(action()).toEqual(DRAW);
+		});
+
+		it("says what is wrong, also at the meld", () => {
+			start();
+			select("r08a");
+			store.pressNewMeld();
+			expect(action()).toEqual(blocked("A meld needs 3 tiles."));
+			expect([...store.meldProblems()]).toEqual([[2, "A meld needs 3 tiles."]]);
+		});
+
+		it("needs a tile from my rack", () => {
+			start({ table: [RUN, `${GROUP} r11a`] });
+			select("b11a");
+			store.pressMeld(1, "end");
+			expect(action()).toEqual(blocked("Play a tile from your rack."));
+			expect(store.meldProblems().size).toBe(0);
+		});
+
+		it("needs 30 for the first meld", () => {
+			start({ melded: false, rack: "k05a k06a k07a r12a b12a p12a" });
+			expect(store.firstMeld()).toBe(0);
+			select("k05a", "k06a", "k07a");
+			store.pressNewMeld();
+			expect(store.firstMeld()).toBe(18);
+			expect(action()).toEqual(blocked("Your first meld needs 30 points."));
+			select("r12a", "b12a", "p12a");
+			store.pressNewMeld();
+			expect(store.firstMeld()).toBe(54);
+			expect(action()).toEqual(END);
+		});
+
+		it("accepts exactly 30", () => {
+			start({ melded: false, rack: "k09a k10a k11b" });
+			select("k09a", "k10a", "k11b");
+			store.pressNewMeld();
+			expect(store.firstMeld()).toBe(30);
+			expect(action()).toEqual(END);
+		});
+
+		it("doesn't let the first meld touch the table", () => {
+			start({ melded: false });
+			select("r08a");
+			store.pressMeld(0, "end");
+			expect(action()).toEqual(blocked("Play your first meld without changing the table."));
+		});
+
+		it("has no first-meld value once I have melded, or when it isn't my turn", () => {
+			start();
+			expect(store.firstMeld()).toBeNull();
+			receive({ melded: false, turn: ADA });
+			expect(store.firstMeld()).toBeNull();
+		});
+
+		it("waits for the connection, but the moves don't", () => {
+			start();
+			socket.status.set("reconnecting");
+			expect(action()).toEqual({ kind: "draw", blocked: true, reason: "Reconnecting…" });
+			store.draw();
+			select("r08a");
+			store.pressMeld(0, "end");
+			expect(action()).toEqual(blocked("Reconnecting…"));
+			expect(table()[0]).toBe(`${RUN} r08a`);
+			socket.status.set("open");
+			expect(action()).toEqual(END);
+			expect(socket.sent).toEqual([]);
+		});
+	});
+
+	describe("the messages", () => {
+		it("draws once", () => {
+			start();
+			store.endTurn();
+			expect(socket.sent).toEqual([]);
+			store.draw();
+			store.draw();
+			expect(socket.sent).toEqual([{ type: "draw" }]);
+			expect(action()).toEqual({ kind: "draw", blocked: true, reason: null });
+		});
+
+		it("plays the whole table once, without empty melds", () => {
+			start();
+			select("r08a");
+			store.pressNewMeld();
+			select("r08a");
+			store.pressMeld(0, "end");
+			store.draw();
+			store.endTurn();
+			store.endTurn();
+			const play = { type: "play", table: [tiles(`${RUN} r08a`), tiles(GROUP)] };
+			expect(socket.sent).toEqual([play]);
+		});
+
+		it("doesn't play a turn that isn't valid", () => {
+			start();
+			select("r08a");
+			store.pressNewMeld();
+			store.endTurn();
+			expect(socket.sent).toEqual([]);
+		});
+
+		it("blocks the table until the answer, and keeps the draft after a refusal", () => {
+			start();
+			select("r08a");
+			store.pressMeld(0, "end");
+			store.endTurn();
+			expect(store.canUndo()).toBe(false);
+			store.undo();
+			select("r04a");
+			store.pressMeld(0, "start");
+			expect(table()[0]).toBe(`${RUN} r08a`);
+
+			socket.refuse("invalid_play", "A meld on the table is not valid.");
+			expect(table()[0]).toBe(`${RUN} r08a`);
+			expect(store.canUndo()).toBe(true);
+			store.pressMeld(0, "start");
+			store.endTurn();
+			expect(socket.sent.length).toBe(2);
+			expect(socket.sent[1]).toEqual({
+				type: "play",
+				table: [tiles(`r04a ${RUN} r08a`), tiles(GROUP)],
+			});
+		});
+
+		it("can send again after a drop", () => {
+			start();
+			store.draw();
+			socket.status.set("reconnecting");
+			receive();
+			store.draw();
+			expect(socket.sent.length).toBe(2);
+		});
+	});
+
+	it("shows the pool, the others, the result and the news", () => {
+		start();
+		expect(store.pool()).toBe(62);
+		expect(store.opponents().map((one) => one.name)).toEqual(["Bot Juno", "Ada"]);
+		expect(store.announcement()).toBe("Ada played red 9. Your turn");
+		expect(store.result()).toBeNull();
+		receive({ status: "finished", rack: "" });
+		expect(store.result()?.title).toBe("You win!");
+	});
+
+	it("is empty before the first state", () => {
+		start();
+		void connection.enter("ABCDEF");
+		expect(store.table()).toEqual([]);
+		expect(store.opponents()).toEqual([]);
+		expect(store.announcement()).toBe("");
+	});
+});

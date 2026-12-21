@@ -1,0 +1,45 @@
+:host {
+	position: relative;
+	display: block;
+}
+
+.toggle {
+	padding: 0;
+}
+
+.panel {
+	position: absolute;
+	z-index: 2;
+	top: 100%;
+	right: 0;
+	display: grid;
+	width: max-content;
+	min-width: calc(var(--space-48) * 4);
+	padding: var(--space-8);
+	border-radius: var(--radius-card);
+	background-color: var(--surface);
+	box-shadow: var(--shadow-3);
+	animation: menu-in var(--t-fade) var(--ease);
+}
+
+.panel[hidden] {
+	display: none;
+}
+
+.item {
+	justify-content: flex-start;
+}
+
+.theme {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	padding-left: var(--space-16);
+	font-weight: 600;
+}
+
+@keyframes menu-in {
+	from {
+		opacity: 0;
+	}
+}

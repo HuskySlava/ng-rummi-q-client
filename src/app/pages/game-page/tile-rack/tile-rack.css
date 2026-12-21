@@ -1,0 +1,27 @@
+/* The padding leaves room for the rings and gaps at the edges, which scrolling would cut off. */
+:host {
+	--tile-gap: var(--space-4);
+
+	display: block;
+	min-width: 0;
+	padding: var(--space-12) var(--space-16);
+	overflow-x: auto;
+}
+
+.rows {
+	display: grid;
+	gap: var(--space-8);
+	width: max-content;
+	min-width: 100%;
+}
+
+/* Keeps its height when it is empty, so the table above never moves. */
+.row {
+	display: flex;
+	gap: var(--tile-gap);
+	min-height: calc(var(--tile-w) * 4 / 3);
+}
+
+.slot {
+	position: relative;
+}

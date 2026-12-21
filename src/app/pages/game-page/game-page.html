@@ -1,1 +1,81 @@
-<p>game-page works!</p>
+<p class="visually-hidden" role="status">{{ announcement() }}</p>
+
+@if (reconnecting() && view() !== "failed") {
+	<p class="banner">Reconnecting…</p>
+}
+
+@switch (view()) {
+	@case ("failed") {
+		<div class="message">
+			<h1>{{ failure() }}</h1>
+			<button type="button" class="btn btn-accent btn-lg" (click)="goHome()">Back home</button>
+		</div>
+	}
+	@case ("connecting") {
+		<div class="message">
+			<h1>Connecting…</h1>
+			<button type="button" class="btn" (click)="leave()">Leave</button>
+		</div>
+	}
+	@case ("lobby") {
+		<div class="message"><h1>Opening the lobby…</h1></div>
+	}
+	@case ("game") {
+		<header class="bar">
+			<h1 class="visually-hidden">Rummi Q</h1>
+			<ul class="players" aria-label="Other players">
+				@for (player of store.opponents(); track player.seat) {
+					<li class="player"><app-player-pill [player]="player" /></li>
+				}
+			</ul>
+			<p class="pool">
+				<span class="visually-hidden">Pool</span>
+				<rq-tile-stack [count]="store.pool()" />
+			</p>
+			<app-game-menu
+				[canReset]="store.canUndo()"
+				(resetTurn)="store.reset()"
+				(leave)="leave()"
+			/>
+		</header>
+
+		<app-game-table
+			class="table"
+			[table]="store.table()"
+			[editable]="store.isMyTurn()"
+			[selection]="store.selection()"
+			[played]="store.playedTiles()"
+			[problems]="store.meldProblems()"
+			(tilePress)="store.pressTile($event.id, $event.extend, $event.end)"
+			(meldPress)="store.pressMeld($event.meld, $event.end)"
+			(gapPress)="store.pressGap($event.meld, $event.index)"
+			(newMeld)="store.pressNewMeld()"
+		/>
+
+		<section class="shelf" aria-label="Your side">
+			@if (store.result(); as result) {
+				<app-game-over class="over" [result]="result" (home)="goHome()" />
+			} @else {
+				<app-tile-rack
+					class="rack"
+					[tiles]="store.rack()"
+					[selection]="store.selection()"
+					(tilePress)="store.pressTile($event.id, $event.extend, 'end')"
+					(rackPress)="store.pressRack($event)"
+				/>
+				<app-turn-controls
+					[action]="store.mainAction()"
+					[firstMeld]="store.firstMeld()"
+					[canUndo]="store.canUndo()"
+					[sortBy]="store.sortBy()"
+					(draw)="store.draw()"
+					(endTurn)="store.endTurn()"
+					(undo)="store.undo()"
+					(sort)="store.toggleSort()"
+				/>
+			}
+		</section>
+	}
+}
+
+<rq-toast [message]="toast()" />

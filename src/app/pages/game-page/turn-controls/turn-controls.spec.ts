@@ -1,0 +1,85 @@
+import { TestBed } from "@angular/core/testing";
+import type { MainAction } from "../game-view";
+import { TurnControls } from "./turn-controls";
+
+describe("TurnControls", () => {
+	let element: HTMLElement;
+	let calls: string[];
+
+	async function render(action: MainAction, inputs: Record<string, unknown> = {}): Promise<void> {
+		const fixture = TestBed.createComponent(TurnControls);
+		element = fixture.nativeElement as HTMLElement;
+		fixture.componentRef.setInput("action", action);
+		for (const [name, value] of Object.entries(inputs)) {
+			fixture.componentRef.setInput(name, value);
+		}
+		calls = [];
+		fixture.componentInstance.draw.subscribe(() => calls.push("draw"));
+		fixture.componentInstance.endTurn.subscribe(() => calls.push("end"));
+		fixture.componentInstance.undo.subscribe(() => calls.push("undo"));
+		fixture.componentInstance.sort.subscribe(() => calls.push("sort"));
+		await fixture.whenStable();
+	}
+
+	const DRAW: MainAction = { kind: "draw", blocked: false, reason: null };
+	const END: MainAction = { kind: "end", blocked: false, reason: null };
+	const WAITING: MainAction = { kind: "waiting", name: "Ada" };
+
+	const main = () => element.querySelector<HTMLButtonElement>(".btn-accent");
+	const meter = () => element.querySelector(".meter");
+	const button = (label: string) =>
+		[...element.querySelectorAll("button")].find((one) => one.textContent?.trim() === label)!;
+
+	it("draws", async () => {
+		await render(DRAW);
+		expect(main()?.textContent?.trim()).toBe("Draw");
+		main()?.click();
+		expect(calls).toEqual(["draw"]);
+	});
+
+	it("ends the turn", async () => {
+		await render(END);
+		expect(main()?.textContent?.trim()).toBe("End turn");
+		main()?.click();
+		expect(calls).toEqual(["end"]);
+	});
+
+	it("says why it can't", async () => {
+		await render({ kind: "end", blocked: true, reason: "A meld needs 3 tiles." });
+		expect(main()?.disabled).toBe(true);
+		const reason = element.querySelector(`#${main()?.getAttribute("aria-describedby")}`);
+		expect(reason?.textContent).toBe("A meld needs 3 tiles.");
+	});
+
+	it("says whom I wait for, instead of the main button", async () => {
+		await render(WAITING);
+		expect(main()).toBeNull();
+		expect(element.querySelector(".waiting")?.textContent).toBe("Waiting for Ada");
+		expect(button("Undo").disabled).toBe(true);
+		expect(button("Sort").disabled).toBe(false);
+	});
+
+	it.each([
+		[0, false],
+		[18, false],
+		[30, true],
+		[41, true],
+	])("shows a first meld of %i", async (value, good) => {
+		await render(END, { firstMeld: value });
+		expect(meter()?.textContent?.trim()).toBe(`First meld: ${value} of 30`);
+		expect(meter()?.classList.contains("good")).toBe(good);
+	});
+
+	it("shows no meter without a value", async () => {
+		await render(END);
+		expect(meter()?.textContent?.trim()).toBe("");
+	});
+
+	it("undoes and sorts, and says how", async () => {
+		await render(END, { canUndo: true, sortBy: "number" });
+		button("Undo").click();
+		button("Sort").click();
+		expect(calls).toEqual(["undo", "sort"]);
+		expect(button("Sort").getAttribute("aria-label")).toBe("Sort by number");
+	});
+});
