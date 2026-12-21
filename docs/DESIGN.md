@@ -1,0 +1,89 @@
+# Rummi Q design
+
+How the client looks, moves and sounds. Follow it exactly; when something isn't covered, choose the calmer, simpler option. The look is our own: don't copy the names, art, tile faces or layout of any existing product.
+
+## Principles
+1. **The tiles are the interface.** Chrome is quiet, so the tiles carry the colour.
+2. **One thing at a time.** Each screen has one main action, and it is obvious.
+3. **Everything moves from somewhere.** Nothing pops in or jumps. A tile travels from where it was to where it goes.
+4. **Never colour alone.** Each tile colour also has its own mark.
+5. **Fast.** Feedback within 100 ms of a touch.
+
+## Tokens
+All values live in `src/styles/_tokens.css` as CSS variables. Components use the variables, never raw values.
+
+### Colour
+| Token | Light | Dark |
+|---|---|---|
+| `--bg` | `#F2F2F4` | `#0E0E10` |
+| `--surface` | `#FFFFFF` | `#1A1A1E` |
+| `--surface-2` | `#E9E9ED` | `#25252B` |
+| `--table` | `#E4E6EA` | `#15161A` |
+| `--text` | `#111114` | `#F4F4F6` |
+| `--text-2` | `#5C5C66` | `#A0A0AB` |
+| `--line` | `#D6D6DC` | `#33333B` |
+| `--accent` | `#0A64E0` | `#4C9BFF` |
+| `--on-accent` | `#FFFFFF` | `#06121F` |
+| `--good` | `#0B7A43` | `#3DCB83` |
+| `--bad` | `#C4262E` | `#FF6B6B` |
+| `--tile-face` | `#FBF8F1` | `#EFEADF` |
+| `--tile-edge` | `#D9D3C4` | `#BDB6A4` |
+| `--tile-red` | `#C8102E` | `#C8102E` |
+| `--tile-blue` | `#0B5FD6` | `#0B5FD6` |
+| `--tile-black` | `#17171A` | `#17171A` |
+| `--tile-purple` | `#7B2CBF` | `#7B2CBF` |
+
+The theme follows the system (`prefers-color-scheme`). A setting can force light or dark with `data-theme` on `<html>`. Tile faces stay light in both themes, so the numbers look the same.
+
+### Type
+- Text: `system-ui, -apple-system, "Segoe UI", Roboto, sans-serif`.
+- Tile numbers and headlines: `ui-rounded, "SF Pro Rounded", "Nunito", system-ui, sans-serif`, weight 700.
+- Sizes: 13, 15 (body), 17, 22, 28, 40 px. Line height 1.4 for text, 1.1 for headlines.
+- No web fonts and no font files.
+
+### Space, shape, depth
+- Spacing steps: 4, 8, 12, 16, 24, 32, 48 px.
+- Radius: 8 px controls, 16 px cards, 999 px pills.
+- Shadows: `--shadow-1: 0 1px 2px rgb(0 0 0 / .12)`, `--shadow-2: 0 6px 16px rgb(0 0 0 / .16)`, `--shadow-3: 0 18px 40px rgb(0 0 0 / .28)` (a lifted tile, dialogs).
+
+## The tile
+- Ratio 3:4. Width from `--tile-w` (default 44 px; 36 px on small screens; 56 px on large ones). Radius 18% of the width.
+- Face `--tile-face`, 1 px `--tile-edge` border, `--shadow-1`. A 2 px lighter inner line at the top gives it thickness.
+- The number is centred in the upper two thirds, in the tile's colour, at 52% of the tile's width.
+- Below the number is the colour mark, 16% of the width, in the same colour: **red = circle, blue = square, black = triangle, purple = diamond.**
+- The joker has no number: an eight-point star in `--accent`, and the word "joker" for screen readers.
+- States: resting; hover (rises 2 px); selected (2 px `--accent` ring); dragging (scale 1.08, `--shadow-3`, tilts up to 4 degrees with speed); invalid (ring in `--bad`); just played (soft `--accent` glow that fades in 1.2 s); face down (for other players: `--surface-2` with no number).
+
+## Layout of the game
+- Top bar: other players as pills (name, tile count, a ring that shows whose turn it is and the time left), the pool count, and a menu.
+- Middle: the table. Melds wrap in rows with 16 px between melds. An empty table says "Drag tiles here to start a meld".
+- Bottom: my rack, two rows, on a `--surface` shelf. Right of it: the main button, which is **Draw** until I have moved a tile and **End turn** after, plus **Undo** and **Sort**.
+- The main button is `--accent`. Only one accent button is ever on a screen.
+
+## Motion
+- Durations: `--t-fast: 120ms` (hover, press), `--t-base: 220ms` (a tile settling, panels), `--t-slow: 420ms` (deal, screen changes).
+- Easing: `--ease: cubic-bezier(.2, .8, .2, 1)` for almost everything. A dropped tile settles with `--ease-spring: cubic-bezier(.34, 1.56, .64, 1)`.
+- Animate only `transform` and `opacity`.
+- Tiles move with FLIP: measure before, apply the change, animate from the old place.
+- The deal: tiles fly from the pool to the rack one by one, 40 ms apart.
+- Another player's move: their tiles fly from their pill to the table, 60 ms apart.
+- An invalid meld shakes 6 px, three times, in 300 ms.
+- A win: confetti from the top for 2.5 s, made with a canvas, in the four tile colours.
+- With `prefers-reduced-motion: reduce`, or the setting off: no travel, no shake, no confetti. Use a 120 ms fade.
+
+## Sound
+- Made with the Web Audio API. No audio files.
+- Short and soft: pick up (a click at 420 Hz, 30 ms), drop (220 Hz, 60 ms), draw, my turn (two rising notes), invalid (a low double thud), win (a four-note arpeggio).
+- Off until the first tap or key press. A setting turns it off for good; it is remembered.
+
+## Words
+- Short, plain, sentence case. "Your turn", "Draw", "End turn", "Waiting for Ada".
+- Errors say what to do: "This meld needs 3 tiles."
+- No exclamation marks, except "You win!"
+
+## Accessibility
+- Everything works with the keyboard. Focus is always visible: a 2 px `--accent` ring with 2 px offset.
+- Touch targets are at least 44 px.
+- Text contrast is at least 4.5:1 in both themes.
+- Every tile has a spoken name: "red 7", "joker".
+- Changes are announced politely through one live region: whose turn it is, what was played, the result.
