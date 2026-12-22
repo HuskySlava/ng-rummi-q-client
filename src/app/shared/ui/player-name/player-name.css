@@ -1,0 +1,12 @@
+:host {
+	display: inline-block;
+	overflow: hidden;
+	min-width: 0;
+	max-width: 100%;
+	/* Room for letters that reach below a tight line. The margin takes it back, so nothing moves. */
+	margin-block: calc(var(--space-4) * -1);
+	padding-block: var(--space-4);
+	text-overflow: ellipsis;
+	vertical-align: bottom;
+	white-space: nowrap;
+}

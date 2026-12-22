@@ -1,4 +1,8 @@
-/** Runtime checks for what `protocol.ts` describes. Unknown extra fields are allowed. */
+/**
+ * Runtime checks for what `protocol.ts` describes. Unknown extra fields are allowed. What can't be
+ * in a real game is refused, so the screens never have to show it.
+ */
+import { isLobbyCode } from "../lobby-code";
 import { ALL_TILE_IDS, type TileId } from "../models/tile";
 import type {
 	AddBotMessage,
@@ -39,15 +43,34 @@ import type {
 export type Guard<T> = (value: unknown) => value is T;
 
 const TILE_IDS: ReadonlySet<unknown> = new Set(ALL_TILE_IDS);
+const MAX_TILES = ALL_TILE_IDS.length;
+const MAX_SEATS = 4;
+/** A valid meld has at least 3 tiles. */
+const MAX_MELDS = Math.floor(MAX_TILES / 3);
+/** The date and the time of RFC 3339. `Date.parse` alone also takes "1". */
+const RFC_3339 = /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(\.\d+)?(Z|[+-]\d\d:\d\d)$/;
 
 const isString: Guard<string> = (value) => typeof value === "string";
 const isBoolean: Guard<boolean> = (value) => typeof value === "boolean";
 const isInteger: Guard<number> = (value): value is number => Number.isInteger(value);
-/** Seats, versions and counts. */
-const isCount: Guard<number> = (value): value is number => isInteger(value) && value >= 0;
+/** A guard with one more condition. */
+function where<T>(guard: Guard<T>, test: (value: T) => boolean): Guard<T> {
+	return (value): value is T => guard(value) && test(value);
+}
+
+/** Versions and counts. */
+const isCount = where(isInteger, (value) => value >= 0);
+const isSeat = where(isCount, (value) => value < MAX_SEATS);
+const isTileCount = where(isCount, (value) => value <= MAX_TILES);
 const isTileId: Guard<TileId> = (value): value is TileId => TILE_IDS.has(value);
-const isTime: Guard<string> = (value): value is string =>
-	isString(value) && !Number.isNaN(Date.parse(value));
+const isTime = where(
+	isString,
+	(value) => RFC_3339.test(value) && !Number.isNaN(Date.parse(value)),
+);
+
+function allDifferent(values: readonly unknown[]): boolean {
+	return new Set(values).size === values.length;
+}
 
 function oneOf<const T>(...allowed: readonly T[]): Guard<T> {
 	const values: ReadonlySet<unknown> = new Set(allowed);
@@ -62,8 +85,15 @@ function optional<T>(guard: Guard<T>): Guard<T | undefined> {
 	return (value): value is T | undefined => value === undefined || guard(value);
 }
 
-function listOf<T>(guard: Guard<T>): Guard<readonly T[]> {
-	return (value): value is readonly T[] => Array.isArray(value) && value.every(guard);
+/** The length is checked first, so a huge list costs nothing. */
+function listOf<T>(guard: Guard<T>, max = Infinity): Guard<readonly T[]> {
+	return (value): value is readonly T[] =>
+		Array.isArray(value) && value.length <= max && value.every(guard);
+}
+
+/** A list with at most one item for each seat. */
+function perSeat<T extends { readonly seat: number }>(guard: Guard<T>): Guard<readonly T[]> {
+	return where(listOf(guard, MAX_SEATS), (list) => allDifferent(list.map(({ seat }) => seat)));
 }
 
 /** An object with these fields. The compiler refuses a guard that forgets a field of `T`. */
@@ -80,7 +110,12 @@ function shape<T>(fields: { readonly [K in keyof T]-?: Guard<T[K]> }): Guard<T> 
 
 const isLobbyStatus = oneOf<LobbyStatus>("waiting", "playing", "finished");
 const isTurnSeconds = oneOf<TurnSeconds>(0, 30, 60, 120);
-const isTable = listOf(listOf(isTileId));
+const isTiles = listOf(isTileId, MAX_TILES);
+/** The table as the server sends it. */
+const isGameTable = listOf(
+	where(isTiles, (meld) => meld.length > 0),
+	MAX_MELDS,
+);
 const isErrorCode = oneOf<ErrorCode>(
 	"bad_request",
 	"unauthorized",
@@ -115,11 +150,11 @@ export const isPlayerCreated = shape<PlayerCreated>({
 export const isMe = shape<Me>({ player_id: isString, name: isString });
 
 /** Checks the answer to `POST /api/lobbies`. */
-export const isLobbyCreated = shape<LobbyCreated>({ code: isString });
+export const isLobbyCreated = shape<LobbyCreated>({ code: isLobbyCode });
 
 /** Checks the answer to `GET /api/lobbies/{code}`. */
 export const isLobbyInfo = shape<LobbyInfo>({
-	code: isString,
+	code: isLobbyCode,
 	status: isLobbyStatus,
 	seats_taken: isCount,
 	seats_total: isCount,
@@ -152,14 +187,17 @@ export const isAddBotMessage = shape<AddBotMessage>({ type: oneOf("add_bot") });
 /** Checks a `remove_bot` message. */
 export const isRemoveBotMessage = shape<RemoveBotMessage>({
 	type: oneOf("remove_bot"),
-	seat: isCount,
+	seat: isSeat,
 });
 
 /** Checks a `start` message. */
 export const isStartMessage = shape<StartMessage>({ type: oneOf("start") });
 
-/** Checks a `play` message. */
-export const isPlayMessage = shape<PlayMessage>({ type: oneOf("play"), table: isTable });
+/** Checks a `play` message. It has no limits: the server says what is wrong with a turn. */
+export const isPlayMessage = shape<PlayMessage>({
+	type: oneOf("play"),
+	table: listOf(listOf(isTileId)),
+});
 
 /** Checks a `draw` message. */
 export const isDrawMessage = shape<DrawMessage>({ type: oneOf("draw") });
@@ -173,51 +211,56 @@ export const isLeaveMessage = shape<LeaveMessage>({ type: oneOf("leave") });
 /** Checks a `ping` message. */
 export const isPingMessage = shape<PingMessage>({ type: oneOf("ping") });
 
-/** Checks a `state` message, down to every tile id. */
-export const isStateMessage = shape<StateMessage>({
+const isStateShape = shape<StateMessage>({
 	type: oneOf("state"),
 	version: isCount,
 	lobby: shape<LobbyState>({
-		code: isString,
+		code: isLobbyCode,
 		status: isLobbyStatus,
-		host_seat: isCount,
+		host_seat: isSeat,
 		turn_seconds: isTurnSeconds,
 	}),
-	you: shape<YouState>({ seat: isCount, rack: listOf(isTileId), melded: isBoolean }),
-	seats: listOf(
+	you: shape<YouState>({ seat: isSeat, rack: isTiles, melded: isBoolean }),
+	seats: perSeat(
 		shape<SeatState>({
-			seat: isCount,
+			seat: isSeat,
 			name: isString,
 			bot: isBoolean,
 			ready: isBoolean,
 			connected: isBoolean,
-			tiles: isCount,
+			tiles: isTileCount,
 			melded: isBoolean,
 		}),
 	),
 	game: nullable(
 		shape<GameState>({
-			table: isTable,
-			pool: isCount,
-			turn_seat: isCount,
+			table: isGameTable,
+			pool: isTileCount,
+			turn_seat: isSeat,
 			turn_ends_at: nullable(isTime),
 			last: nullable(
 				shape<LastMove>({
-					seat: isCount,
+					seat: isSeat,
 					action: oneOf("play", "draw", "pass", "timeout"),
-					tiles: listOf(isTileId),
+					// They are also on the table, so only this list is checked for the same tile twice.
+					tiles: where(isTiles, allDifferent),
 				}),
 			),
 		}),
 	),
 	result: nullable(
 		shape<GameResult>({
-			winner_seat: isCount,
+			winner_seat: isSeat,
 			reason: oneOf("rack_empty", "pool_empty"),
-			scores: listOf(shape<SeatScore>({ seat: isCount, score: isInteger })),
+			scores: perSeat(shape<SeatScore>({ seat: isSeat, score: isInteger })),
 		}),
 	),
 });
+
+/** Checks a `state` message, down to every tile id. No tile can be at two places. */
+export const isStateMessage = where(isStateShape, ({ you, game }) =>
+	allDifferent([...you.rack, ...(game?.table.flat() ?? [])]),
+);
 
 /** Checks an `error` message. */
 export const isErrorMessage = shape<ErrorMessage>({

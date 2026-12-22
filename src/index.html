@@ -2,24 +2,16 @@
 <html lang="en">
 	<head>
 		<meta charset="utf-8" />
-		<!-- Applies the saved settings before the first paint. ThemeService and SettingsService use the same keys. -->
-		<script>
-			try {
-				var theme = localStorage.getItem("rq-theme");
-				if (theme === "light" || theme === "dark") {
-					document.documentElement.setAttribute("data-theme", theme);
-				}
-				var settings = JSON.parse(localStorage.getItem("rummi-q.settings")) || {};
-				if (settings.motion === "off") {
-					document.documentElement.setAttribute("data-motion", "reduced");
-				}
-				if (settings.tileSize === "larger") {
-					document.documentElement.setAttribute("data-tile-size", "larger");
-				}
-			} catch (e) {}
-		</script>
-		<title>Rummi Q</title>
+		<!-- docs/SECURITY.md explains it. It must come before anything that loads or runs. -->
+		<meta
+			http-equiv="Content-Security-Policy"
+			content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' ws: wss:; object-src 'none'; base-uri 'self'; form-action 'none'"
+		/>
+		<meta name="referrer" content="no-referrer" />
 		<base href="/" />
+		<!-- Not deferred: the saved theme must be there before the first paint. -->
+		<script src="/theme-init.js"></script>
+		<title>Rummi Q</title>
 		<meta
 			name="viewport"
 			content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content"

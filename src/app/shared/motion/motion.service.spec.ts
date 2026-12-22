@@ -19,7 +19,11 @@ describe("MotionService", () => {
 		boxes = new Map();
 		setting.set("on");
 		page = document.createElement("div");
-		page.innerHTML = `<div data-motion-zone="table"></div><div data-motion-zone="rack"></div>`;
+		for (const name of ["table", "rack"]) {
+			const zone = document.createElement("div");
+			zone.setAttribute("data-motion-zone", name);
+			page.append(zone);
+		}
 		document.body.append(page);
 		vi.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(function (
 			this: Element,

@@ -11,6 +11,7 @@
 }
 
 .toast {
+	min-width: 0;
 	max-width: var(--width-column);
 	min-height: var(--touch);
 	padding: var(--space-12) var(--space-16);

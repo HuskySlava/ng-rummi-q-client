@@ -32,7 +32,6 @@
 .name {
 	max-width: 100%;
 	font-weight: 600;
-	overflow-wrap: anywhere;
 }
 
 .tags {

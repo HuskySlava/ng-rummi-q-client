@@ -1,4 +1,5 @@
 import { DestroyRef, DOCUMENT, inject, Injectable, InjectionToken, signal } from "@angular/core";
+import { joinMessages, type Message, messageParts, plainText } from "../ui/message/message-parts";
 
 /** How long messages are collected before they are read out together. */
 export const ANNOUNCE_MS = 100;
@@ -22,8 +23,9 @@ export const ANNOUNCE_WAIT = new InjectionToken<Wait>("ANNOUNCE_WAIT", {
  */
 @Injectable({ providedIn: "root" })
 export class AnnounceService {
+	private readonly document = inject(DOCUMENT);
 	private readonly wait = inject(ANNOUNCE_WAIT);
-	private readonly region = createRegion(inject(DOCUMENT));
+	private readonly region = createRegion(this.document);
 
 	private home: HTMLElement | null = null;
 	/** The open dialogs, the top one last. */
@@ -31,7 +33,7 @@ export class AnnounceService {
 	private readonly anyDialog = signal(false);
 	/** Whether a dialog is open, so what is around it can't be used. */
 	readonly dialogOpen = this.anyDialog.asReadonly();
-	private readonly queue: string[] = [];
+	private readonly queue: Message[] = [];
 	private cancelWait: (() => void) | null = null;
 
 	constructor() {
@@ -47,11 +49,10 @@ export class AnnounceService {
 		this.place();
 	}
 
-	/** Reads a text out, after what was said just before it. */
-	say(text: string): void {
-		const trimmed = text.trim();
-		if (trimmed) {
-			this.queue.push(trimmed);
+	/** Reads a message out, after what was said just before it. */
+	say(message: Message): void {
+		if (plainText(message).trim()) {
+			this.queue.push(typeof message === "string" ? message.trim() : message);
 			if (!this.cancelWait) {
 				this.startWait();
 			}
@@ -97,10 +98,23 @@ export class AnnounceService {
 	}
 
 	private write(): void {
-		const text = joinTexts(this.queue.splice(0));
-		// The same text again would be no change, and so it wouldn't be read.
-		this.region.textContent = text === this.region.textContent ? `${text}\u00a0` : text;
+		const message = joinSentences(this.queue.splice(0));
+		const same = plainText(message) === this.region.textContent;
+		this.region.replaceChildren(
+			...messageParts(message).map((part) =>
+				typeof part === "string" ? part : createName(this.document, part.name),
+			),
+			// The same text again would be no change, and so it wouldn't be read.
+			...(same ? ["\u00a0"] : []),
+		);
 	}
+}
+
+/** A name keeps its writing direction inside, as `rq-player-name` does it on the screen. */
+function createName(document: Document, name: string): HTMLElement {
+	const element = document.createElement("bdi");
+	element.textContent = name;
+	return element;
 }
 
 function createRegion(document: Document): HTMLElement {
@@ -111,9 +125,16 @@ function createRegion(document: Document): HTMLElement {
 	return region;
 }
 
-/** Puts several texts in a row, with a full stop after those that end with a word. */
-function joinTexts(texts: readonly string[]): string {
-	return texts
-		.map((text, index) => (index < texts.length - 1 && /\w$/.test(text) ? `${text}.` : text))
-		.join(" ");
+/** Puts several messages in a row, with a full stop after those that end with a word or a name. */
+function joinSentences(messages: readonly Message[]): Message {
+	return joinMessages(
+		messages.map((message, index) => {
+			const endsWithName = typeof messageParts(message).at(-1) === "object";
+			const open = endsWithName || /\w$/.test(plainText(message));
+			if (index === messages.length - 1 || !open) {
+				return message;
+			}
+			return typeof message === "string" ? `${message}.` : [...message, "."];
+		}),
+	);
 }

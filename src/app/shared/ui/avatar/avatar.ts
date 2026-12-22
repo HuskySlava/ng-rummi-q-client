@@ -21,6 +21,15 @@ export class Avatar {
 	/** The seat, from 0 to 3. */
 	readonly seat = input.required<number>();
 
-	/** The first letter, by code point, so an emoji stays whole. */
-	protected readonly initial = computed(() => ([...this.name().trim()][0] ?? "").toUpperCase());
+	protected readonly initial = computed(() => firstGrapheme(this.name().trim()).toUpperCase());
+}
+
+/** The first letter as a person sees it, so an emoji that is made of several stays whole. */
+function firstGrapheme(text: string): string {
+	// Not every browser that Angular supports has it. Then such an emoji loses some of its parts.
+	if (typeof Intl.Segmenter !== "function") {
+		return [...text][0] ?? "";
+	}
+	const [first] = new Intl.Segmenter(undefined, { granularity: "grapheme" }).segment(text);
+	return first?.segment ?? "";
 }

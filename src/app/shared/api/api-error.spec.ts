@@ -1,5 +1,32 @@
 import { HttpErrorResponse } from "@angular/common/http";
-import { ApiError, isUnreachable, ownError, toApiError } from "./api-error";
+import { ApiError, isUnreachable, ownError, toApiError, withoutToken } from "./api-error";
+
+describe("withoutToken", () => {
+	it("leaves an error without the token as it is", () => {
+		const error = { code: "lobby_full", message: "Full.", detail: "four" } as const;
+		for (const token of ["tok_1", "", undefined]) {
+			expect(withoutToken(error, token)).toBe(error);
+		}
+	});
+
+	it("takes our own message, and no detail, when the token is in it", () => {
+		const own = { code: "unauthorized", message: ownError("unauthorized").message };
+		const leaks = [
+			{ message: "Unknown token tok_1." },
+			{ message: "Unknown token.", detail: "tok_1" },
+		];
+		for (const leak of leaks) {
+			expect(withoutToken({ code: "unauthorized", ...leak }, "tok_1")).toEqual(own);
+		}
+	});
+
+	it("has a message for every code", () => {
+		expect(withoutToken({ code: "not_host", message: "tok_1" }, "tok_1")).toEqual({
+			code: "not_host",
+			message: ownError("internal").message,
+		});
+	});
+});
 
 describe("isUnreachable", () => {
 	it("is true only when the server doesn't answer or is broken", () => {

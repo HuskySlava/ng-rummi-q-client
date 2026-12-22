@@ -3,7 +3,7 @@ import { DOCUMENT, inject, Injectable, signal } from "@angular/core";
 /** `system` follows the device; the other two force one theme. */
 export type Theme = "system" | "light" | "dark";
 
-// The inline script in `src/index.html` reads the same key.
+// The script `public/theme-init.js` reads the same key.
 const STORAGE_KEY = "rq-theme";
 
 /** Holds the chosen theme, remembers it, and applies it to `<html>`. */

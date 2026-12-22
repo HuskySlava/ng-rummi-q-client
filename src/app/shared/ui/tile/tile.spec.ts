@@ -91,7 +91,12 @@ describe("Tile", () => {
 		expect(element.classList.contains("face-down")).toBe(true);
 		expect(element.textContent?.trim()).toBe("");
 		expect(element.querySelector("svg")).toBeNull();
-		expect(element.outerHTML).not.toMatch(/color-|r07a|red/);
+		for (const one of [element, ...element.querySelectorAll("*")]) {
+			// The classes are among them.
+			for (const { name, value } of one.attributes) {
+				expect(`${name}=${value}`).not.toMatch(/color-|r07a|red/);
+			}
+		}
 	}
 
 	it("keeps a face-down tile out of the DOM", async () => {

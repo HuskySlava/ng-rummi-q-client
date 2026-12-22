@@ -37,6 +37,25 @@ describe("AnnounceService", () => {
 		expect(wait.pending).toBe(false);
 	});
 
+	it("keeps names apart from the text around them", () => {
+		const names = () => [...region().children].map((one) => [one.localName, one.textContent]);
+		service.say(["Waiting for ", { name: "<b>Ada</b>" }]);
+		service.say([{ name: "Bo" }, " wins."]);
+		wait.pass();
+		expect(region().textContent).toBe("Waiting for <b>Ada</b>. Bo wins.");
+		expect(names()).toEqual([
+			["bdi", "<b>Ada</b>"],
+			["bdi", "Bo"],
+		]);
+
+		service.say([{ name: "Bo" }, " wins."]);
+		wait.pass();
+		service.say([{ name: "Bo" }, " wins."]);
+		wait.pass();
+		expect(region().textContent).toBe("Bo wins.\u00a0");
+		expect(names()).toEqual([["bdi", "Bo"]]);
+	});
+
 	it("reads the same text again", () => {
 		const seen = [1, 2, 3].map(() => {
 			service.say("Not valid.");

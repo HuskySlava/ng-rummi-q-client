@@ -38,7 +38,7 @@
 		<div class="name">
 			@if (inGame()) {
 				<p class="label">Your name</p>
-				<p class="current">{{ me.name }}</p>
+				<p class="current"><rq-player-name [name]="me.name" /></p>
 				<p class="note">Leave the game to change your name.</p>
 			} @else if (asking()) {
 				<p id="settings-question">
@@ -86,6 +86,28 @@
 					<button type="button" class="btn change" (click)="askName()">Change name</button>
 				</div>
 				<p id="settings-name-note" class="error">{{ problem() ?? error() }}</p>
+			}
+		</div>
+		<div class="forget">
+			@if (askingForget()) {
+				<p id="settings-forget-question">
+					This removes your name and settings from this device. You can't get this profile back.
+				</p>
+				<div class="answers">
+					<button
+						type="button"
+						class="btn keep"
+						aria-describedby="settings-forget-question"
+						(click)="cancelForget()"
+					>
+						Cancel
+					</button>
+					<button type="button" class="btn" [disabled]="busy()" (click)="forget()">Forget me</button>
+				</div>
+			} @else {
+				<button type="button" class="btn forget-me" [disabled]="busy()" (click)="askForget()">
+					Forget me on this device
+				</button>
 			}
 		</div>
 	}

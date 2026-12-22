@@ -12,6 +12,8 @@ import {
 import { Modal } from "../../../shared/a11y/modal";
 import { FRAMES } from "../../../shared/motion/frames";
 import { Avatar } from "../../../shared/ui/avatar/avatar";
+import { MessageText } from "../../../shared/ui/message/message";
+import { PlayerName } from "../../../shared/ui/player-name/player-name";
 import { ENDED_AWAY_TEXT } from "../../room-shell/room-connection";
 import type { GameOverView } from "../game-view";
 import { CountUp } from "./count-up";
@@ -22,7 +24,7 @@ import { CountUp } from "./count-up";
  */
 @Component({
 	selector: "app-game-over",
-	imports: [Avatar, Modal],
+	imports: [Avatar, MessageText, Modal, PlayerName],
 	templateUrl: "./game-over.html",
 	styleUrl: "./game-over.css",
 	changeDetection: ChangeDetectionStrategy.OnPush,

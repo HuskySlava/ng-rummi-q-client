@@ -1,4 +1,5 @@
 import type { ErrorCode, StateMessage } from "../../shared/api/protocol";
+import type { Message } from "../../shared/ui/message/message-parts";
 
 /** How many seats a lobby has. */
 export const SEATS_TOTAL = 4;
@@ -45,7 +46,7 @@ export function seatSlots(state: StateMessage): SeatSlot[] {
 }
 
 /** Why the game can't start yet, or `null` when it can. */
-export function startProblem(state: StateMessage): string | null {
+export function startProblem(state: StateMessage): Message | null {
 	if (state.seats.length < MIN_PLAYERS) {
 		return "Need 2 players";
 	}
@@ -53,7 +54,7 @@ export function startProblem(state: StateMessage): string | null {
 	if (!waitingFor?.taken) {
 		return null;
 	}
-	return `Waiting for ${waitingFor.isYou ? "you" : waitingFor.name}`;
+	return waitingFor.isYou ? "Waiting for you" : ["Waiting for ", { name: waitingFor.name }];
 }
 
 /** The number of bots that `?bots=` asks for: 1 to 3, or 0 for anything else. */

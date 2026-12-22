@@ -1,5 +1,5 @@
 import { Routes } from "@angular/router";
-import { needsPlayer } from "./pages/lobby-page/lobby.guard";
+import { hasLobbyCode, needsPlayer } from "./pages/lobby-page/lobby.guard";
 import { WelcomePage } from "./pages/welcome-page/welcome-page";
 import { titleWithCode } from "./shared/a11y/page-title";
 
@@ -17,12 +17,14 @@ export const routes: Routes = [
 			{
 				path: "lobby/:code",
 				title: titleWithCode("Lobby"),
+				canMatch: [hasLobbyCode],
 				canActivate: [needsPlayer],
 				loadComponent: () => import("./pages/lobby-page/lobby-page").then((m) => m.LobbyPage),
 			},
 			{
 				path: "game/:code",
 				title: titleWithCode("Game"),
+				canMatch: [hasLobbyCode],
 				canActivate: [needsPlayer],
 				loadComponent: () => import("./pages/game-page/game-page").then((m) => m.GamePage),
 			},

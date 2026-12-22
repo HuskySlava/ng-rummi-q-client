@@ -3,6 +3,7 @@ import type { Table } from "../../game/draft";
 import { describeDrop, describeProblems, describeState } from "../../game/spoken";
 import { AnnounceService } from "../../shared/a11y/announce.service";
 import type { StateMessage } from "../../shared/api/protocol";
+import { joinMessages, type Message } from "../../shared/ui/message/message-parts";
 import { RoomConnection } from "../room-shell/room-connection";
 import { ConnectionNotice } from "./connection-banner/connection-notice.service";
 import { GameStore } from "./game-store";
@@ -24,7 +25,7 @@ export class GameAnnouncer {
 	private resuming = false;
 
 	/** The end of the game, until the sheet with the result is there to say it in. */
-	private end = "";
+	private end: Message = "";
 	private endSeen = false;
 	private sheetOpen = false;
 
@@ -74,7 +75,7 @@ export class GameAnnouncer {
 		}
 		// Without a connection it is still the state from before.
 		this.resuming = !online;
-		const text = describeState(previous, state).join(" ");
+		const text = joinMessages(describeState(previous, state));
 		if (!gameOver(state)) {
 			this.end = "";
 			this.endSeen = false;
@@ -105,7 +106,7 @@ export class GameAnnouncer {
 		this.end = "";
 	}
 
-	private say(text: string): void {
+	private say(text: Message): void {
 		untracked(() => this.announce.say(text));
 	}
 }

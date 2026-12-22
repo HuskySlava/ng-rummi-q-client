@@ -1,4 +1,5 @@
 import type { StateMessage } from "../../shared/api/protocol";
+import type { Message } from "../../shared/ui/message/message-parts";
 
 const MAX_SEATS = 4;
 
@@ -27,9 +28,9 @@ export interface PlayerScore {
 
 /** The end of a game, in words and in order. */
 export interface GameOverView {
-	readonly title: string;
+	readonly title: Message;
 	/** Why the game ended, as a sentence. */
-	readonly reason: string;
+	readonly reason: Message;
 	readonly iWon: boolean;
 	readonly winnerSeat: number;
 	/** The winner first, then the highest score, then the lowest seat. */
@@ -81,13 +82,14 @@ export function gameOver(state: StateMessage): GameOverView | null {
 	}
 	const winnerSeat = result.winner_seat;
 	const iWon = winnerSeat === you.seat;
-	const winner = seatName(state, winnerSeat);
+	const winner = { name: seatName(state, winnerSeat) };
+	const playedAll: Message = iWon
+		? "You played every tile."
+		: [winner, " played every tile."];
 	return {
-		title: iWon ? "You win!" : `${winner} wins`,
+		title: iWon ? "You win!" : [winner, " wins"],
 		reason:
-			result.reason === "rack_empty"
-				? `${iWon ? "You" : winner} played every tile.`
-				: "The pool ran out. Lowest rack wins.",
+			result.reason === "rack_empty" ? playedAll : "The pool ran out. Lowest rack wins.",
 		iWon,
 		winnerSeat,
 		scores: result.scores

@@ -1,6 +1,6 @@
 import { TestBed } from "@angular/core/testing";
 import { SettingsService } from "../services/settings.service";
-import { readText } from "../testing/files";
+import { runScript } from "../testing/files";
 import { ThemeService } from "./theme-service";
 
 const KEY = "rq-theme";
@@ -78,24 +78,19 @@ describe("theme", () => {
 		});
 	});
 
-	describe("inline script in index.html", () => {
-		async function runScript(): Promise<void> {
-			const html = await readText("src/index.html");
-			const script = /<script>([\s\S]*?)<\/script>/.exec(html)?.[1];
-			expect(script).toBeTruthy();
-			new Function("localStorage", "document", script ?? "")(storage, document);
-		}
+	describe("the script theme-init.js", () => {
+		const run = () => runScript("public/theme-init.js", { localStorage: storage, document });
 
 		it("applies the theme that the service saved", async () => {
 			TestBed.inject(ThemeService).set("dark");
 			document.documentElement.removeAttribute("data-theme");
-			await runScript();
+			await run();
 			expect(attribute()).toBe("dark");
 		});
 
 		it.each(["sepia", "system"])("ignores the saved value %s", async (value) => {
 			storage.setItem(KEY, value);
-			await runScript();
+			await run();
 			expect(attribute()).toBeNull();
 		});
 
@@ -113,7 +108,7 @@ describe("theme", () => {
 				settings.setMotion("off");
 				settings.setTileSize("larger");
 				clear();
-				await runScript();
+				await run();
 				expect(others()).toEqual(["reduced", "larger"]);
 			});
 
@@ -122,7 +117,7 @@ describe("theme", () => {
 				async (text) => {
 					storage.setItem(KEY, "dark");
 					storage.setItem("rummi-q.settings", text);
-					await runScript();
+					await run();
 					expect(attribute()).toBe("dark");
 					expect(others()).toEqual([null, null]);
 				},

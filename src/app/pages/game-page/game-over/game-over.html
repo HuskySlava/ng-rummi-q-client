@@ -15,7 +15,7 @@
 		tabindex="-1"
 		[class.glow]="result().iWon && reducedMotion()"
 	>
-		{{ result().title }}
+		<rq-message [message]="result().title" />
 	</h2>
 	@if (endedAway()) {
 		<p id="game-over-away" class="away">{{ endedAwayText }}</p>
@@ -24,7 +24,13 @@
 		@for (one of result().scores; track one.seat) {
 			<li class="score">
 				<rq-avatar [name]="one.name" [seat]="one.seat" />
-				<span class="name">{{ one.isYou ? "You" : one.name }}</span>
+				<span class="name">
+					@if (one.isYou) {
+						You
+					} @else {
+						<rq-player-name [name]="one.name" />
+					}
+				</span>
 				<span class="points" [class.winner]="one.isWinner" aria-hidden="true">{{
 					shown(one.score)
 				}}</span>
@@ -33,7 +39,7 @@
 			</li>
 		}
 	</ol>
-	<p id="game-over-reason" class="reason">{{ result().reason }}</p>
+	<p id="game-over-reason" class="reason"><rq-message [message]="result().reason" /></p>
 	<div class="actions">
 		@if (isHost()) {
 			<button

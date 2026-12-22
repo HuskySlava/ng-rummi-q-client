@@ -37,6 +37,29 @@ export function ownError(code: keyof typeof OWN_MESSAGES): ApiError {
 	return new ApiError(code, OWN_MESSAGES[code]);
 }
 
+/** What an `ApiError` and an error of the WebSocket have in common. */
+interface ErrorText<Code> {
+	readonly code: Code;
+	readonly message: string;
+	readonly detail?: string;
+}
+
+/**
+ * The error as it is, or with our own message when the server put my token in it. An error is shown
+ * on the screen, and the token must never be.
+ */
+export function withoutToken<Code extends ErrorCode | "network">(
+	error: ErrorText<Code>,
+	token: string | undefined,
+): ErrorText<Code> {
+	const { code, message, detail } = error;
+	if (!token || !(message.includes(token) || detail?.includes(token))) {
+		return error;
+	}
+	const own: Partial<Record<ErrorCode | "network", string>> = OWN_MESSAGES;
+	return { code, message: own[code] ?? OWN_MESSAGES.internal };
+}
+
 /** Whether the server didn't answer, or is broken. Then only trying again later helps. */
 export function isUnreachable(error: ApiError): boolean {
 	return error.code === "network" || error.code === "internal";

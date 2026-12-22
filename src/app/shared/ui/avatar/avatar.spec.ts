@@ -15,9 +15,18 @@ describe("Avatar", () => {
 		["Linus", "L"],
 		[" ada", "A"],
 		["🦊 Fox", "🦊"],
+		["\u{1f469}\u200d\u{1f467}\u200d\u{1f466} Us", "\u{1f469}\u200d\u{1f467}\u200d\u{1f466}"],
+		["e\u0301a", "E\u0301"],
 		["", ""],
 	])("shows the first letter of %j", async (name, letter) => {
 		expect((await render(name)).textContent).toBe(letter);
+	});
+
+	it("works in a browser without Intl.Segmenter", async () => {
+		vi.stubGlobal("Intl", { Segmenter: undefined });
+		const element = await render("🦊 Fox");
+		vi.unstubAllGlobals();
+		expect(element.textContent).toBe("🦊");
 	});
 
 	it("knows its seat and is hidden from screen readers", async () => {

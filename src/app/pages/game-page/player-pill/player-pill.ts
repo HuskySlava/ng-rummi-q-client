@@ -15,6 +15,9 @@ import { LayoutService } from "../../../shared/layout/layout.service";
 import type { TurnTime } from "../../../shared/time/turn-timer";
 import { TimerRing } from "../../../shared/timer-ring/timer-ring";
 import { Avatar } from "../../../shared/ui/avatar/avatar";
+import { MessageText } from "../../../shared/ui/message/message";
+import { plainText } from "../../../shared/ui/message/message-parts";
+import { PlayerName } from "../../../shared/ui/player-name/player-name";
 import type { Opponent } from "../game-view";
 import { RollingCount } from "../rolling-count/rolling-count";
 
@@ -24,7 +27,7 @@ import { RollingCount } from "../rolling-count/rolling-count";
  */
 @Component({
 	selector: "app-player-pill",
-	imports: [Avatar, NgTemplateOutlet, RollingCount, TimerRing],
+	imports: [Avatar, MessageText, NgTemplateOutlet, PlayerName, RollingCount, TimerRing],
 	template: `
 		@if (compact()) {
 			<button
@@ -33,7 +36,7 @@ import { RollingCount } from "../rolling-count/rolling-count";
 				[class.on-turn]="player().onTurn && !ring()"
 				[class.offline]="!player().connected"
 				[class.pulse]="pulsing()"
-				[attr.aria-label]="spoken()"
+				[attr.aria-label]="label()"
 				[attr.aria-expanded]="open()"
 				[attr.aria-controls]="open() ? nameId() : null"
 				(click)="open.set(!open())"
@@ -50,7 +53,7 @@ import { RollingCount } from "../rolling-count/rolling-count";
 				<ng-container [ngTemplateOutlet]="marker" />
 			</button>
 			@if (open()) {
-				<span class="popover" [id]="nameId()">{{ player().name }}</span>
+				<span class="popover" [id]="nameId()"><rq-player-name [name]="player().name" /></span>
 			}
 		} @else {
 			<div
@@ -60,9 +63,11 @@ import { RollingCount } from "../rolling-count/rolling-count";
 				[class.pulse]="pulsing()"
 			>
 				<ng-container [ngTemplateOutlet]="picture" />
-				<span class="visually-hidden">{{ spoken() }}</span>
+				<span class="visually-hidden"><rq-message [message]="spoken()" /></span>
 				<p class="text" aria-hidden="true">
-					<span class="name" [title]="player().name">{{ player().name }}</span>
+					<span class="name" [title]="player().name"
+						><rq-player-name [name]="player().name"
+					/></span>
 					<span class="count"
 						><rq-rolling-count [value]="player().tiles" [delay]="countDelay()" />
 						{{ player().tiles === 1 ? "tile" : "tiles" }}</span
@@ -114,6 +119,7 @@ export class PlayerPill {
 	protected readonly nameId = computed(() => `player-name-${this.player().seat}`);
 	/** All of the pill in words. */
 	protected readonly spoken = computed(() => playerName(this.player()));
+	protected readonly label = computed(() => plainText(this.spoken()));
 
 	constructor() {
 		// A press or a focus anywhere else closes the name, so only one is open at a time.

@@ -25,15 +25,18 @@
 	font-size: var(--fs-13);
 }
 
-.name {
+.name,
+.forget {
 	display: grid;
+	/* A long name must not make it wider. */
+	grid-template-columns: minmax(0, 1fr);
 	gap: var(--space-8);
 	padding-top: var(--space-16);
 	border-top: var(--line-w) solid var(--line);
 }
 
-.current {
-	overflow-wrap: anywhere;
+.forget-me {
+	justify-self: start;
 }
 
 .field,

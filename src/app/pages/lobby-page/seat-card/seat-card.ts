@@ -12,12 +12,13 @@ import {
 } from "@angular/core";
 import { Avatar } from "../../../shared/ui/avatar/avatar";
 import { Icon } from "../../../shared/ui/icon/icon";
+import { PlayerName } from "../../../shared/ui/player-name/player-name";
 import type { SeatSlot } from "../lobby-view";
 
 /** One seat of the lobby: who sits there, or that it is free. */
 @Component({
 	selector: "app-seat-card",
-	imports: [Avatar, Icon],
+	imports: [Avatar, Icon, PlayerName],
 	templateUrl: "./seat-card.html",
 	styleUrl: "./seat-card.css",
 	changeDetection: ChangeDetectionStrategy.OnPush,

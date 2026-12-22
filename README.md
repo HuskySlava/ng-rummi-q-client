@@ -16,4 +16,5 @@ The Angular client for Rummi Q, an original tile rummy game for 2 to 4 players. 
 - [Design](docs/DESIGN.md): how it looks, moves and sounds
 - [Rules](docs/RULES.md): the rules of the game
 - [Protocol](docs/PROTOCOL.md): the contract with the server
+- [Security](docs/SECURITY.md): what the client protects and what it doesn't
 - [CLAUDE.md](CLAUDE.md): layout and conventions of this repo

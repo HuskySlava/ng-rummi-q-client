@@ -12,6 +12,7 @@ import {
 	signal,
 	viewChild,
 } from "@angular/core";
+import { inviteLink } from "../../../shared/lobby-code";
 import { Icon } from "../../../shared/ui/icon/icon";
 
 const COPIED_MS = 2000;
@@ -35,7 +36,10 @@ export class Invite {
 	private readonly linkField = viewChild<ElementRef<HTMLInputElement>>("linkField");
 	private timer: ReturnType<typeof setTimeout> | undefined;
 
-	protected readonly link = computed(() => `${this.document.location.origin}/lobby/${this.code()}`);
+	/** `null` when the code isn't valid. Then there is nothing to share. */
+	protected readonly link = computed(() =>
+		inviteLink(this.document.location.origin, this.code()),
+	);
 	protected readonly copied = signal(false);
 	/** Shows the link itself, to copy by hand. */
 	protected readonly byHand = signal(false);
@@ -45,7 +49,7 @@ export class Invite {
 		this.destroyRef.onDestroy(() => clearTimeout(this.timer));
 	}
 
-	protected async copy(): Promise<void> {
+	protected async copy(link: string): Promise<void> {
 		// Only there on a secure page, whatever its type says.
 		const clipboard: Clipboard | undefined = navigator.clipboard;
 		if (!clipboard) {
@@ -53,7 +57,7 @@ export class Invite {
 			return;
 		}
 		try {
-			await clipboard.writeText(this.link());
+			await clipboard.writeText(link);
 		} catch {
 			this.showLink();
 			return;
@@ -67,9 +71,9 @@ export class Invite {
 		this.timer = setTimeout(() => this.copied.set(false), COPIED_MS);
 	}
 
-	protected async share(): Promise<void> {
+	protected async share(link: string): Promise<void> {
 		try {
-			await navigator.share({ title: "Rummi Q", url: this.link() });
+			await navigator.share({ title: "Rummi Q", url: link });
 		} catch (error) {
 			// Closing the share sheet is a choice, not a failure.
 			if (!(error instanceof DOMException && error.name === "AbortError")) {

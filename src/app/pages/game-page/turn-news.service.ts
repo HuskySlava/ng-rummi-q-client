@@ -8,6 +8,7 @@ import {
 } from "@angular/core";
 import type { StateMessage } from "../../shared/api/protocol";
 import { T_BASE } from "../../shared/motion/motion-tokens";
+import type { Message } from "../../shared/ui/message/message-parts";
 import { ToastService } from "../../shared/ui/toast/toast.service";
 import { RoomConnection } from "../room-shell/room-connection";
 import { DragService } from "./drag/drag.service";
@@ -38,7 +39,7 @@ export class TurnNews {
 	private readonly title = inject(TurnTitle);
 	private readonly toasts = inject(ToastService);
 
-	private readonly currentLine = signal<{ readonly id: number; readonly text: string } | null>(
+	private readonly currentLine = signal<{ readonly id: number; readonly text: Message } | null>(
 		null,
 	);
 	private readonly currentBanner = signal<object | null>(null);

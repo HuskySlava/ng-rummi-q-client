@@ -1,5 +1,6 @@
 import { DestroyRef, inject, Injectable, signal } from "@angular/core";
 import { AnnounceService } from "../../a11y/announce.service";
+import type { Message } from "../message/message-parts";
 
 /** How long a toast stays. */
 export const TOAST_MS = 4000;
@@ -8,7 +9,7 @@ export const TOAST_MS = 4000;
 export interface ToastMessage {
 	/** A new one for every `show`, also with the same text. */
 	readonly id: number;
-	readonly text: string;
+	readonly text: Message;
 }
 
 /**
@@ -33,7 +34,7 @@ export class ToastService {
 	 * Shows a message for the full time, instead of the one that is there. With `silent` it isn't
 	 * read out, because something else says it already.
 	 */
-	show(text: string, { silent = false } = {}): void {
+	show(text: Message, { silent = false } = {}): void {
 		if (!silent) {
 			this.announce.say(text);
 		}
