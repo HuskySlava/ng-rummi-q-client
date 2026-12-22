@@ -1,10 +1,20 @@
 # Rummi Q client
 
+[![CI](../../actions/workflows/ci.yml/badge.svg)](../../actions/workflows/ci.yml)
+
 The Angular client for Rummi Q, an original tile rummy game for 2 to 4 players. It is not affiliated with any other product. The server is in the repo `go-rummi-q-server`.
 
 You can play against bots, or create a game and send its link to friends. The app works on phones, tablets and computers, and it can be installed.
 
-## Run it
+## Run everything with Docker
+
+1. Clone both repos side by side: this one as `client`, and `go-rummi-q-server` as `server`.
+2. In `client`, run `docker compose up --build`.
+3. Open `http://localhost:8080`.
+
+This starts Redis, the server and the client. If the server is in another folder, set `SERVER_CONTEXT` to its path, such as `SERVER_CONTEXT=../go-rummi-q-server docker compose up --build`.
+
+## Run it for development
 
 1. Start the server from `go-rummi-q-server`. The client expects it at `http://localhost:3000`, as `proxy.conf.json` says.
 2. Run `npm ci` once.

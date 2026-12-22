@@ -1,0 +1,70 @@
+# The whole game at http://localhost:8080. Only the client has a published port.
+name: rummi-q
+
+services:
+  redis:
+    image: redis:7-alpine
+    # Without capabilities the entrypoint can't switch to this user itself.
+    user: redis
+    volumes:
+      - redis-data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 256m
+    restart: unless-stopped
+    networks: [game]
+
+  # Its health check is in the Dockerfile of the server.
+  server:
+    build:
+      context: ${SERVER_CONTEXT:-../server}
+    environment:
+      RQ_REDIS_ADDR: redis:6379
+      RQ_TRUST_PROXY: "1"
+      RQ_ALLOWED_ORIGINS: http://localhost:8080
+    depends_on:
+      redis:
+        condition: service_healthy
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 256m
+    restart: unless-stopped
+    networks: [game]
+
+  client:
+    build:
+      context: .
+    ports: ["8080:8080"]
+    depends_on:
+      server:
+        condition: service_healthy
+        # nginx looks up the address of the server only when it starts.
+        restart: true
+    read_only: true
+    tmpfs:
+      - /tmp
+      # The entrypoint writes the final nginx config here.
+      - /etc/nginx/conf.d:uid=101,gid=101,mode=0755
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 128m
+    restart: unless-stopped
+    networks: [game]
+
+networks:
+  game:
+    driver: bridge
+
+volumes:
+  redis-data:
