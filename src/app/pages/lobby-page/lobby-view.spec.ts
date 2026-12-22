@@ -50,7 +50,7 @@ describe("lobby view", () => {
 
 		it("names the first player who isn't ready", () => {
 			const state = withSeats(ada, seat(2, "Grace"), seat(3, "Alan"));
-			expect(startProblem(state)).toBe("Waiting for Grace");
+			expect(startProblem(state)).toEqual(["Waiting for ", { name: "Grace" }]);
 		});
 
 		it("says you when it is me", () => {

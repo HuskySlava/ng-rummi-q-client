@@ -83,7 +83,11 @@
 				}
 			</div>
 			@if (isHost()) {
-				<p id="start-problem" class="problem">{{ startProblem() }}</p>
+				<p id="start-problem" class="problem">
+					@if (startProblem(); as problem) {
+						<rq-message [message]="problem" />
+					}
+				</p>
 			}
 			<p class="error">{{ notice() }}</p>
 		} @else if (!reconnecting()) {

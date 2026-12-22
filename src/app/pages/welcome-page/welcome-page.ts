@@ -6,12 +6,14 @@ import {
 	computed,
 	DestroyRef,
 	DOCUMENT,
+	effect,
 	ElementRef,
 	inject,
 	Injector,
 	input,
 	linkedSignal,
 	signal,
+	untracked,
 	viewChild,
 } from "@angular/core";
 import { type Params, Router, RouterLink } from "@angular/router";
@@ -20,7 +22,7 @@ import { ApiError, isUnreachable, toApiError } from "../../shared/api/api-error"
 import { LobbyApi } from "../../shared/api/lobby-api";
 import type { ErrorCode, TurnSeconds } from "../../shared/api/protocol";
 import { SessionService } from "../../shared/api/session.service";
-import { cleanLobbyCode, LOBBY_CODE_LENGTH } from "../../shared/lobby-code";
+import { LOBBY_CODE_LENGTH, parseLobbyCode } from "../../shared/lobby-code";
 import { SettingsSheet } from "../../shared/settings/settings-sheet";
 import { EmptyState } from "../../shared/ui/empty-state/empty-state";
 import { Icon } from "../../shared/ui/icon/icon";
@@ -63,9 +65,12 @@ export class WelcomePage {
 	private readonly router = inject(Router);
 	private readonly session = inject(SessionService);
 
-	/** The code of an invite, from `?join=`. An address can hold anything, so it is cleaned. */
-	readonly join = input("", {
-		transform: (value: unknown) => (typeof value === "string" ? cleanLobbyCode(value) : ""),
+	/** What `?join=` says. An address can hold anything, also the same parameter twice. */
+	readonly join = input<unknown>();
+	/** The code of an invite, or an empty text without a valid one. */
+	private readonly invite = computed(() => {
+		const join = this.join();
+		return typeof join === "string" ? (parseLobbyCode(join) ?? "") : "";
 	});
 
 	private readonly nameField = viewChild<ElementRef<HTMLInputElement>>("nameField");
@@ -75,7 +80,7 @@ export class WelcomePage {
 	protected readonly name = computed(() => this.draft() ?? this.session.player()?.name ?? "");
 	protected readonly problem = computed(() => nameProblem(this.name()));
 
-	protected readonly code = linkedSignal(() => this.join());
+	protected readonly code = linkedSignal(() => this.invite());
 	protected readonly codeComplete = computed(() => this.code().length === LOBBY_CODE_LENGTH);
 
 	protected readonly busy = signal<Action | null>(null);
@@ -92,8 +97,13 @@ export class WelcomePage {
 
 	constructor() {
 		afterRenderEffect(() => {
-			if (this.join() !== "") {
+			if (this.invite() !== "") {
 				this.nameField()?.nativeElement.focus();
+			}
+		});
+		effect(() => {
+			if (this.join() !== undefined && this.invite() === "") {
+				untracked(() => this.dropJoin());
 			}
 		});
 		// The form is there meanwhile: most of the time all is well.
@@ -102,6 +112,16 @@ export class WelcomePage {
 			if (!there && !this.destroyRef.destroyed && this.busy() === null) {
 				this.showUnreachable(this.formHasFocus());
 			}
+		});
+	}
+
+	/** Takes a `?join=` that is no code out of the address, and keeps the rest of it. */
+	private dropJoin(): void {
+		void this.router.navigate([], {
+			queryParams: { join: null },
+			queryParamsHandling: "merge",
+			preserveFragment: true,
+			replaceUrl: true,
 		});
 	}
 

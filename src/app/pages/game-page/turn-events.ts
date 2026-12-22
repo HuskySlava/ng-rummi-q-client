@@ -1,4 +1,5 @@
 import type { LastMove, SeatState, StateMessage } from "../../shared/api/protocol";
+import type { Message } from "../../shared/ui/message/message-parts";
 import { isMyTurn } from "./game-view";
 
 /**
@@ -24,20 +25,20 @@ export function describeLast(
 	last: LastMove,
 	seats: readonly SeatState[],
 	mySeat: number,
-): string | null {
+): Message | null {
 	if (last.seat === mySeat) {
 		return null;
 	}
-	const name = seats.find((one) => one.seat === last.seat)?.name ?? "A player";
+	const who = { name: seats.find((one) => one.seat === last.seat)?.name ?? "A player" };
 	switch (last.action) {
 		case "play":
-			return `${name} played ${last.tiles.length} ${last.tiles.length === 1 ? "tile" : "tiles"}`;
+			return [who, ` played ${last.tiles.length} ${last.tiles.length === 1 ? "tile" : "tiles"}`];
 		case "draw":
-			return `${name} drew a tile`;
+			return [who, " drew a tile"];
 		case "pass":
-			return `${name} passed`;
+			return [who, " passed"];
 		case "timeout":
-			return `${name} ran out of time`;
+			return [who, " ran out of time"];
 	}
 }
 

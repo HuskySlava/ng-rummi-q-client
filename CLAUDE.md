@@ -6,6 +6,7 @@ Angular client for Rummi Q, an original tile rummy game for 2 to 4 players. The 
 - `docs/DESIGN.md`: how it looks, moves and sounds. Follow it exactly.
 - `docs/RULES.md`: the rules of the game.
 - `docs/PROTOCOL.md`: the HTTP and WebSocket contract with the server. It is fixed: the server is built from the same text. Don't change message shapes or add fields.
+- `docs/SECURITY.md`: what the client protects, and how to show names, use codes and store things.
 
 ## Layout
 - `src/app/pages`: one folder per screen.

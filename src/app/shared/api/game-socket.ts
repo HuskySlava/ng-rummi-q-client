@@ -1,8 +1,8 @@
 import { inject, Injectable, InjectionToken, type OnDestroy, signal } from "@angular/core";
 import { ApiConfig } from "./api-config";
-import { OWN_MESSAGES } from "./api-error";
+import { OWN_MESSAGES, withoutToken } from "./api-error";
 import type { ClientMessage, ErrorCode, GameAction, ProtocolError, StateMessage } from "./protocol";
-import { isErrorMessage, isStateMessage } from "./protocol-guards";
+import { isErrorMessage, isPongMessage, isStateMessage } from "./protocol-guards";
 import { SessionService } from "./session.service";
 
 const PING_MS = 20_000;
@@ -70,6 +70,7 @@ export class GameSocket implements OnDestroy {
 	private readonly currentState = signal<StateMessage | null>(null);
 	private readonly currentError = signal<SocketError | null>(null);
 	private readonly currentDrops = signal(0);
+	private readonly currentRefused = signal(0);
 
 	/** The socket in use. Events from any other socket are ignored. */
 	private socket: WebSocket | null = null;
@@ -87,6 +88,8 @@ export class GameSocket implements OnDestroy {
 	readonly lastError = this.currentError.asReadonly();
 	/** Goes up when the connection is lost, and with every try to open it again that fails. */
 	readonly drops = this.currentDrops.asReadonly();
+	/** How many messages of the server were refused, because they don't follow the protocol. */
+	readonly refused = this.currentRefused.asReadonly();
 
 	/** Connects to a lobby, instead of the current one if there is one. Needs a player. */
 	connect(code: string): void {
@@ -163,8 +166,15 @@ export class GameSocket implements OnDestroy {
 			if (FINAL_CODES.has(message.error.code)) {
 				this.close();
 			}
+		} else if (!isPongMessage(message)) {
+			this.refuse();
 		}
-		// A `pong` needs no answer, and anything else is not for this version of the client.
+	}
+
+	/** Only counts the message. The console never gets what is in it: that could be anything. */
+	private refuse(): void {
+		this.currentRefused.update((count) => count + 1);
+		console.warn(`Refused a server message (${this.currentRefused()} so far).`);
 	}
 
 	private dropped(): void {
@@ -188,7 +198,10 @@ export class GameSocket implements OnDestroy {
 
 	private report(error: ProtocolError): void {
 		this.errorCount++;
-		this.currentError.set({ error, count: this.errorCount });
+		this.currentError.set({
+			error: withoutToken(error, this.session.player()?.token),
+			count: this.errorCount,
+		});
 	}
 
 	private write(message: ClientMessage): void {

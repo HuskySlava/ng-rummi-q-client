@@ -48,7 +48,10 @@
 /* As high as the button that it stands for. */
 .waiting {
 	display: grid;
+	/* A long name must not make it wider. */
+	grid-template-columns: minmax(0, 1fr);
 	place-items: center;
+	min-width: 0;
 	min-height: calc(var(--touch) + var(--space-8));
 	color: var(--text-2);
 	overflow-wrap: anywhere;

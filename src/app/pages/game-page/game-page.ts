@@ -23,6 +23,7 @@ import { LayoutService } from "../../shared/layout/layout.service";
 import { MotionService } from "../../shared/motion/motion.service";
 import { ConfirmDialog } from "../../shared/ui/confirm-dialog/confirm-dialog";
 import { EmptyState } from "../../shared/ui/empty-state/empty-state";
+import { MessageText } from "../../shared/ui/message/message";
 import { TileStack } from "../../shared/ui/tile-stack/tile-stack";
 import { RoomConnection } from "../room-shell/room-connection";
 import { CoachTip } from "./coach-tip/coach-tip";
@@ -67,6 +68,7 @@ const NO_TILES: readonly TileId[] = [];
 		GameMenu,
 		GameOver,
 		GameTable,
+		MessageText,
 		PlayerPill,
 		TileRack,
 		TileStack,

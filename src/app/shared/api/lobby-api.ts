@@ -33,6 +33,7 @@ export class LobbyApi {
 				headers: bearer(player.token),
 			}),
 			isLobbyCreated,
+			player.token,
 		);
 	}
 

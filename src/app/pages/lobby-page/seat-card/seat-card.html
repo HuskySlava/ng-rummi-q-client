@@ -1,7 +1,7 @@
 @if (taken(); as player) {
 	<div class="content taken" animate.enter="enter" animate.leave="leave">
 		<rq-avatar [name]="player.name" [seat]="player.seat" />
-		<p class="name">{{ player.name }}</p>
+		<p class="name"><rq-player-name [name]="player.name" /></p>
 		<p class="tags">
 			@if (player.isYou) {
 				<span class="pill">You</span>

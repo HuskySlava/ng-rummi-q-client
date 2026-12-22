@@ -1,7 +1,7 @@
 import { HttpClient } from "@angular/common/http";
 import { inject, Injectable, InjectionToken, signal } from "@angular/core";
 import { ApiConfig } from "./api-config";
-import { toApiError } from "./api-error";
+import { ownError, toApiError } from "./api-error";
 import { bearer, request } from "./api-request";
 import type { CreatePlayerRequest, PlayerCreated } from "./protocol";
 import { isMe, isPlayerCreated } from "./protocol-guards";
@@ -30,6 +30,8 @@ export class SessionService {
 	/** Settles when the saved player is checked. Never rejects. */
 	private readonly checked: Promise<void>;
 	private creating: Promise<PlayerCreated> | null = null;
+	/** Goes up with every `forget`, so the late answer to a call from before isn't kept. */
+	private generation = 0;
 
 	/** My player, or `null` before there is one. */
 	readonly player = this.current.asReadonly();
@@ -60,26 +62,42 @@ export class SessionService {
 		return this.createOnce(name);
 	}
 
-	/** Forgets my player here. The server is not told. */
+	/** Forgets my player here, also one that is being created. The server is not told. */
 	forget(): void {
+		this.generation++;
+		this.creating = null;
+		this.clear();
+	}
+
+	private clear(): void {
 		this.current.set(null);
 		this.removeSaved();
 	}
 
 	/** Calls at the same time share one request. */
 	private createOnce(name: string): Promise<PlayerCreated> {
-		this.creating ??= this.create(name).finally(() => {
-			this.creating = null;
+		if (this.creating) {
+			return this.creating;
+		}
+		const creating = this.create(name).finally(() => {
+			if (this.creating === creating) {
+				this.creating = null;
+			}
 		});
-		return this.creating;
+		this.creating = creating;
+		return creating;
 	}
 
 	private async create(name: string): Promise<PlayerCreated> {
+		const { generation } = this;
 		const body: CreatePlayerRequest = { name: name.trim() };
 		const player = await request(
 			this.http.post<unknown>(`${this.config.httpBase}/players`, body),
 			isPlayerCreated,
 		);
+		if (generation !== this.generation) {
+			throw ownError("unauthorized");
+		}
 		this.keep(player);
 		return player;
 	}
@@ -92,6 +110,7 @@ export class SessionService {
 					headers: bearer(saved.token),
 				}),
 				isMe,
+				saved.token,
 			);
 			if (isCurrent() && me.name !== saved.name) {
 				this.keep({ ...saved, name: me.name });
@@ -99,7 +118,8 @@ export class SessionService {
 		} catch (error) {
 			// Any other error says nothing about the token, so the player stays.
 			if (toApiError(error).code === "unauthorized" && isCurrent()) {
-				this.forget();
+				// Not `forget`: a new player that is on its way takes this one's place.
+				this.clear();
 			}
 		}
 	}

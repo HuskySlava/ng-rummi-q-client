@@ -14,6 +14,7 @@ import { GameSocket, type SocketStatus } from "../../shared/api/game-socket";
 import type { GameAction, StateMessage } from "../../shared/api/protocol";
 import { EmptyState } from "../../shared/ui/empty-state/empty-state";
 import { Icon } from "../../shared/ui/icon/icon";
+import { MessageText } from "../../shared/ui/message/message";
 import { RoomConnection } from "../room-shell/room-connection";
 import { Invite } from "./invite/invite";
 import { botCount, SEATS_TOTAL, seatSlots, startProblem } from "./lobby-view";
@@ -30,7 +31,7 @@ type View = "failed" | "setup" | "opening" | "connecting" | "lobby";
 /** The waiting room at `/lobby/:code`: invite people, add bots, get ready and start. */
 @Component({
 	selector: "app-lobby-page",
-	imports: [EmptyState, Icon, Invite, SeatCard],
+	imports: [EmptyState, Icon, Invite, MessageText, SeatCard],
 	templateUrl: "./lobby-page.html",
 	styleUrl: "./lobby-page.css",
 	changeDetection: ChangeDetectionStrategy.OnPush,

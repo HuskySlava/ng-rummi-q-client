@@ -6,7 +6,7 @@ export type MotionSetting = "on" | "off";
 /** `auto` fits the tiles to the screen. `larger` makes them one step bigger. */
 export type TileSizeSetting = "auto" | "larger";
 
-// The inline script in `src/index.html` reads the same key.
+// The script `public/theme-init.js` reads the same key.
 const STORAGE_KEY = "rummi-q.settings";
 
 /** Holds the player's own settings and remembers them for the next visit. */

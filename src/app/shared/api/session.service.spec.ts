@@ -189,6 +189,43 @@ describe("SessionService", () => {
 			expect(savedPlayer()).toEqual(ADA);
 		});
 
+		it("does not keep a new player that arrives after I was forgotten", async () => {
+			const session = start();
+			expectCheck().flush({ player_id: "p_1", name: "Ada" });
+			const late = session.replacePlayer("Linus");
+			const call = expectCreate();
+			session.forget();
+			call.flush(LINUS);
+			await expect(late).rejects.toMatchObject({ code: "unauthorized" });
+			expect(session.player()).toBeNull();
+			expect(saved.size).toBe(0);
+		});
+
+		it("starts a new request after I was forgotten, and keeps only that player", async () => {
+			const session = start();
+			expectCheck().flush({ player_id: "p_1", name: "Ada" });
+			const late = session.replacePlayer("Ada");
+			const first = expectCreate();
+			session.forget();
+			const result = session.replacePlayer("Linus");
+			const second = expectCreate();
+			first.flush(ADA);
+			await expect(late).rejects.toMatchObject({ code: "unauthorized" });
+			second.flush(LINUS);
+			expect(await result).toEqual(LINUS);
+			expect(savedPlayer()).toEqual(LINUS);
+		});
+
+		it("keeps a new player when the server refuses the old one meanwhile", async () => {
+			const session = start();
+			const result = session.replacePlayer("Linus");
+			expectCheck().flush(UNAUTHORIZED, { status: 401, statusText: "Unauthorized" });
+			await settle();
+			expectCreate().flush(LINUS);
+			expect(await result).toEqual(LINUS);
+			expect(session.player()).toEqual(LINUS);
+		});
+
 		it("does not bring back a player forgotten during the check", async () => {
 			const session = start();
 			session.forget();

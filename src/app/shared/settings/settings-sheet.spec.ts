@@ -9,6 +9,7 @@ import { AudioEngine } from "../sound/audio-engine";
 import { fakeDialog } from "../testing/fake-dialog";
 import { fakeStorage } from "../testing/fake-storage";
 import { FakeWait } from "../testing/fake-wait";
+import { RELOAD_HOME } from "./forget-device";
 import { SettingsSheet } from "./settings-sheet";
 
 const ADA: PlayerCreated = { player_id: "p_1", name: "Ada", token: "tok_1" };
@@ -21,6 +22,8 @@ describe("SettingsSheet", () => {
 	let values: Map<string, string>;
 	let replacePlayer: ReturnType<typeof vi.fn<(name: string) => Promise<PlayerCreated>>>;
 	let restart: ReturnType<typeof vi.fn>;
+	let forget: ReturnType<typeof vi.fn>;
+	let reload: ReturnType<typeof vi.fn>;
 	let fixture: ComponentFixture<SettingsSheet>;
 	let element: HTMLElement;
 	let speech: FakeWait;
@@ -32,6 +35,8 @@ describe("SettingsSheet", () => {
 		vi.stubGlobal("localStorage", fakeStorage(values));
 		player.set(ADA);
 		restart = vi.fn();
+		forget = vi.fn();
+		reload = vi.fn();
 		replacePlayer = vi.fn(() => {
 			player.set(LINUS);
 			return Promise.resolve(LINUS);
@@ -51,7 +56,8 @@ describe("SettingsSheet", () => {
 		TestBed.configureTestingModule({
 			providers: [
 				speech.provider,
-				{ provide: SessionService, useValue: { player, replacePlayer } },
+				{ provide: SessionService, useValue: { player, replacePlayer, forget } },
+				{ provide: RELOAD_HOME, useValue: reload },
 				{ provide: Coach, useValue: { restart } },
 				{ provide: AudioEngine, useValue: { state: "none", open: vi.fn() } },
 			],
@@ -164,6 +170,66 @@ describe("SettingsSheet", () => {
 		fixture.componentInstance.dismiss.subscribe(dismiss);
 		await press("Close");
 		expect(dismiss).toHaveBeenCalledTimes(1);
+	});
+
+	describe("forget me", () => {
+		const FORGET = "Forget me on this device";
+		const WARNING =
+			"This removes your name and settings from this device. You can't get this profile back.";
+
+		it("asks in the same sheet, and then does it once", async () => {
+			await render();
+			expect(text()).not.toContain(WARNING);
+			await press(FORGET);
+			expect(text()).toContain(WARNING);
+			expect(element.querySelectorAll("dialog").length).toBe(1);
+			expect(document.activeElement).toBe(button("Cancel"));
+			expect(forget).not.toHaveBeenCalled();
+			await press("Forget me");
+			expect(forget).toHaveBeenCalledTimes(1);
+			expect(reload).toHaveBeenCalledTimes(1);
+		});
+
+		it("changes nothing after Cancel", async () => {
+			values.set("rq-theme", "dark");
+			await render();
+			await press(FORGET);
+			await press("Cancel");
+			expect(text()).not.toContain(WARNING);
+			expect(document.activeElement).toBe(button(FORGET));
+			expect(forget).not.toHaveBeenCalled();
+			expect(reload).not.toHaveBeenCalled();
+			expect(values.get("rq-theme")).toBe("dark");
+		});
+
+		it("is there during a game, but not without a player", async () => {
+			await render(true);
+			expect(findButton(FORGET)).toBeDefined();
+			player.set(null);
+			await settle();
+			expect(findButton(FORGET)).toBeUndefined();
+		});
+
+		it("waits while my name changes, also when it asked already", async () => {
+			let answer!: (created: PlayerCreated) => void;
+			replacePlayer.mockReturnValue(new Promise((resolve) => (answer = resolve)));
+			await render();
+			await typeName("Linus");
+			await press("Change name");
+			button("Start new profile").click();
+			await settle();
+			expect(button(FORGET).disabled).toBe(true);
+			answer(LINUS);
+			await settle();
+
+			await press(FORGET);
+			replacePlayer.mockReturnValue(new Promise(() => undefined));
+			await typeName("Grace");
+			await press("Change name");
+			button("Start new profile").click();
+			await settle();
+			expect(button("Forget me").disabled).toBe(true);
+		});
 	});
 
 	describe("my name", () => {

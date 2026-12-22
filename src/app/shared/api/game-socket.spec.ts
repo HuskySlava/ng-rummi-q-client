@@ -157,18 +157,77 @@ describe("GameSocket", () => {
 			expect(game.status()).toBe("open");
 		});
 
-		it("ignores what it doesn't know", () => {
-			const socket = open();
-			socket.onmessage?.({ data: "{" });
-			socket.onmessage?.({ data: new ArrayBuffer(1) });
-			socket.receive(null);
-			socket.receive({ type: "pong" });
-			socket.receive({ type: "news" });
-			socket.receive({ type: "state", version: 99 });
-			socket.receive(error("teapot"));
-			expect(game.state()).toBeNull();
-			expect(game.lastError()).toBeNull();
-			expect(game.status()).toBe("open");
+		describe("that don't follow the protocol", () => {
+			let warn: ReturnType<typeof vi.spyOn>;
+
+			beforeEach(() => {
+				warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
+			});
+
+			afterEach(() => warn.mockRestore());
+
+			/** The example with a change in its game, or elsewhere. */
+			const bad = (game: object, more: object = {}) => {
+				const full = example as { game: object };
+				return JSON.stringify({ ...example, version: 99, game: { ...full.game, ...game }, ...more });
+			};
+			const you = (rack: unknown[]) => ({ you: { seat: 1, rack, melded: true } });
+			const seats = (...numbers: number[]) => {
+				const [first] = (example as { seats: object[] }).seats;
+				return { seats: numbers.map((seat) => ({ ...first, seat })) };
+			};
+
+			it.each<[string, () => unknown]>([
+				["an unknown tile", () => bad({}, you(["x99z"]))],
+				["the same tile twice", () => bad({}, you(["r01a", "r01a"]))],
+				["5 seats", () => bad({}, seats(0, 1, 2, 3, 4))],
+				["seat 99", () => bad({}, seats(0, 99))],
+				["turn of seat 99", () => bad({ turn_seat: 99 })],
+				["a rack of 500 tiles", () => bad({}, you(Array(500).fill("r01a")))],
+				["a table of 500 melds", () => bad({ table: Array(500).fill(["r01a"]) })],
+				["a negative pool", () => bad({ pool: -1 })],
+				["an end of the turn that is no date", () => bad({ turn_ends_at: "soon" })],
+				["half a state", () => '{"type":"state","version":99}'],
+				["an unknown type", () => '{"type":"news"}'],
+				["an unknown error", () => JSON.stringify(error("teapot"))],
+				["no object", () => "null"],
+				["no JSON", () => '{"secret'],
+				["no text", () => new ArrayBuffer(1)],
+			])("are refused and only counted: %s", (_, data) => {
+				const socket = open();
+				socket.receive(state(41));
+				socket.receive(error("not_your_turn"));
+				const before = [game.state(), game.lastError(), game.status(), game.drops()];
+
+				socket.onmessage?.({ data: data() });
+				expect(game.refused()).toBe(1);
+				[game.state(), game.lastError(), game.status(), game.drops()].forEach((now, index) =>
+					expect(now).toBe(before[index]),
+				);
+				expect(warn.mock.calls).toEqual([["Refused a server message (1 so far)."]]);
+
+				socket.onmessage?.({ data: data() });
+				expect(warn.mock.calls[1]).toEqual(["Refused a server message (2 so far)."]);
+			});
+
+			it("don't make the next retry come sooner", () => {
+				open().onclose?.();
+				expectRetryAfter(500);
+				latest().onopen?.();
+				latest().receive({ type: "news" });
+				latest().onclose?.();
+				expectRetryAfter(1000);
+			});
+
+			it("aren't a pong, an old state or a state with extra fields", () => {
+				const socket = open();
+				socket.receive({ type: "pong" });
+				socket.receive({ ...state(41), extra: 1 });
+				socket.receive(state(40));
+				expect(game.state()?.version).toBe(41);
+				expect(game.refused()).toBe(0);
+				expect(warn).not.toHaveBeenCalled();
+			});
 		});
 
 		it("sends an action only while open", () => {

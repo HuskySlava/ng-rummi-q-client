@@ -1,5 +1,6 @@
 import type { GameState, LastMove, StateMessage } from "../../shared/api/protocol";
 import { finishedExample, playingExample } from "../../shared/testing/fake-game-socket";
+import { plainText } from "../../shared/ui/message/message-parts";
 import {
 	describeLast,
 	iRanOutOfTime,
@@ -61,7 +62,11 @@ describe("turn events", () => {
 		[{ seat: ME, action: "draw", tiles: [] }, null],
 		[MY_TIMEOUT, null],
 	])("describes %j", (last, text) => {
-		expect(describeLast(last, playing.seats, ME)).toBe(text);
+		const message = describeLast(last, playing.seats, ME);
+		expect(message && plainText(message)).toBe(text);
+		if (message) {
+			expect(message[0]).toEqual({ name: last.seat === ADA ? "Ada" : "Bot Juno" });
+		}
 	});
 
 	describe("turnStarted", () => {

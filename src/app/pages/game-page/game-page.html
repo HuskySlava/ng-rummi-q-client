@@ -62,7 +62,7 @@
 		<p class="last">
 			@if (news.line(); as line) {
 				@for (one of [line]; track one.id) {
-					<span class="last-move">{{ one.text }}</span>
+					<span class="last-move"><rq-message [message]="one.text" /></span>
 				}
 			}
 		</p>

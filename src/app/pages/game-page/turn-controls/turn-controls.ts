@@ -3,6 +3,7 @@ import { FIRST_MELD_MIN, type SortBy } from "../../../game/draft";
 import type { TurnTime } from "../../../shared/time/turn-timer";
 import { TimerRing } from "../../../shared/timer-ring/timer-ring";
 import { Icon } from "../../../shared/ui/icon/icon";
+import { MessageText } from "../../../shared/ui/message/message";
 import type { MainAction } from "../game-view";
 
 const SORT_LABELS: Record<SortBy, string> = {
@@ -17,7 +18,7 @@ const SORT_LABELS: Record<SortBy, string> = {
  */
 @Component({
 	selector: "app-turn-controls",
-	imports: [Icon, TimerRing],
+	imports: [Icon, MessageText, TimerRing],
 	templateUrl: "./turn-controls.html",
 	styleUrl: "./turn-controls.css",
 	changeDetection: ChangeDetectionStrategy.OnPush,

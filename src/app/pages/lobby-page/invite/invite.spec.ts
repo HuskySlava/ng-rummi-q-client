@@ -92,6 +92,14 @@ describe("Invite", () => {
 		expect(label()).toBe("Copy invite link");
 	});
 
+	it("offers no link for a code that isn't valid", async () => {
+		await render();
+		fixture.componentRef.setInput("code", "//evil.example");
+		await settle();
+		expect(buttons()).toEqual([]);
+		expect(field()).toBeNull();
+	});
+
 	it("leaves no timer behind", async () => {
 		stubClipboard(() => Promise.resolve());
 		await render();

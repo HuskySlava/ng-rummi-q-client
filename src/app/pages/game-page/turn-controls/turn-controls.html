@@ -22,7 +22,7 @@
 			}
 		</div>
 	} @else {
-		<p class="waiting">Waiting for {{ waitingFor() }}</p>
+		<p class="waiting"><rq-message [message]="['Waiting for ', { name: waitingFor() }]" /></p>
 	}
 	<button type="button" class="btn tool" [disabled]="!canUndo()" (click)="undo.emit()">
 		<rq-icon name="undo" [size]="16" /><span class="tool-label">Undo</span>

@@ -1,5 +1,6 @@
 import type { GameState, LastMove, StateMessage } from "../shared/api/protocol";
 import { finishedExample, playingExample } from "../shared/testing/fake-game-socket";
+import { joinMessages, plainText } from "../shared/ui/message/message-parts";
 import {
 	describeDrop,
 	describeProblems,
@@ -52,10 +53,11 @@ describe("names", () => {
 	it("names the rack, the players and the places", () => {
 		expect([rackName(14), rackName(1)]).toEqual(["Your rack, 14 tiles", "Your rack, 1 tile"]);
 		const ada = { name: "Ada", tiles: 9, connected: true, onTurn: false };
-		expect(playerName(ada)).toBe("Ada, 9 tiles");
-		expect(playerName({ ...ada, tiles: 1, connected: false, onTurn: true })).toBe(
-			"Ada, 1 tile, away, playing now",
-		);
+		expect(playerName(ada)).toEqual([{ name: "Ada" }, ", 9 tiles"]);
+		expect(playerName({ ...ada, tiles: 1, connected: false, onTurn: true })).toEqual([
+			{ name: "Ada" },
+			", 1 tile, away, playing now",
+		]);
 		expect(placeName({ kind: "meld", meld: 1, index: 2 }, [[], RUN])).toBe(
 			"Meld 1, position 3.",
 		);
@@ -110,25 +112,29 @@ describe("describeState", () => {
 	});
 
 	it.each<[LastMove["action"], string[], string]>([
-		["play", ["r09b", "j1"], "Ada played red 9, joker."],
-		["draw", [], "Ada drew a tile."],
-		["pass", [], "Ada passed."],
-		["timeout", [], "Ada ran out of time."],
+		["play", ["r09b", "j1"], " played red 9, joker."],
+		["draw", [], " drew a tile."],
+		["pass", [], " passed."],
+		["timeout", [], " ran out of time."],
 	])("says that another player did: %s", (action, tiles, text) => {
 		const before = next({ turn_seat: 0 });
 		const after = { ...next({ last: { seat: 0, action, tiles } }), version: 90 };
-		expect(describeState(before, after)).toEqual([text, "Your turn."]);
+		expect(describeState(before, after)).toEqual([[{ name: "Ada" }, text], "Your turn."]);
 	});
 
 	it("says what I did, and what I drew", () => {
 		const after = (action: LastMove["action"], more: string[] = []) =>
-			describeState(
-				playing,
-				next({ turn_seat: 0, last: { seat: 1, action, tiles: [] } }, [
-					...playing.you.rack,
-					...more,
-				]),
-			).join(" ");
+			plainText(
+				joinMessages(
+					describeState(
+						playing,
+						next({ turn_seat: 0, last: { seat: 1, action, tiles: [] } }, [
+							...playing.you.rack,
+							...more,
+						]),
+					),
+				),
+			);
 		expect(after("draw", ["p01a"])).toBe("You drew purple 1. Ada's turn.");
 		expect(after("pass")).toBe("You passed. Ada's turn.");
 		expect(after("timeout", ["p01a"])).toBe("Time ran out. You drew purple 1. Ada's turn.");
@@ -146,7 +152,7 @@ describe("describeState", () => {
 		expect(describeState(null, finished)).toEqual(["You win."]);
 		expect(describeState(finished, { ...finished, version: 99 })).toEqual([]);
 		const lost = { ...finished, result: { ...finished.result!, winner_seat: 0 } };
-		expect(describeState(null, lost)).toEqual(["Ada wins."]);
+		expect(describeState(null, lost)).toEqual([[{ name: "Ada" }, " wins."]]);
 		// The others left while it was Ada's turn: my move was told before.
 		expect(describeState(next({ turn_seat: 0 }), { ...finished, version: 99 })).toEqual([
 			"You win.",

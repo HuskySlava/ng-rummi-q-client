@@ -27,7 +27,9 @@ import {
 import { SoundButton } from "../sound/sound-button/sound-button";
 import { type Theme, ThemeService } from "../theme/theme-service";
 import { Choice, type ChoiceOption } from "../ui/choice/choice";
+import { PlayerName } from "../ui/player-name/player-name";
 import { Sheet } from "../ui/sheet/sheet";
+import { ForgetDevice } from "./forget-device";
 
 const THEMES: readonly ChoiceOption<Theme>[] = [
 	{ value: "system", label: "System" },
@@ -51,15 +53,17 @@ const TIPS_ON = "Tips are on again.";
  */
 @Component({
 	selector: "rq-settings-sheet",
-	imports: [Choice, Sheet, SoundButton],
+	imports: [Choice, PlayerName, Sheet, SoundButton],
 	templateUrl: "./settings-sheet.html",
 	styleUrl: "./settings-sheet.css",
+	providers: [ForgetDevice],
 	changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class SettingsSheet {
 	private readonly announce = inject(AnnounceService);
 	private readonly coach = inject(Coach);
 	private readonly destroyRef = inject(DestroyRef);
+	private readonly device = inject(ForgetDevice);
 	private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
 	private readonly injector = inject(Injector);
 	private readonly lastGame = inject(LastGame);
@@ -88,6 +92,8 @@ export class SettingsSheet {
 	protected readonly problem = computed(() => nameProblem(this.name()));
 	/** Whether the question before a new profile is open. */
 	protected readonly asking = signal(false);
+	/** Whether the question before I am forgotten is open. */
+	protected readonly askingForget = signal(false);
 	protected readonly busy = signal(false);
 	protected readonly error = signal("");
 
@@ -137,7 +143,7 @@ export class SettingsSheet {
 			if (!this.destroyRef.destroyed) {
 				this.draft.set(null);
 				this.renamed.emit();
-				this.announce.say(`Your name is ${this.name()}.`);
+				this.announce.say(["Your name is ", { name: this.name() }, "."]);
 			}
 		} catch (thrown) {
 			if (!this.destroyRef.destroyed) {
@@ -149,6 +155,24 @@ export class SettingsSheet {
 			this.busy.set(false);
 			this.asking.set(false);
 			this.focus("#settings-name");
+		}
+	}
+
+	/** Asks first, because nobody can get the profile back. */
+	protected askForget(): void {
+		this.askingForget.set(true);
+		this.focus(".keep");
+	}
+
+	protected cancelForget(): void {
+		this.askingForget.set(false);
+		this.focus(".forget-me");
+	}
+
+	/** Not while a new player is on the way: that is another profile. */
+	protected forget(): void {
+		if (this.askingForget() && !this.busy()) {
+			this.device.run();
 		}
 	}
 

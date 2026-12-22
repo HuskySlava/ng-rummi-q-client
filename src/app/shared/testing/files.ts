@@ -14,6 +14,15 @@ async function fs(): Promise<Fs> {
 	return (await import(/* @vite-ignore */ name)) as Fs;
 }
 
+type Vm = { runInNewContext(code: string, globals: Record<string, unknown>): unknown };
+
+/** For specs only: runs a script file as a page would, with only these globals. */
+export async function runScript(path: string, globals: Record<string, unknown>): Promise<void> {
+	const name = "node:vm";
+	const vm = (await import(/* @vite-ignore */ name)) as Vm;
+	vm.runInNewContext(await readText(path), { ...globals });
+}
+
 /** For specs only: reads a text file, by its path from the repo root. */
 export async function readText(path: string): Promise<string> {
 	return (await fs()).readFileSync(`${process.cwd()}/${path}`, "utf8");

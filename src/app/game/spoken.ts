@@ -1,4 +1,5 @@
 import type { LastMove, StateMessage } from "../shared/api/protocol";
+import type { Message, NamePart } from "../shared/ui/message/message-parts";
 import type { MoveTarget, Table } from "./draft";
 import { classify } from "./melds";
 import { isJoker, tileColor, type TileId, tileNumber } from "./tiles";
@@ -63,15 +64,10 @@ export function playerName(player: {
 	readonly tiles: number;
 	readonly connected: boolean;
 	readonly onTurn: boolean;
-}): string {
-	const parts = [player.name, tileCount(player.tiles)];
-	if (!player.connected) {
-		parts.push("away");
-	}
-	if (player.onTurn) {
-		parts.push("playing now");
-	}
-	return parts.join(", ");
+}): Message {
+	const away = player.connected ? "" : ", away";
+	const playing = player.onTurn ? ", playing now" : "";
+	return [{ name: player.name }, `, ${tileCount(player.tiles)}${away}${playing}`];
 }
 
 /** A place that tiles can go to, such as "Meld 2, position 3." */
@@ -121,7 +117,7 @@ export function describeProblems(melds: Table): string[] {
  * What to say after a new state: the last move, then whose turn it is or who won. `previous` is
  * `null` for the first state and for the first one after a reconnect: then the moves are old news.
  */
-export function describeState(previous: StateMessage | null, next: StateMessage): string[] {
+export function describeState(previous: StateMessage | null, next: StateMessage): Message[] {
 	if (previous && next.version <= previous.version) {
 		return [];
 	}
@@ -142,34 +138,35 @@ export function describeState(previous: StateMessage | null, next: StateMessage)
 }
 
 /** Whose turn it is, or who won. */
-function standing(state: StateMessage): string[] {
+function standing(state: StateMessage): Message[] {
 	const mine = state.you.seat;
 	if (state.lobby.status === "finished" && state.result) {
 		const { winner_seat } = state.result;
-		return [winner_seat === mine ? "You win." : `${nameOf(state, winner_seat)} wins.`];
+		return [winner_seat === mine ? "You win." : [nameOf(state, winner_seat), " wins."]];
 	}
 	if (state.lobby.status === "playing" && state.game) {
 		const { turn_seat } = state.game;
-		return [turn_seat === mine ? "Your turn." : `${nameOf(state, turn_seat)}'s turn.`];
+		return [turn_seat === mine ? "Your turn." : [nameOf(state, turn_seat), "'s turn."]];
 	}
 	return [];
 }
 
-function moveText(last: LastMove, previous: StateMessage, next: StateMessage): string[] {
+function moveText(last: LastMove, previous: StateMessage, next: StateMessage): Message[] {
 	const isMe = last.seat === next.you.seat;
-	const who = isMe ? "You" : nameOf(next, last.seat);
+	const did = (what: string): Message =>
+		isMe ? `You ${what}` : [nameOf(next, last.seat), ` ${what}`];
 	const had = new Set(previous.you.rack);
 	const drawn = isMe ? next.you.rack.filter((id) => !had.has(id)) : [];
 	switch (last.action) {
 		case "play":
-			return [`${who} played ${tileNames(last.tiles)}.`];
+			return [did(`played ${tileNames(last.tiles)}.`)];
 		case "draw":
-			return [`${who} drew ${drawn.length > 0 ? tileNames(drawn) : "a tile"}.`];
+			return [did(`drew ${drawn.length > 0 ? tileNames(drawn) : "a tile"}.`)];
 		case "pass":
-			return [`${who} passed.`];
+			return [did("passed.")];
 		case "timeout":
 			if (!isMe) {
-				return [`${who} ran out of time.`];
+				return [did("ran out of time.")];
 			}
 			return [
 				"Time ran out.",
@@ -178,8 +175,8 @@ function moveText(last: LastMove, previous: StateMessage, next: StateMessage): s
 	}
 }
 
-function nameOf(state: StateMessage, seat: number): string {
-	return state.seats.find((one) => one.seat === seat)?.name ?? "A player";
+function nameOf(state: StateMessage, seat: number): NamePart {
+	return { name: state.seats.find((one) => one.seat === seat)?.name ?? "A player" };
 }
 
 function tileCount(count: number): string {

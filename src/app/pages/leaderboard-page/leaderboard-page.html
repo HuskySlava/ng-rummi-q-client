@@ -33,7 +33,7 @@
 						<rq-avatar [name]="row.name" [seat]="row.seat" />
 						<span class="player">
 							<span class="who">
-								<span class="name" [title]="row.name">{{ row.name }}</span>
+								<span class="name" [title]="row.name"><rq-player-name [name]="row.name" /></span>
 								@if (row.isYou) {
 									<span class="pill you">You</span>
 								}

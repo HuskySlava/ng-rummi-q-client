@@ -16,6 +16,7 @@ import type { LeaderboardEntry } from "../../shared/api/protocol";
 import { SessionService } from "../../shared/api/session.service";
 import { Avatar } from "../../shared/ui/avatar/avatar";
 import { Icon } from "../../shared/ui/icon/icon";
+import { PlayerName } from "../../shared/ui/player-name/player-name";
 
 type State =
 	| { readonly kind: "loading" | "empty" | "error" }
@@ -29,7 +30,7 @@ const SEAT_COLORS = 4;
 /** The best players, at `/leaderboard`. */
 @Component({
 	selector: "app-leaderboard-page",
-	imports: [Avatar, Icon],
+	imports: [Avatar, Icon, PlayerName],
 	templateUrl: "./leaderboard-page.html",
 	styleUrl: "./leaderboard-page.css",
 	changeDetection: ChangeDetectionStrategy.OnPush,

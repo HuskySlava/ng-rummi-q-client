@@ -90,10 +90,10 @@ describe("TurnNews", () => {
 
 		it("stays for 4 seconds, and another state doesn't bring it back", () => {
 			receive({ last: ADA_DREW, turn_seat: JUNO });
-			expect(news.line()?.text).toBe("Ada drew a tile");
+			expect(news.line()?.text).toEqual([{ name: "Ada" }, " drew a tile"]);
 			pass(LINE_MS - 1);
 			receive({ last: { ...ADA_DREW }, turn_seat: JUNO });
-			expect(news.line()?.text).toBe("Ada drew a tile");
+			expect(news.line()?.text).toEqual([{ name: "Ada" }, " drew a tile"]);
 			pass(1);
 			expect(news.line()).toBeNull();
 			receive({ last: { ...ADA_DREW }, turn_seat: JUNO });
@@ -105,7 +105,7 @@ describe("TurnNews", () => {
 			pass(3000);
 			receive({ last: JUNO_PASSED, turn_seat: ME });
 			pass(LINE_MS - 1);
-			expect(news.line()?.text).toBe("Bot Juno passed");
+			expect(news.line()?.text).toEqual([{ name: "Bot Juno" }, " passed"]);
 			pass(1);
 			expect(news.line()).toBeNull();
 		});
