@@ -1,15 +1,5 @@
-import {
-	afterNextRender,
-	ChangeDetectionStrategy,
-	Component,
-	DestroyRef,
-	DOCUMENT,
-	ElementRef,
-	inject,
-	input,
-	output,
-	viewChild,
-} from "@angular/core";
+import { ChangeDetectionStrategy, Component, input, output } from "@angular/core";
+import { Modal } from "../../a11y/modal";
 
 /**
  * Asks before something that can't be taken back. It is open as long as it is on the page, and
@@ -17,14 +7,16 @@ import {
  */
 @Component({
 	selector: "rq-confirm-dialog",
+	imports: [Modal],
 	template: `
 		<dialog
-			#dialog
+			rqModal
 			class="dialog"
 			aria-labelledby="confirm-question"
-			(cancel)="cancel($event)"
+			(opened)="no.focus()"
+			(dismiss)="answer.emit(false)"
 		>
-			<p id="confirm-question" class="question">{{ question() }}</p>
+			<h2 id="confirm-question" class="question">{{ question() }}</h2>
 			<div class="buttons">
 				<button #no type="button" class="btn" (click)="answer.emit(false)">{{ noLabel() }}</button>
 				<button type="button" class="btn" (click)="answer.emit(true)">{{ yesLabel() }}</button>
@@ -44,26 +36,4 @@ export class ConfirmDialog {
 
 	/** The answer. Escape is a no. */
 	readonly answer = output<boolean>();
-
-	private readonly dialog = viewChild.required<ElementRef<HTMLDialogElement>>("dialog");
-	private readonly no = viewChild.required<ElementRef<HTMLElement>>("no");
-
-	constructor() {
-		const before = inject(DOCUMENT).activeElement;
-		afterNextRender(() => {
-			this.dialog().nativeElement.showModal();
-			this.no().nativeElement.focus();
-		});
-		inject(DestroyRef).onDestroy(() => {
-			// A dialog that is taken off the page doesn't give the focus back by itself.
-			if (before instanceof HTMLElement && before.isConnected) {
-				before.focus({ preventScroll: true });
-			}
-		});
-	}
-
-	protected cancel(event: Event): void {
-		event.preventDefault();
-		this.answer.emit(false);
-	}
 }

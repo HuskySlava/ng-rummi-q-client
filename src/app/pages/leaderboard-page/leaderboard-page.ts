@@ -2,12 +2,15 @@ import {
 	ChangeDetectionStrategy,
 	Component,
 	computed,
+	effect,
 	type ElementRef,
 	inject,
 	signal,
+	untracked,
 	viewChild,
 } from "@angular/core";
 import { Router } from "@angular/router";
+import { AnnounceService } from "../../shared/a11y/announce.service";
 import { LobbyApi } from "../../shared/api/lobby-api";
 import type { LeaderboardEntry } from "../../shared/api/protocol";
 import { SessionService } from "../../shared/api/session.service";
@@ -58,8 +61,8 @@ export class LeaderboardPage {
 		}));
 	});
 
-	/** What the live region says. */
-	protected readonly announcement = computed(() => {
+	/** What a screen reader says. */
+	private readonly announcement = computed(() => {
 		switch (this.state().kind) {
 			case "loading":
 				return "Loading…";
@@ -73,6 +76,11 @@ export class LeaderboardPage {
 	});
 
 	constructor() {
+		const announce = inject(AnnounceService);
+		effect(() => {
+			const text = this.announcement();
+			untracked(() => announce.say(text));
+		});
 		void this.load();
 	}
 

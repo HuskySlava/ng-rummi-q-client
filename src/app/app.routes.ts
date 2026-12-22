@@ -1,8 +1,12 @@
 import { Routes } from "@angular/router";
 import { needsPlayer } from "./pages/lobby-page/lobby.guard";
 import { WelcomePage } from "./pages/welcome-page/welcome-page";
+import { titleWithCode } from "./shared/a11y/page-title";
 
-/** Every address of the app. Only the first screen is in the first download. */
+/**
+ * Every address of the app. Only the first screen is in the first download. `PageTitle` adds the
+ * name of the game to the titles, and the first screen has only that.
+ */
 export const routes: Routes = [
 	{ path: "", pathMatch: "full", component: WelcomePage },
 	// The lobby and the game share one connection, which lives in the shell.
@@ -12,11 +16,13 @@ export const routes: Routes = [
 		children: [
 			{
 				path: "lobby/:code",
+				title: titleWithCode("Lobby"),
 				canActivate: [needsPlayer],
 				loadComponent: () => import("./pages/lobby-page/lobby-page").then((m) => m.LobbyPage),
 			},
 			{
 				path: "game/:code",
+				title: titleWithCode("Game"),
 				canActivate: [needsPlayer],
 				loadComponent: () => import("./pages/game-page/game-page").then((m) => m.GamePage),
 			},
@@ -24,12 +30,14 @@ export const routes: Routes = [
 	},
 	{
 		path: "leaderboard",
+		title: "Leaderboard",
 		loadComponent: () =>
 			import("./pages/leaderboard-page/leaderboard-page").then((m) => m.LeaderboardPage),
 	},
 	// For developers: nothing links to it.
 	{
 		path: "dev/tiles",
+		title: "Tiles",
 		loadComponent: () => import("./pages/dev-tiles-page/dev-tiles-page").then((m) => m.DevTilesPage),
 	},
 ];

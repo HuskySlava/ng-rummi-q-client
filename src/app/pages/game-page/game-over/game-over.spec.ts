@@ -1,5 +1,6 @@
 import { ComponentFixture, TestBed } from "@angular/core/testing";
 import { FRAMES } from "../../../shared/motion/frames";
+import { fakeDialog } from "../../../shared/testing/fake-dialog";
 import { FakeFrames } from "../../../shared/testing/fake-frames";
 import type { GameOverView } from "../game-view";
 import { GameOver } from "./game-over";
@@ -20,6 +21,8 @@ describe("GameOver", () => {
 	let frames: FakeFrames;
 	let fixture: ComponentFixture<GameOver>;
 	let element: HTMLElement;
+
+	beforeEach(() => fakeDialog());
 
 	async function render(inputs: Record<string, unknown> = {}): Promise<void> {
 		frames = new FakeFrames();
@@ -55,18 +58,37 @@ describe("GameOver", () => {
 		expect(texts(".points.winner")).toEqual(["21"]);
 	});
 
-	it("is named by its headline, which has the focus", async () => {
+	it("is a dialog that is named by its headline, which has the focus", async () => {
 		await render();
-		expect(element.getAttribute("role")).toBe("region");
+		const dialog = element.querySelector("dialog")!;
+		expect(dialog.open).toBe(true);
 		const title = element.querySelector("h2")!;
-		expect(element.getAttribute("aria-labelledby")).toBe(title.id);
+		expect(dialog.getAttribute("aria-labelledby")).toBe(title.id);
 		expect(document.activeElement).toBe(title);
+	});
+
+	it("wants to close with Escape, and with its button", async () => {
+		await render();
+		const dismiss = vi.fn();
+		fixture.componentInstance.dismiss.subscribe(dismiss);
+		element.querySelector("dialog")?.dispatchEvent(new Event("cancel", { cancelable: true }));
+		button("Show table")?.click();
+		expect(dismiss).toHaveBeenCalledTimes(2);
+	});
+
+	it("shows an error, and is described by it", async () => {
+		await render();
+		expect(text(".error")).toBe("");
+		await set({ error: "Only the host can do this." });
+		expect(text(".error")).toBe("Only the host can do this.");
+		const ids = element.querySelector("dialog")?.getAttribute("aria-describedby")?.split(" ");
+		expect(ids).toEqual([".reason", ".error"].map((one) => element.querySelector(one)?.id));
 	});
 
 	it("counts the scores up to exactly the end, and tells a screen reader only that", async () => {
 		await render({ animateScores: true });
 		expect(texts(".points")).toEqual(["0", "0"]);
-		expect(texts(".visually-hidden")).toEqual(["21", "-21"]);
+		expect(texts("li .visually-hidden")).toEqual(["21", "-21"]);
 		expect(element.querySelector(".points")?.getAttribute("aria-hidden")).toBe("true");
 		await frame(0);
 		await frame(400);
@@ -108,7 +130,7 @@ describe("GameOver", () => {
 	it("lets the others wait, or leave", async () => {
 		await render();
 		expect(text(".waiting")).toBe("Waiting for the host…");
-		expect(texts("button")).toEqual(["Leave"]);
+		expect(texts("button")).toEqual(["Show table", "Leave"]);
 		expect(element.querySelector(".btn-accent")).toBeNull();
 	});
 

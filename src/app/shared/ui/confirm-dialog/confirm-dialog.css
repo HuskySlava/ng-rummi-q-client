@@ -21,8 +21,10 @@
 }
 
 .question {
+	font-family: var(--font-text);
 	font-size: var(--fs-17);
 	font-weight: 600;
+	line-height: var(--lh-text);
 }
 
 .buttons {

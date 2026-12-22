@@ -6,7 +6,8 @@ import { clickedHalf, type MeldEnd } from "../game-view";
 
 /**
  * A place between two tiles where the selected ones can go. It lies over the edges of both, so
- * nothing moves when it comes. The parent of this element must have a position.
+ * nothing moves when it comes. The parent of this element must have a position. It is no stop for
+ * Tab: with the keyboard, tiles are picked up and dropped by `KeyboardPlay`.
  *
  * While it is `idle` it can't be seen, and a press is one on the tile below. It is there for a
  * double-click, which splits a meld, and for a long press.
@@ -23,7 +24,7 @@ import { clickedHalf, type MeldEnd } from "../game-view";
 			[class.idle]="idle()"
 			[attr.aria-label]="idle() ? null : label()"
 			[attr.aria-hidden]="idle() ? 'true' : null"
-			[attr.tabindex]="idle() ? -1 : null"
+			tabindex="-1"
 			(mousedown)="keepFocus($event)"
 			(pointerdown)="drag?.pressThrough(tiles(), button, $event)"
 			(click)="press($event, button)"

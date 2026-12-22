@@ -13,6 +13,7 @@ import { AudioEngine } from "../../shared/sound/audio-engine";
 import { FakeAnimator } from "../../shared/testing/fake-animator";
 import { FakeAudioEngine } from "../../shared/testing/fake-audio-engine";
 import { FakeConfettiCanvas } from "../../shared/testing/fake-confetti-canvas";
+import { fakeDialog } from "../../shared/testing/fake-dialog";
 import { FakeFrames } from "../../shared/testing/fake-frames";
 import { FakeGameSocket, playingExample } from "../../shared/testing/fake-game-socket";
 import { ThemeService } from "../../shared/theme/theme-service";
@@ -54,6 +55,7 @@ describe("GameSounds", () => {
 	});
 
 	beforeEach(() => {
+		fakeDialog();
 		version = 0;
 		places = new Map();
 		motion.set("on");

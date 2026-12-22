@@ -9,6 +9,7 @@ import {
 	untracked,
 } from "@angular/core";
 import { Router } from "@angular/router";
+import { AnnounceService } from "../../shared/a11y/announce.service";
 import { GameSocket, type SocketStatus } from "../../shared/api/game-socket";
 import type { GameAction, StateMessage } from "../../shared/api/protocol";
 import { Icon } from "../../shared/ui/icon/icon";
@@ -34,6 +35,7 @@ type View = "failed" | "setup" | "opening" | "connecting" | "lobby";
 	changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class LobbyPage {
+	private readonly announce = inject(AnnounceService);
 	private readonly connection = inject(RoomConnection);
 	private readonly router = inject(Router);
 	private readonly socket = inject(GameSocket);
@@ -94,11 +96,11 @@ export class LobbyPage {
 		return state ? startProblem(state) : null;
 	});
 
-	/** What the one live region says. */
-	protected readonly announcement = computed(() => {
+	/** What a screen reader says about the lobby. */
+	private readonly announcement = computed(() => {
 		const view = this.view();
 		if (view === "failed") {
-			return this.failure();
+			return this.failure() ?? "";
 		}
 		if (this.reconnecting()) {
 			return "Reconnecting…";
@@ -134,6 +136,7 @@ export class LobbyPage {
 				if (refusal && !this.leaving) {
 					this.setup.set("off");
 					this.notice.set(refusal.error.message);
+					this.announce.say(refusal.error.message);
 				}
 			});
 		});
@@ -141,6 +144,10 @@ export class LobbyPage {
 			const state = this.state();
 			const status = this.socket.status();
 			untracked(() => this.continueSetup(state, status));
+		});
+		effect(() => {
+			const text = this.announcement();
+			untracked(() => this.announce.say(text));
 		});
 	}
 

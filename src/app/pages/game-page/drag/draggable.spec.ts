@@ -21,7 +21,10 @@ describe("Draggable", () => {
 	const dragged = signal<readonly TileId[]>([]);
 	const nudged = signal<TileId | null>(null);
 
-	const fake: Pick<DragService, "dragged" | "nudged" | "press" | "registerTile"> = {
+	const carried = signal<readonly TileId[]>([]);
+
+	const fake: Pick<DragService, "carried" | "dragged" | "nudged" | "press" | "registerTile"> = {
+		carried,
 		dragged,
 		nudged,
 		press: (id, element, event) => calls.push(["press", id, element, event.type]),
@@ -33,6 +36,7 @@ describe("Draggable", () => {
 
 	async function render(providers: unknown[]): Promise<void> {
 		calls = [];
+		carried.set([]);
 		dragged.set([]);
 		nudged.set(null);
 		TestBed.configureTestingModule({ providers });
@@ -65,6 +69,13 @@ describe("Draggable", () => {
 		await render([{ provide: DragService, useValue: fake }]);
 		down();
 		expect(calls.at(-1)).toEqual(["press", "r07a", button(), "pointerdown"]);
+	});
+
+	it("shows that the keyboard holds it", async () => {
+		await render([{ provide: DragService, useValue: fake }]);
+		carried.set(["r07a"]);
+		await fixture.whenStable();
+		expect(button().classList).toContain("rq-carried");
 	});
 
 	it("shows a ghost and a nudge", async () => {

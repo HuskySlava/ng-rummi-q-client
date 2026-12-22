@@ -5,9 +5,15 @@ import {
 	provideAppInitializer,
 	provideBrowserGlobalErrorListeners,
 } from "@angular/core";
-import { provideRouter, withComponentInputBinding, withViewTransitions } from "@angular/router";
+import {
+	provideRouter,
+	TitleStrategy,
+	withComponentInputBinding,
+	withViewTransitions,
+} from "@angular/router";
 
 import { routes } from "./app.routes";
+import { PageTitle } from "./shared/a11y/page-title";
 import { SessionService } from "./shared/api/session.service";
 import { MotionService } from "./shared/motion/motion.service";
 import { SoundService } from "./shared/sound/sound.service";
@@ -21,6 +27,7 @@ export const appConfig: ApplicationConfig = {
 			withComponentInputBinding(),
 			withViewTransitions({ skipInitialTransition: true }),
 		),
+		{ provide: TitleStrategy, useExisting: PageTitle },
 		provideHttpClient(withFetch(), withInterceptors([serverTimeInterceptor])),
 		// Starts the check of a saved player. It returns nothing, so a slow server can't delay the app.
 		provideAppInitializer(() => {

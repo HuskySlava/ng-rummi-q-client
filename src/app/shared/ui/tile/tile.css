@@ -63,7 +63,7 @@
 }
 
 :host(.color-joker) {
-	--ink: var(--accent);
+	--ink: var(--tile-joker);
 }
 
 .number {

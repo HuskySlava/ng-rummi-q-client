@@ -6,6 +6,7 @@ import { ApiError, ownError } from "../../shared/api/api-error";
 import { LobbyApi } from "../../shared/api/lobby-api";
 import type { LobbyCreated, LobbyInfo, PlayerCreated } from "../../shared/api/protocol";
 import { SessionService } from "../../shared/api/session.service";
+import { FakeWait } from "../../shared/testing/fake-wait";
 import { ThemeService } from "../../shared/theme/theme-service";
 import { WelcomePage } from "./welcome-page";
 
@@ -37,7 +38,10 @@ describe("WelcomePage", () => {
 	let fixture: ComponentFixture<unknown>;
 	let element: HTMLElement;
 
+	let speech: FakeWait;
+
 	beforeEach(() => {
+		speech = new FakeWait();
 		calls = [];
 		player.set(ADA);
 		session = {
@@ -77,8 +81,10 @@ describe("WelcomePage", () => {
 				{ provide: SessionService, useValue: { ...session, player } },
 				{ provide: LobbyApi, useValue: { createLobby, lobbyInfo } },
 				{ provide: ThemeService, useValue: { theme: signal("system"), set: vi.fn() } },
+				speech.provider,
 			],
 		});
+		speech.listen();
 		const harness = await RouterTestingHarness.create(url);
 		fixture = harness.fixture;
 		element = harness.fixture.nativeElement as HTMLElement;
@@ -97,7 +103,7 @@ describe("WelcomePage", () => {
 	const nameField = () => element.querySelector<HTMLInputElement>("#player-name")!;
 	const codeField = () => element.querySelector<HTMLInputElement>("app-code-field input")!;
 	const reason = () => element.querySelector("#name-problem")?.textContent;
-	const alert = () => element.querySelector('[role="alert"]')?.textContent;
+	const alert = () => element.querySelector(".error")?.textContent;
 	const buttons = () => [...element.querySelectorAll<HTMLButtonElement>(".card button")];
 	const button = (text: string) =>
 		buttons().find((one) => one.textContent?.trim() === text) ?? expect.fail(`No button ${text}`);
@@ -261,6 +267,7 @@ describe("WelcomePage", () => {
 			await type(nameField(), "Ada");
 			await type(codeField(), CODE);
 			expect(alert()).toBe(message);
+			expect(speech.heard()).toBe(message);
 			expect(codeField().getAttribute("aria-invalid")).toBe("true");
 			expect(calls).toEqual([]);
 			expect(url()).toBe("/");

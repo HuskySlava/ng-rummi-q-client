@@ -27,6 +27,8 @@ export interface Piece {
 export abstract class ConfettiCanvas {
 	/** Puts the one canvas over the page. */
 	abstract open(): void;
+	/** Puts it above a dialog that opened after it. */
+	abstract raise(): void;
 	/** The size of the canvas in CSS pixels. */
 	abstract size(): { readonly width: number; readonly height: number };
 	/** Draws these pieces instead of the ones before. */
@@ -69,6 +71,18 @@ export class BrowserConfettiCanvas extends ConfettiCanvas {
 		this.fit();
 		window.addEventListener("resize", this.fit);
 		this.document.body.append(element);
+	}
+
+	/** Only another element of the top layer can lie above a dialog. The last one shown wins. */
+	override raise(): void {
+		const { element } = this;
+		if (element && typeof element.showPopover === "function") {
+			element.popover = "manual";
+			if (element.matches(":popover-open")) {
+				element.hidePopover();
+			}
+			element.showPopover();
+		}
 	}
 
 	override size(): { width: number; height: number } {

@@ -175,7 +175,10 @@ describe("TurnNews", () => {
 			const rack = [...example.you.rack, "p01a"];
 			receive({ last: MY_TIMEOUT, pool: 61, turn_seat: JUNO }, rack);
 			receive({ last: MY_TIMEOUT, pool: 61, turn_seat: JUNO }, rack);
-			expect(show).toHaveBeenCalledExactlyOnceWith("Time ran out. You drew a tile.");
+			// The announcer says it, with the name of the tile.
+			expect(show).toHaveBeenCalledExactlyOnceWith("Time ran out. You drew a tile.", {
+				silent: true,
+			});
 			expect(cancel).toHaveBeenCalledTimes(1);
 			expect(news.line()).toBeNull();
 		});
@@ -184,7 +187,9 @@ describe("TurnNews", () => {
 			start();
 			receive({ pool: 0 });
 			receive({ pool: 0, last: MY_TIMEOUT, turn_seat: JUNO });
-			expect(show).toHaveBeenCalledExactlyOnceWith("Time ran out. You passed.");
+			expect(show).toHaveBeenCalledExactlyOnceWith("Time ran out. You passed.", {
+				silent: true,
+			});
 		});
 
 		it("is old when it was there before me", () => {

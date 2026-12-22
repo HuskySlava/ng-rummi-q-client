@@ -9,6 +9,7 @@ import { ANIMATOR } from "../../../shared/motion/animator";
 import { EASE, EASE_SPRING, T_BASE, T_FAST, T_SLOW } from "../../../shared/motion/motion-tokens";
 import { type MotionSetting, SettingsService } from "../../../shared/services/settings.service";
 import { type FakeAnimation, FakeAnimator } from "../../../shared/testing/fake-animator";
+import { fakeDialog } from "../../../shared/testing/fake-dialog";
 import { FakeGameSocket, playingExample } from "../../../shared/testing/fake-game-socket";
 import { readText } from "../../../shared/testing/files";
 import { ThemeService } from "../../../shared/theme/theme-service";
@@ -40,6 +41,7 @@ describe("GameMotion", () => {
 	});
 
 	beforeEach(() => {
+		fakeDialog();
 		version = 0;
 		seen = new Map();
 		setting.set("on");

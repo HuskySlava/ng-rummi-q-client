@@ -12,6 +12,16 @@
 	gap: var(--space-16);
 }
 
+/* No boxes, so the melds and the place for a new one wrap together. */
+.list {
+	display: contents;
+	list-style: none;
+}
+
+.item {
+	max-width: 100%;
+}
+
 .empty {
 	padding: var(--space-24) 0;
 	color: var(--text-2);

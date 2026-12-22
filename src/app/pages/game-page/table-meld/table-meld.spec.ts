@@ -10,7 +10,7 @@ describe("TableMeld", () => {
 	async function render(inputs: Record<string, unknown> = {}): Promise<void> {
 		fixture = TestBed.createComponent(TableMeld);
 		element = fixture.nativeElement as HTMLElement;
-		const all = { tiles: ["r07a", "r08a", "r09b"], index: 1, editable: true, ...inputs };
+		const all = { tiles: ["r07a", "r08a", "r09b"], index: 1, number: 2, editable: true, ...inputs };
 		for (const [name, value] of Object.entries(all)) {
 			fixture.componentRef.setInput(name, value);
 		}
@@ -22,6 +22,7 @@ describe("TableMeld", () => {
 	}
 
 	const meld = () => element.querySelector<HTMLElement>(".meld")!;
+	const list = () => element.querySelector("ul")!;
 	const names = () =>
 		[...element.querySelectorAll("button")].map((one) => one.getAttribute("aria-label"));
 	const button = (name: string) =>
@@ -35,8 +36,10 @@ describe("TableMeld", () => {
 	it("shows the tiles, without gaps while nothing is selected", async () => {
 		await render();
 		expect(names()).toEqual(["red 7", "red 8", "red 9"]);
-		expect(meld().getAttribute("aria-label")).toBe("Meld 2");
-		expect(meld().getAttribute("aria-describedby")).toBeNull();
+		expect(list().getAttribute("aria-label")).toBe("Meld 2, run, red 7 to 9, valid");
+		expect(list().getAttribute("aria-describedby")).toBeNull();
+		expect(list().getAttribute("role")).toBe("list");
+		expect([...list().children].map((one) => one.tagName)).toEqual(["LI", "LI", "LI"]);
 	});
 
 	it("has a gap between two tiles while something is selected", async () => {
@@ -93,7 +96,7 @@ describe("TableMeld", () => {
 
 	it("says what is wrong", async () => {
 		await render({ problem: "A run is one colour." });
-		const id = meld().getAttribute("aria-describedby");
+		const id = list().getAttribute("aria-describedby");
 		expect(element.querySelector(`#${id}`)?.textContent).toBe("A run is one colour.");
 		expect(meld().classList).toContain("bad");
 	});
@@ -232,6 +235,9 @@ describe("TableMeld", () => {
 		await render({ editable: false, selection: new Set(["r01a"]) });
 		expect(names()).toEqual([]);
 		expect(element.querySelectorAll("rq-tile").length).toBe(3);
+		// They can still have the focus, to be read.
+		const tiles = [...element.querySelectorAll('[data-tile][role="img"][tabindex]')];
+		expect(tiles.map((one) => one.getAttribute("aria-label"))).toEqual(["red 7", "red 8", "red 9"]);
 		click(meld(), 5);
 		expect(calls).toEqual([]);
 	});

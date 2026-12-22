@@ -22,9 +22,9 @@ All values live in `src/styles/_tokens.css` as CSS variables. Components use the
 | `--text` | `#111114` | `#F4F4F6` |
 | `--text-2` | `#5C5C66` | `#A0A0AB` |
 | `--line` | `#D6D6DC` | `#33333B` |
-| `--accent` | `#0A64E0` | `#4C9BFF` |
+| `--accent` | `#0A60D8` | `#4C9BFF` |
 | `--on-accent` | `#FFFFFF` | `#06121F` |
-| `--good` | `#0B7A43` | `#3DCB83` |
+| `--good` | `#0A7640` | `#3DCB83` |
 | `--bad` | `#C4262E` | `#FF6B6B` |
 | `--tile-face` | `#FBF8F1` | `#EFEADF` |
 | `--tile-edge` | `#D9D3C4` | `#BDB6A4` |
@@ -32,13 +32,14 @@ All values live in `src/styles/_tokens.css` as CSS variables. Components use the
 | `--tile-blue` | `#0B5FD6` | `#0B5FD6` |
 | `--tile-black` | `#17171A` | `#17171A` |
 | `--tile-purple` | `#7B2CBF` | `#7B2CBF` |
+| `--tile-joker` | `#0A60D8` | `#0A60D8` |
 
 The theme follows the system (`prefers-color-scheme`). A setting can force light or dark with `data-theme` on `<html>`. Tile faces stay light in both themes, so the numbers look the same.
 
 ### Type
 - Text: `system-ui, -apple-system, "Segoe UI", Roboto, sans-serif`.
 - Tile numbers and headlines: `ui-rounded, "SF Pro Rounded", "Nunito", system-ui, sans-serif`, weight 700.
-- Sizes: 13, 15 (body), 17, 22, 28, 40 px. Line height 1.4 for text, 1.1 for headlines.
+- Sizes: 13, 15 (body), 17, 22, 28, 40 px. Line height 1.4 for text, 1.1 for headlines. The tokens are in `rem` (px / 16), so they follow the text size of the browser. The root has no font size of its own.
 - No web fonts and no font files.
 
 ### Space, shape, depth
@@ -51,7 +52,7 @@ The theme follows the system (`prefers-color-scheme`). A setting can force light
 - Face `--tile-face`, 1 px `--tile-edge` border, `--shadow-1`. A 2 px lighter inner line at the top gives it thickness.
 - The number is centred in the upper two thirds, in the tile's colour, at 52% of the tile's width.
 - Below the number is the colour mark, 16% of the width, in the same colour: **red = circle, blue = square, black = triangle, purple = diamond.**
-- The joker has no number: an eight-point star in `--accent`, and the word "joker" for screen readers.
+- The joker has no number: an eight-point star in `--tile-joker`, and the word "joker" for screen readers.
 - States: resting; hover (rises 2 px); selected (2 px `--accent` ring); dragging (scale 1.08, `--shadow-3`, tilts up to 4 degrees with speed); invalid (ring in `--bad`); just played (soft `--accent` glow that fades in 1.2 s); face down (for other players: `--surface-2` with no number).
 
 ## Layout of the game
@@ -84,6 +85,10 @@ The theme follows the system (`prefers-color-scheme`). A setting can force light
 ## Accessibility
 - Everything works with the keyboard. Focus is always visible: a 2 px `--accent` ring with 2 px offset.
 - Touch targets are at least 44 px.
-- Text contrast is at least 4.5:1 in both themes.
+- Text contrast is at least 4.5:1 in both themes. Icons, tile marks and the focus ring need 3:1. Disabled controls and decorative lines are exempt.
 - Every tile has a spoken name: "red 7", "joker".
-- Changes are announced politely through one live region: whose turn it is, what was played, the result.
+- Changes are announced politely through one live region: whose turn it is, what was played, the result. An open dialog silences the page around it, so the region moves into the top open dialog, and back when it closes.
+- Keys: Tab moves between the top bar, the table, the rack and the actions. In the table and the rack, the arrow keys, Home and End move between tiles. Space picks a tile up, and with Shift adds it to the selection. With a tile picked up, the arrow keys, Home and End move the place where it will land, Space or Enter drops it, and Escape cancels.
+- Dialogs and sheets are a native `<dialog>`: they keep the focus, close with Escape, and give the focus back. After the result is closed, "Show result" opens it again.
+- With forced colours (`forced-colors: active`) tiles have a real border, marks use `CanvasText`, and what a shadow or a tint says otherwise is an outline in `Highlight`. An invalid meld has a dashed line.
+- Text can be zoomed to 200%: what holds text grows with it, and the page scrolls when the screen is too short.

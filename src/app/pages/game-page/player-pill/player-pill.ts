@@ -10,6 +10,7 @@ import {
 	input,
 	linkedSignal,
 } from "@angular/core";
+import { playerName } from "../../../game/spoken";
 import { LayoutService } from "../../../shared/layout/layout.service";
 import type { TurnTime } from "../../../shared/time/turn-timer";
 import { TimerRing } from "../../../shared/timer-ring/timer-ring";
@@ -59,17 +60,15 @@ import { RollingCount } from "../rolling-count/rolling-count";
 				[class.pulse]="pulsing()"
 			>
 				<ng-container [ngTemplateOutlet]="picture" />
-				<p class="text">
+				<span class="visually-hidden">{{ spoken() }}</span>
+				<p class="text" aria-hidden="true">
 					<span class="name" [title]="player().name">{{ player().name }}</span>
 					<span class="count"
 						><rq-rolling-count [value]="player().tiles" [delay]="countDelay()" />
 						{{ player().tiles === 1 ? "tile" : "tiles" }}</span
 					>
 					@if (!player().connected) {
-						<span class="away"><span class="visually-hidden">, </span>away</span>
-					}
-					@if (player().onTurn) {
-						<span class="visually-hidden">, on turn</span>
+						<span class="away">away</span>
 					}
 				</p>
 				<ng-container [ngTemplateOutlet]="marker" />
@@ -113,18 +112,8 @@ export class PlayerPill {
 
 	protected readonly ring = computed(() => (this.player().onTurn ? this.time() : null));
 	protected readonly nameId = computed(() => `player-name-${this.player().seat}`);
-	/** All of a compact pill in words, because most of it can't be seen. */
-	protected readonly spoken = computed(() => {
-		const { name, tiles, connected, onTurn } = this.player();
-		const parts = [name, `${tiles} ${tiles === 1 ? "tile" : "tiles"}`];
-		if (!connected) {
-			parts.push("away");
-		}
-		if (onTurn) {
-			parts.push("on turn");
-		}
-		return parts.join(", ");
-	});
+	/** All of the pill in words. */
+	protected readonly spoken = computed(() => playerName(this.player()));
 
 	constructor() {
 		// A press or a focus anywhere else closes the name, so only one is open at a time.

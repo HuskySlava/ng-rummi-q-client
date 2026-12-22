@@ -34,7 +34,6 @@ import type { GameAction, LobbyStatus, StateMessage } from "../../shared/api/pro
 import { OnlineService } from "../../shared/connection/online.service";
 import { RoomConnection } from "../room-shell/room-connection";
 import {
-	announcement,
 	gameOver,
 	isMyTurn,
 	type MainAction,
@@ -245,11 +244,6 @@ export class GameStore {
 	});
 	/** Whether the server still has to answer my wish for a rematch. */
 	readonly rematchPending = this.askedRematch.asReadonly();
-	/** What the live region says about the game. */
-	readonly announcement = computed(() => {
-		const state = this.state();
-		return state ? announcement(state) : "";
-	});
 	/** The first tile of my latest move. A new object for every move. */
 	readonly moved = this.lastMoved.asReadonly();
 

@@ -11,6 +11,7 @@ import {
 import type { MeldBadge } from "../../../game/badges";
 import type { Table } from "../../../game/draft";
 import type { TileId } from "../../../game/tiles";
+import { RovingFocus } from "../../../shared/a11y/roving-focus";
 import { DragService } from "../drag/drag.service";
 import { DropZone } from "../drag/drop-zone";
 import type { MeldEnd } from "../game-view";
@@ -19,7 +20,7 @@ import { type MeldTilePress, TableMeld } from "../table-meld/table-meld";
 /** The middle of the game: all melds, and on my turn a place for a new one. */
 @Component({
 	selector: "app-game-table",
-	imports: [DropZone, TableMeld],
+	imports: [DropZone, RovingFocus, TableMeld],
 	templateUrl: "./game-table.html",
 	styleUrl: "./game-table.css",
 	changeDetection: ChangeDetectionStrategy.OnPush,
@@ -58,7 +59,8 @@ export class GameTable {
 	protected readonly melds = computed(() =>
 		this.table()
 			.map((tiles, index) => ({ tiles, index }))
-			.filter((meld) => meld.tiles.length > 0),
+			.filter((meld) => meld.tiles.length > 0)
+			.map((meld, shown) => ({ ...meld, number: shown + 1 })),
 	);
 
 	constructor() {

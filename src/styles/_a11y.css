@@ -1,0 +1,112 @@
+/* What helps people who don't use a mouse, can't see the screen well, or choose their own colours. */
+
+/* Only for screen readers. */
+.visually-hidden {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	overflow: hidden;
+	clip-path: inset(50%);
+	white-space: nowrap;
+}
+
+/* The first stop for Tab. It shows only while it has the focus. */
+.skip-link {
+	position: fixed;
+	z-index: 4;
+	top: calc(var(--space-8) + var(--safe-top));
+	left: calc(var(--space-8) + var(--safe-left));
+	display: grid;
+	place-items: center;
+	min-height: var(--touch);
+	padding: var(--space-8) var(--space-16);
+	border-radius: var(--radius-control);
+	background-color: var(--surface);
+	box-shadow: var(--shadow-2);
+	color: var(--text);
+	font-weight: 600;
+}
+
+.skip-link:not(:focus) {
+	clip-path: inset(50%);
+	pointer-events: none;
+}
+
+/* A tile that the keyboard picked up stays in its place, and looks lifted. */
+.rq-carried .rq-drag-body {
+	transform: translateY(calc(var(--space-4) * -1)) scale(1.08);
+}
+
+/*
+ * The system's own colours. Shadows and backgrounds go, so what they say needs a line. The doubled
+ * selectors are stronger than the styles of the components.
+ */
+@media (forced-colors: active) {
+	:focus-visible {
+		outline-color: Highlight;
+	}
+
+	rq-tile[class] .face[class] {
+		border: var(--line-w) solid CanvasText;
+		color: CanvasText;
+	}
+
+	rq-tile[class] .mark[class] {
+		fill: CanvasText;
+	}
+
+	/* The piece of a tile in the name of the game is drawn with a background. */
+	rq-logo .tile[class] {
+		border: var(--line-w) solid CanvasText;
+		background: radial-gradient(circle, CanvasText 0.06em, Canvas 0.07em);
+		forced-color-adjust: none;
+	}
+
+	rq-tile.state-selected .face[class],
+	.rq-carried rq-tile .face[class] {
+		outline: var(--ring-w) solid Highlight;
+	}
+
+	rq-tile.state-invalid .face[class] {
+		border-style: dashed;
+	}
+
+	.meld.bad .tiles[class] {
+		border-bottom: var(--ring-w) dashed CanvasText;
+	}
+
+	/* Where tiles would land. */
+	.rq-line-before::before,
+	.rq-line-after::after {
+		background-color: Highlight;
+		forced-color-adjust: none;
+	}
+
+	.new-meld.rq-drop-active,
+	.meld.rq-drop-active,
+	app-tile-rack.rq-drop-active,
+	.rq-hinted {
+		outline: var(--ring-w) solid Highlight;
+	}
+
+	/* Whose turn it is, and the time left. */
+	.player.on-turn {
+		outline: var(--ring-w) solid Highlight;
+	}
+
+	.rq-turn-marker {
+		background-color: Highlight;
+		forced-color-adjust: none;
+	}
+
+	rq-timer-ring .left[class] {
+		stroke: Highlight;
+	}
+
+	.btn-accent,
+	dialog,
+	.card,
+	.toast {
+		border: var(--line-w) solid CanvasText;
+	}
+}

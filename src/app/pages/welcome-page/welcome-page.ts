@@ -15,6 +15,7 @@ import {
 	viewChild,
 } from "@angular/core";
 import { type Params, Router, RouterLink } from "@angular/router";
+import { AnnounceService } from "../../shared/a11y/announce.service";
 import { ApiError, toApiError } from "../../shared/api/api-error";
 import { LobbyApi } from "../../shared/api/lobby-api";
 import type { ErrorCode, TurnSeconds } from "../../shared/api/protocol";
@@ -52,6 +53,7 @@ function codeError(code: ErrorCode): ApiError {
 	changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class WelcomePage {
+	private readonly announce = inject(AnnounceService);
 	private readonly api = inject(LobbyApi);
 	private readonly destroyRef = inject(DestroyRef);
 	private readonly document = inject(DOCUMENT);
@@ -160,10 +162,9 @@ export class WelcomePage {
 			this.session.forget();
 		}
 		const wrongCode = action === "join" ? CODE_ERRORS[error.code] : undefined;
-		this.error.set({
-			message: wrongCode ?? error.message,
-			wrongCode: wrongCode !== undefined,
-		});
+		const message = wrongCode ?? error.message;
+		this.error.set({ message, wrongCode: wrongCode !== undefined });
+		this.announce.say(message);
 	}
 
 	/** A button loses the focus while it is disabled. Leaves it alone if the player moved on. */

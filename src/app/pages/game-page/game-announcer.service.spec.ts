@@ -1,0 +1,130 @@
+import { signal } from "@angular/core";
+import { TestBed } from "@angular/core/testing";
+import { type Draft, moveTile, startDraft, type Table } from "../../game/draft";
+import type { StateMessage } from "../../shared/api/protocol";
+import { finishedExample, playingExample } from "../../shared/testing/fake-game-socket";
+import { FakeWait } from "../../shared/testing/fake-wait";
+import { RoomConnection } from "../room-shell/room-connection";
+import { ConnectionNotice } from "./connection-banner/connection-notice.service";
+import { GameAnnouncer } from "./game-announcer.service";
+import { GameStore } from "./game-store";
+import { HintService } from "./hint.service";
+
+describe("GameAnnouncer", () => {
+	let playing: StateMessage;
+	let finished: StateMessage;
+	let speech: FakeWait;
+	let announcer: GameAnnouncer;
+
+	const state = signal<StateMessage | null>(null);
+	const online = signal(true);
+	const draft = signal<Draft | null>(null);
+	const moved = signal<{ readonly tile: string } | null>(null);
+	const table = signal<Table>([]);
+	const notice = signal<string | null>(null);
+	const hint = signal("");
+
+	beforeAll(async () => {
+		playing = await playingExample();
+		finished = await finishedExample();
+	});
+
+	beforeEach(() => {
+		state.set(null);
+		online.set(true);
+		draft.set(null);
+		moved.set(null);
+		table.set([]);
+		notice.set(null);
+		hint.set("");
+		speech = new FakeWait();
+		TestBed.configureTestingModule({
+			providers: [
+				GameAnnouncer,
+				{ provide: RoomConnection, useValue: { state, online } },
+				{ provide: GameStore, useValue: { draft, moved, table } },
+				{ provide: ConnectionNotice, useValue: { text: notice } },
+				{ provide: HintService, useValue: { announcement: hint } },
+				speech.provider,
+			],
+		});
+		speech.listen();
+		announcer = TestBed.inject(GameAnnouncer);
+		TestBed.tick();
+	});
+
+	function receive(next: StateMessage): string {
+		state.set(next);
+		TestBed.tick();
+		return speech.heard();
+	}
+
+	const adaPlays = (version: number): StateMessage => ({
+		...playing,
+		version,
+		game: { ...playing.game!, turn_seat: 0 },
+	});
+
+	it("says whose turn it is, and each turn after it", () => {
+		expect(receive(adaPlays(1))).toBe("Ada's turn.");
+		const last = { seat: 0, action: "draw", tiles: [] } as const;
+		const mine = { ...playing, version: 2, game: { ...playing.game!, last } };
+		expect(receive(mine)).toBe("Ada drew a tile. Your turn.");
+		expect(receive({ ...mine, version: 3 })).toBe("");
+	});
+
+	it("doesn't tell old moves after a reconnect", () => {
+		receive(adaPlays(1));
+		online.set(false);
+		TestBed.tick();
+		online.set(true);
+		expect(receive({ ...playing, version: 9 })).toBe("Your turn.");
+	});
+
+	it("keeps the end until the result is open, and says it once", () => {
+		receive(playing);
+		expect(receive(finished)).toBe("");
+		announcer.resultOpened();
+		expect(speech.heard()).toBe("You played red 10. You win.");
+		announcer.resultOpened();
+		expect(receive({ ...finished, version: 98 })).toBe("");
+		expect(receive({ ...playing, version: 99 })).toBe("Your turn.");
+		expect(receive({ ...finished, version: 100 })).toBe("");
+		announcer.resultOpened();
+		expect(speech.heard()).toContain("You win.");
+	});
+
+	it("says where my tile went, but not for another order of my rack", () => {
+		const start = startDraft({
+			you: { rack: ["r08a", "k01a"], melded: true },
+			game: { table: [["r05a", "r06a", "r07a"]] },
+		});
+		draft.set(start);
+		TestBed.tick();
+		draft.set(moveTile(start, "r08a", { kind: "meld", meld: 0, index: 3 }));
+		moved.set({ tile: "r08a" });
+		TestBed.tick();
+		expect(speech.heard()).toBe("Dropped in meld 1, position 4.");
+		moved.set({ tile: "k01a" });
+		TestBed.tick();
+		expect(speech.heard()).toBe("");
+	});
+
+	it("says why the turn can't end", () => {
+		table.set([["r05a", "r06a"]]);
+		announcer.refuseEnd("Move a tile first.");
+		expect(speech.heard()).toBe("Meld 1 is not valid: a meld needs 3 tiles.");
+		table.set([]);
+		announcer.refuseEnd("Move a tile first.");
+		expect(speech.heard()).toBe("Move a tile first.");
+	});
+
+	it("says hints, and news of the connection", () => {
+		hint.set("Hint: red 8 fits meld 2");
+		TestBed.tick();
+		expect(speech.heard()).toBe("Hint: red 8 fits meld 2");
+		notice.set("Reconnecting…");
+		TestBed.tick();
+		expect(speech.heard()).toBe("Reconnecting…");
+	});
+});

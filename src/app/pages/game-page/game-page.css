@@ -1,4 +1,7 @@
-/* The top bar and the rack stay where they are, and the table between them scrolls. */
+/*
+ * The top bar and the rack stay where they are, and the table between them scrolls. On a screen that
+ * is too low for all three, such as with large text, the page scrolls.
+ */
 :host {
 	display: flex;
 	flex-direction: column;
@@ -17,6 +20,7 @@
 	--stack-w: var(--space-32);
 
 	display: flex;
+	flex-shrink: 0;
 	align-items: center;
 	gap: var(--space-8);
 	padding: var(--space-8) calc(var(--space-16) + var(--safe-right)) var(--space-8)
@@ -47,14 +51,12 @@
 /* What another player just did. */
 .last {
 	flex-shrink: 0;
-	height: calc(var(--fs-13) * var(--lh-text));
+	min-height: calc(var(--fs-13) * var(--lh-text));
 	padding: 0 calc(var(--space-16) + var(--safe-right)) 0 calc(var(--space-16) + var(--safe-left));
-	overflow: hidden;
 	color: var(--text-2);
 	font-size: var(--fs-13);
 	text-align: center;
-	text-overflow: ellipsis;
-	white-space: nowrap;
+	overflow-wrap: anywhere;
 }
 
 /* Its own layer, as the rack is, so a drag repaints little. */
@@ -64,7 +66,8 @@
 	align-self: center;
 	width: 100%;
 	max-width: var(--table-max);
-	min-height: 0;
+	/* One tile and the space around it. */
+	min-height: calc(var(--tile-w) * 4 / 3 + var(--space-32));
 	overflow-y: auto;
 	overscroll-behavior: none;
 }
@@ -100,6 +103,13 @@
 
 .rack {
 	flex: 1;
+}
+
+/* In the place of the buttons, once the sheet with the result is closed. */
+.result {
+	display: grid;
+	align-content: center;
+	padding: var(--space-8) var(--space-16);
 }
 
 /* The game is over. The top bar stays as it is, for the winner's pill. */
@@ -151,7 +161,9 @@
 		padding-left: calc(var(--space-8) + var(--safe-left));
 	}
 
+	/* Three in a row, but with larger text they need two. */
 	.players {
+		flex-wrap: wrap;
 		gap: var(--space-4);
 	}
 }

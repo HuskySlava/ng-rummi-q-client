@@ -5,12 +5,13 @@
 	--font-text: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
 	--font-round: ui-rounded, "SF Pro Rounded", "Nunito", system-ui, sans-serif;
 
-	--fs-13: 13px;
-	--fs-15: 15px;
-	--fs-17: 17px;
-	--fs-22: 22px;
-	--fs-28: 28px;
-	--fs-40: 40px;
+	/* In rem, so they follow the text size that the player set in the browser. 1rem is 16 px. */
+	--fs-13: .8125rem;
+	--fs-15: .9375rem;
+	--fs-17: 1.0625rem;
+	--fs-22: 1.375rem;
+	--fs-28: 1.75rem;
+	--fs-40: 2.5rem;
 
 	--lh-text: 1.4;
 	--lh-headline: 1.1;
@@ -121,9 +122,9 @@ html[data-theme="light"],
 	--text: #111114;
 	--text-2: #5C5C66;
 	--line: #D6D6DC;
-	--accent: #0A64E0;
+	--accent: #0A60D8;
 	--on-accent: #FFFFFF;
-	--good: #0B7A43;
+	--good: #0A7640;
 	--bad: #C4262E;
 	--tile-face: #FBF8F1;
 	--tile-edge: #D9D3C4;
@@ -131,6 +132,7 @@ html[data-theme="light"],
 	--tile-blue: #0B5FD6;
 	--tile-black: #17171A;
 	--tile-purple: #7B2CBF;
+	--tile-joker: #0A60D8;
 }
 
 /* Dark is written twice, for the system and for the forced theme: keep the two blocks the same. */
@@ -153,6 +155,7 @@ html[data-theme="light"],
 		--tile-blue: #0B5FD6;
 		--tile-black: #17171A;
 		--tile-purple: #7B2CBF;
+		--tile-joker: #0A60D8;
 	}
 }
 
@@ -175,4 +178,5 @@ html[data-theme="dark"],
 	--tile-blue: #0B5FD6;
 	--tile-black: #17171A;
 	--tile-purple: #7B2CBF;
+	--tile-joker: #0A60D8;
 }

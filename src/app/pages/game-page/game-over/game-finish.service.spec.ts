@@ -15,7 +15,7 @@ describe("GameFinish", () => {
 	const state = signal<StateMessage | null>(null);
 	const reconnecting = signal(false);
 	const reduced = signal(false);
-	const confetti = { start: vi.fn(), stop: vi.fn() };
+	const confetti = { raise: vi.fn(), start: vi.fn(), stop: vi.fn() };
 
 	beforeAll(async () => {
 		playing = await playingExample();
@@ -102,6 +102,12 @@ describe("GameFinish", () => {
 		expect(finish.pulsing()).toBeNull();
 		receive(won);
 		expect(confetti.start).toHaveBeenCalledTimes(1);
+	});
+
+	it("puts the confetti above the sheet", () => {
+		receive(playing, won);
+		finish.sheetOpened();
+		expect(confetti.raise).toHaveBeenCalledTimes(1);
 	});
 
 	it("stops the confetti when the page goes", () => {

@@ -13,8 +13,8 @@ import {
 	viewChild,
 } from "@angular/core";
 import type { MeldBadge as Badge } from "../../../game/badges";
+import { meldName, tileName } from "../../../game/spoken";
 import type { TileId } from "../../../game/tiles";
-import { tileName } from "../../../shared/models/tile";
 import { Tile } from "../../../shared/ui/tile/tile";
 import { DragService } from "../drag/drag.service";
 import { Draggable } from "../drag/draggable";
@@ -48,6 +48,8 @@ export class TableMeld {
 	readonly tiles = input.required<readonly TileId[]>();
 	/** The number of the meld on the table, from 0. */
 	readonly index = input.required<number>();
+	/** The spoken number of the meld, from 1. Emptied melds don't count for it. */
+	readonly number = input.required<number>();
 	/** Why the meld is not valid, or `null`. */
 	readonly problem = input<string | null>(null);
 	/** What the badge says, or `null` for none. */
@@ -74,7 +76,9 @@ export class TableMeld {
 	/** The line under the meld was pressed, which stands for the whole meld. */
 	readonly linePress = output<void>();
 
-	protected readonly problemId = computed(() => `meld-problem-${this.index()}`);
+	protected readonly name = computed(() => meldName(this.tiles(), this.number()));
+	protected readonly tileName = tileName;
+	protected readonly problemId =computed(() => `meld-problem-${this.index()}`);
 	protected readonly showGaps = computed(() => this.editable() && this.selection().size > 0);
 
 	private readonly splitButton = viewChild<ElementRef<HTMLElement>>("splitButton");
@@ -124,7 +128,8 @@ export class TableMeld {
 
 	/** Shift and Enter on a tile offer to split before it. The first tile has only the gap after. */
 	protected offerSplit(index: number, event: Event): void {
-		if (this.movable() && this.tiles().length > 1) {
+		// With a tile picked up, the same keys drop it.
+		if (!event.defaultPrevented && this.movable() && this.tiles().length > 1) {
 			// Or the tile would also be pressed.
 			event.preventDefault();
 			this.splitAt.set(Math.max(index, 1));

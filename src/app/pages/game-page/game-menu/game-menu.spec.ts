@@ -2,6 +2,7 @@ import { Component, signal } from "@angular/core";
 import { ComponentFixture, TestBed } from "@angular/core/testing";
 import { provideRouter, type Routes } from "@angular/router";
 import { SoundService } from "../../../shared/sound/sound.service";
+import { fakeDialog } from "../../../shared/testing/fake-dialog";
 import { ThemeService } from "../../../shared/theme/theme-service";
 import { type ShortcutAction, SHORTCUTS } from "../shortcuts.service";
 import { GameMenu } from "./game-menu";
@@ -13,6 +14,8 @@ describe("GameMenu", () => {
 	let fixture: ComponentFixture<GameMenu>;
 	let element: HTMLElement;
 	let soundToggle: ReturnType<typeof vi.fn>;
+
+	beforeEach(() => fakeDialog());
 
 	async function render(canReset = true, routes: Routes = []): Promise<void> {
 		const theme = { theme: signal("system"), set: vi.fn() };
@@ -32,44 +35,42 @@ describe("GameMenu", () => {
 	}
 
 	const toggle = () => element.querySelector<HTMLButtonElement>('[aria-label="Menu"]')!;
-	const panel = () => element.querySelector<HTMLElement>("#game-menu")!;
+	const panel = () => element.querySelector<HTMLDialogElement>("#game-menu");
+	const rows = () => [...element.querySelectorAll<HTMLButtonElement>("#game-menu .action")];
 	const item = (label: string) =>
-		[...panel().querySelectorAll<HTMLElement>("button, a")].find(
+		[...element.querySelectorAll<HTMLElement>("#game-menu button, #game-menu a")].find(
 			(one) => one.textContent?.trim() === label,
 		);
 
-	async function press(target: HTMLElement | undefined): Promise<void> {
+	async function press(target: HTMLElement | null | undefined): Promise<void> {
 		target?.focus();
 		target?.click();
 		await fixture.whenStable();
 	}
 
-	it("opens and closes with its button", async () => {
+	it("opens as a dialog with a name", async () => {
 		await render();
-		expect(panel().hidden).toBe(true);
+		expect(panel()).toBeNull();
 		expect(toggle().getAttribute("aria-expanded")).toBe("false");
 		await press(toggle());
-		expect(panel().hidden).toBe(false);
+		expect(panel()?.open).toBe(true);
 		expect(toggle().getAttribute("aria-expanded")).toBe("true");
-		await press(toggle());
-		expect(panel().hidden).toBe(true);
+		const title = element.querySelector(`#${panel()?.getAttribute("aria-labelledby")}`);
+		expect(title?.textContent).toBe("Menu");
+		expect(panel()?.contains(document.activeElement)).toBe(true);
 	});
 
-	it("closes with Escape and gives the focus back", async () => {
+	it.each<[string, () => void]>([
+		["Escape", () => panel()?.dispatchEvent(new Event("cancel", { cancelable: true }))],
+		["its button", () => item("Close menu")?.click()],
+		["a click beside it", () => panel()?.click()],
+	])("closes with %s and gives the focus back", async (_, act) => {
 		await render();
 		await press(toggle());
-		item("Leave game")?.focus();
-		const escape = () =>
-			new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true });
-		const first = escape();
-		item("Leave game")?.dispatchEvent(first);
+		act();
 		await fixture.whenStable();
-		expect(panel().hidden).toBe(true);
+		expect(panel()).toBeNull();
 		expect(document.activeElement).toBe(toggle());
-		// Only the one that closes the menu is used up.
-		const second = escape();
-		toggle().dispatchEvent(second);
-		expect([first.defaultPrevented, second.defaultPrevented]).toEqual([true, false]);
 	});
 
 	it("shows every key, and does what it does", async () => {
@@ -78,8 +79,8 @@ describe("GameMenu", () => {
 		fixture.componentRef.setInput("available", new Set(all));
 		const actions: ShortcutAction[] = [];
 		fixture.componentInstance.action.subscribe((action) => actions.push(action));
-		const rows = [...panel().querySelectorAll<HTMLButtonElement>(".action")];
-		expect(rows.map((row) => [...row.children].map((one) => one.textContent))).toEqual([
+		await press(toggle());
+		expect(rows().map((row) => [...row.children].map((one) => one.textContent))).toEqual([
 			["Draw", "D"],
 			["End turn", "Enter"],
 			["Undo", "Z"],
@@ -87,10 +88,11 @@ describe("GameMenu", () => {
 			["Hint", "H"],
 			["Clear selection", "Esc"],
 		]);
-		for (const row of rows) {
+		await press(item("Close menu"));
+		for (let i = 0; i < all.length; i++) {
 			await press(toggle());
-			await press(row);
-			expect(panel().hidden).toBe(true);
+			await press(rows()[i]);
+			expect(panel()).toBeNull();
 		}
 		expect(actions).toEqual(all);
 	});
@@ -98,22 +100,18 @@ describe("GameMenu", () => {
 	it("blocks what isn't possible now", async () => {
 		await render();
 		fixture.componentRef.setInput("available", new Set(["sort"]));
-		await fixture.whenStable();
-		const rows = [...panel().querySelectorAll<HTMLButtonElement>(".action")];
-		expect(rows.map((row) => row.disabled)).toEqual([true, true, true, false, true, true]);
+		await press(toggle());
+		expect(rows().map((row) => row.disabled)).toEqual([true, true, true, false, true, true]);
 	});
 
-	it("closes with a click outside, but not with one on the theme or the sound", async () => {
+	it("stays open for the theme and the sound", async () => {
 		await render();
 		await press(toggle());
-		await press(panel().querySelector<HTMLElement>("rq-theme-button button") ?? undefined);
-		expect(panel().hidden).toBe(false);
+		await press(panel()?.querySelector<HTMLElement>("rq-theme-button button"));
 		expect(soundToggle).not.toHaveBeenCalled();
-		await press(panel().querySelector<HTMLElement>('[role="switch"][aria-label="Sound"]')!);
+		await press(panel()?.querySelector<HTMLElement>('[role="switch"][aria-label="Sound"]'));
 		expect(soundToggle).toHaveBeenCalledOnce();
-		expect(panel().hidden).toBe(false);
-		await press(document.body);
-		expect(panel().hidden).toBe(true);
+		expect(panel()).not.toBeNull();
 	});
 
 	it("resets the turn and closes", async () => {
@@ -123,11 +121,12 @@ describe("GameMenu", () => {
 		await press(toggle());
 		await press(item("Reset"));
 		expect(reset).toHaveBeenCalledTimes(1);
-		expect(panel().hidden).toBe(true);
+		expect(panel()).toBeNull();
 	});
 
 	it("blocks Reset when nothing was moved", async () => {
 		await render(false);
+		await press(toggle());
 		expect((item("Reset") as HTMLButtonElement).disabled).toBe(true);
 	});
 
@@ -142,9 +141,11 @@ describe("GameMenu", () => {
 
 	it("links to How to play only when that page exists", async () => {
 		await render();
+		await press(toggle());
 		expect(item("How to play")).toBeUndefined();
 		TestBed.resetTestingModule();
 		await render(true, [{ path: "how", component: Blank }]);
+		await press(toggle());
 		expect(item("How to play")?.getAttribute("href")).toBe("/how");
 	});
 });

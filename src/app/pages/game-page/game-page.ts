@@ -13,17 +13,18 @@ import {
 } from "@angular/core";
 import { Router } from "@angular/router";
 import type { TileId } from "../../game/tiles";
+import { AnnounceService } from "../../shared/a11y/announce.service";
 import { LayoutService } from "../../shared/layout/layout.service";
 import { MotionService } from "../../shared/motion/motion.service";
 import { ConfirmDialog } from "../../shared/ui/confirm-dialog/confirm-dialog";
 import { TileStack } from "../../shared/ui/tile-stack/tile-stack";
-import { ToastService } from "../../shared/ui/toast/toast.service";
 import { RoomConnection } from "../room-shell/room-connection";
 import { ConnectionNotice } from "./connection-banner/connection-notice.service";
 import { DragLayer } from "./drag/drag-layer/drag-layer";
 import { DragService } from "./drag/drag.service";
 import { DropZone } from "./drag/drop-zone";
 import { FinalError } from "./final-error/final-error";
+import { GameAnnouncer } from "./game-announcer.service";
 import { GameMenu } from "./game-menu/game-menu";
 import { GameFinish } from "./game-over/game-finish.service";
 import { GameOver } from "./game-over/game-over";
@@ -31,6 +32,7 @@ import { GameSounds } from "./game-sounds.service";
 import { GameStore } from "./game-store";
 import { GameTable } from "./game-table/game-table";
 import { HintService } from "./hint.service";
+import { KeyboardPlay } from "./keyboard-play.service";
 import { LeaveGuard } from "./leave-guard.service";
 import { GameMotion } from "./motion/game-motion";
 import { PlayerPill } from "./player-pill/player-pill";
@@ -42,17 +44,6 @@ import { TurnNews } from "./turn-news.service";
 import { TurnTitle } from "./turn-title.service";
 
 type View = "failed" | "connecting" | "lobby" | "game";
-
-/** Words for the live region. With a new id they are read, also when they are the same. */
-interface Announcement {
-	readonly id: number;
-	readonly text: string;
-}
-
-/** Something that can be news. Another object is another piece of news. */
-interface Spoken {
-	readonly text: string;
-}
 
 const NO_TILES: readonly TileId[] = [];
 
@@ -79,6 +70,7 @@ const NO_TILES: readonly TileId[] = [];
 		GameMotion,
 		GameFinish,
 		DragService,
+		KeyboardPlay,
 		HintService,
 		ShortcutsService,
 		TurnClock,
@@ -87,6 +79,7 @@ const NO_TILES: readonly TileId[] = [];
 		LeaveGuard,
 		TurnNews,
 		TurnTitle,
+		GameAnnouncer,
 	],
 	changeDetection: ChangeDetectionStrategy.OnPush,
 	host: {
@@ -96,12 +89,13 @@ const NO_TILES: readonly TileId[] = [];
 	},
 })
 export class GamePage {
+	private readonly announce = inject(AnnounceService);
 	private readonly connection = inject(RoomConnection);
 	private readonly drag = inject(DragService);
 	private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+	private readonly keyboard = inject(KeyboardPlay);
 	private readonly layout = inject(LayoutService);
 	private readonly router = inject(Router);
-	private readonly toasts = inject(ToastService);
 	protected readonly motion = inject(GameMotion);
 	protected readonly store = inject(GameStore);
 	protected readonly clock = inject(TurnClock);
@@ -110,10 +104,13 @@ export class GamePage {
 	protected readonly hints = inject(HintService);
 	protected readonly finish = inject(GameFinish);
 	protected readonly reducedMotion = inject(MotionService).reduced;
-	private readonly shelf = viewChild<ElementRef<HTMLElement>>("shelf");
+	private readonly announcer = inject(GameAnnouncer);
+	private readonly tileRack = viewChild(TileRack);
 
-	/** Tiles slide apart only during a drag. After it, `GameMotion` moves them. */
-	protected readonly dragging = computed(() => this.drag.dragged().length > 0);
+	/** Tiles slide apart only while some are held. After it, `GameMotion` moves them. */
+	protected readonly dragging = computed(
+		() => this.drag.dragged().length > 0 || this.keyboard.holding(),
+	);
 
 	/** On an upright phone the buttons are under the rack, and everywhere else beside it. */
 	protected readonly buttonsBelow = computed(
@@ -130,6 +127,34 @@ export class GamePage {
 
 	/** After the end nobody's tiles are shown, also not mine. */
 	protected readonly rack = computed(() => (this.store.result() ? NO_TILES : this.store.rack()));
+
+	/** Whether the player closed the sheet with the result, to look at the table. */
+	protected readonly resultClosed = linkedSignal({
+		source: () => this.store.result() !== null,
+		computation: () => false,
+	});
+	/** The result while its sheet is open. */
+	protected readonly shownResult = computed(() =>
+		this.resultClosed() ? null : this.store.result(),
+	);
+	/** Why the server refused something after the end. A toast would be under the sheet. */
+	protected readonly resultError = linkedSignal<
+		{ readonly over: boolean; readonly refusal: ReturnType<RoomConnection["refusal"]> },
+		string | null
+	>({
+		source: () => ({
+			over: this.store.result() !== null,
+			refusal: this.connection.refusal(),
+		}),
+		computation: ({ over, refusal }, previous) => {
+			if (!over || !previous?.source.over) {
+				return null;
+			}
+			return refusal === previous.source.refusal
+				? previous.value
+				: (refusal?.error.message ?? null);
+		},
+	});
 
 	protected readonly view = computed((): View => {
 		if (this.failure() !== null) {
@@ -159,42 +184,17 @@ export class GamePage {
 		return new Set(playing ? actions.filter((action) => possible[action]) : []);
 	});
 
-	// Each is the same object for as long as its text is the same.
-	private readonly spokenNotice = computed(() => spoken(this.notice.text()));
-	private readonly spokenGame = computed(() => spoken(this.store.announcement()));
-	private readonly spokenHint = computed(() => spoken(this.hints.announcement()));
-	/**
-	 * All that is new: the connection, a toast, the game or a hint. What goes leaves nothing behind,
-	 * so old news isn't read again.
-	 */
-	private readonly latest = linkedSignal<readonly (Spoken | null)[], Announcement>({
-		source: () => [
-			this.spokenNotice(),
-			this.toasts.toast(),
-			this.spokenGame(),
-			this.spokenHint(),
-		],
-		computation: (now, previous) => {
-			const changed = now.filter((one, index) => !previous || one !== previous.source[index]);
-			if (previous && changed.length === 0) {
-				return previous.value;
-			}
-			const text = joinTexts(changed.filter((one) => one !== null));
-			return { id: (previous?.value.id ?? 0) + 1, text };
-		},
-	});
-
-	/** What the one live region says. */
-	protected readonly announcement = computed((): Announcement => {
+	/** What to say while there is no game to see. */
+	private readonly status = computed(() => {
 		switch (this.view()) {
 			case "failed":
-				return { id: 0, text: this.failure() ?? "" };
+				return this.failure() ?? "";
 			case "connecting":
-				return { id: 0, text: this.notice.text() ?? "Connecting…" };
+				return "Connecting…";
 			case "lobby":
-				return { id: 0, text: this.notice.text() ?? "Opening the lobby…" };
+				return "Opening the lobby…";
 			case "game":
-				return this.latest();
+				return "";
 		}
 	});
 
@@ -210,6 +210,10 @@ export class GamePage {
 				this.leaving = false;
 				void this.connection.enter(code);
 			});
+		});
+		effect(() => {
+			const status = this.status();
+			untracked(() => this.announce.say(status));
 		});
 		effect(() => {
 			if (this.view() === "lobby" && !this.leaving) {
@@ -233,23 +237,22 @@ export class GamePage {
 					?.focus({ preventScroll: true });
 			}
 		});
-		let wasOver = false;
-		afterRenderEffect(() => {
-			const isOver = this.store.result() !== null;
-			if (wasOver && !isOver) {
-				this.focusGame();
-			}
-			wasOver = isOver;
-		});
 	}
 
-	/** The sheet with the result goes, and the focus that was in it must not get lost. */
-	private focusGame(): void {
-		const { ownerDocument } = this.host.nativeElement;
-		const active = ownerDocument.activeElement;
-		if (!active || active === ownerDocument.body || active.closest("app-game-over")) {
-			untracked(this.shelf)?.nativeElement.focus({ preventScroll: true });
-		}
+	/** The link "Skip to your rack". As a real link it would leave the page. */
+	protected skipToRack(event: Event): void {
+		event.preventDefault();
+		this.tileRack()?.focusTile();
+	}
+
+	protected resultOpened(): void {
+		this.finish.sheetOpened();
+		this.announcer.resultOpened();
+	}
+
+	protected rematch(): void {
+		this.resultError.set(null);
+		this.store.rematch();
 	}
 
 	/** Does what a button, a key or a row of the menu stands for, if it is possible now. */
@@ -279,11 +282,12 @@ export class GamePage {
 		}
 	}
 
-	/** Ends my turn, or shows which melds are in the way. */
+	/** Ends my turn, or shows and says which melds are in the way. */
 	private endTurn(): void {
 		const action = this.store.mainAction();
 		if (action.kind === "end" && action.blocked) {
 			this.motion.shakeProblems();
+			this.announcer.refuseEnd(action.reason);
 		} else {
 			this.store.endTurn();
 		}
@@ -296,15 +300,4 @@ export class GamePage {
 	protected goHome(): void {
 		this.connection.goHome();
 	}
-}
-
-function spoken(text: string | null): Spoken | null {
-	return text ? { text } : null;
-}
-
-/** Puts several texts in a row, with a full stop after those that end with a word. */
-function joinTexts(parts: readonly Spoken[]): string {
-	return parts
-		.map(({ text }, index) => (index < parts.length - 1 && /\w$/.test(text) ? `${text}.` : text))
-		.join(" ");
 }

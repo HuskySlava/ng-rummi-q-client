@@ -15,33 +15,42 @@ describe("PlayerPill", () => {
 		return fixture.nativeElement as HTMLElement;
 	}
 
-	const spoken = (element: HTMLElement) =>
-		element.querySelector(".text")?.textContent?.replace(/\s+/g, " ").replaceAll(" ,", ",").trim();
+	/** Everything that a screen reader reads. */
+	function spoken(element: HTMLElement): string | undefined {
+		const copy = element.cloneNode(true) as HTMLElement;
+		copy.querySelectorAll('[aria-hidden="true"]').forEach((one) => one.remove());
+		return copy.textContent?.trim();
+	}
+	const shown = (element: HTMLElement) =>
+		element.querySelector(".text")?.textContent?.replace(/\s+/g, " ").trim();
 	const classes = (element: HTMLElement) => element.querySelector(".player")?.classList;
 
 	it("shows the avatar, the name and the tile count", async () => {
 		const element = await render();
 		expect(element.querySelector("rq-avatar")?.textContent).toBe("A");
-		expect(spoken(element)).toMatch(/^Ada ?9 tiles$/);
+		expect(shown(element)).toMatch(/^Ada ?9 tiles$/);
+		expect(spoken(element)).toBe("Ada, 9 tiles");
 		expect(classes(element)).not.toContain("on-turn");
 		expect(classes(element)).not.toContain("offline");
 	});
 
 	it("counts one tile", async () => {
-		expect(spoken(await render({ tiles: 1 }))).toMatch(/1 tile$/);
+		const element = await render({ tiles: 1 });
+		expect(shown(element)).toMatch(/1 tile$/);
+		expect(spoken(element)).toBe("Ada, 1 tile");
 	});
 
 	it("marks the turn, also in words", async () => {
 		const element = await render({ onTurn: true });
 		expect(classes(element)).toContain("on-turn");
-		expect(spoken(element)).toContain(", on turn");
+		expect(spoken(element)).toBe("Ada, 9 tiles, playing now");
 	});
 
 	it("marks a disconnected player as away, for everyone to see and hear", async () => {
 		const element = await render({ connected: false });
 		expect(classes(element)).toContain("offline");
 		expect(element.querySelector(".away")?.classList).not.toContain("visually-hidden");
-		expect(spoken(element)).toMatch(/9 tiles, away$/);
+		expect(spoken(element)).toBe("Ada, 9 tiles, away");
 		expect((await render()).querySelector(".away")).toBeNull();
 	});
 
@@ -63,7 +72,7 @@ describe("PlayerPill", () => {
 			expect(ring?.classList).not.toContain("bad");
 			// One ring is enough.
 			expect(classes(element)).not.toContain("on-turn");
-			expect(spoken(element)).toContain(", on turn");
+			expect(spoken(element)).toContain(", playing now");
 		});
 
 		it("is in another colour at the end", async () => {
@@ -125,7 +134,7 @@ describe("PlayerPill", () => {
 
 		it("says and shows who is away, and says who is on turn", async () => {
 			const { element, button } = await show({ tiles: 1, connected: false, onTurn: true });
-			expect(button.getAttribute("aria-label")).toBe("Ada, 1 tile, away, on turn");
+			expect(button.getAttribute("aria-label")).toBe("Ada, 1 tile, away, playing now");
 			expect(element.querySelector(".away")?.textContent).toBe("away");
 			expect(element.querySelector(".rq-turn-marker")).not.toBeNull();
 			expect(button.classList).toContain("on-turn");

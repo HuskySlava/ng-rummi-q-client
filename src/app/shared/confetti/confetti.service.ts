@@ -70,6 +70,13 @@ export class ConfettiService {
 		this.onVisibility();
 	}
 
+	/** Puts the confetti, if any, above a dialog that just opened. */
+	raise(): void {
+		if (this.falls) {
+			this.canvas.raise();
+		}
+	}
+
 	/** Takes the confetti away at once. */
 	stop(): void {
 		if (!this.falls) {

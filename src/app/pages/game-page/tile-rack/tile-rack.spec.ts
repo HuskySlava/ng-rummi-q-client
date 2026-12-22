@@ -98,6 +98,20 @@ describe("TileRack", () => {
 		expect(tilesWith("rq-tile.hinted")).toEqual(["r01a", "r03a"]);
 	});
 
+	it.each([
+		[["r01a", "j1"], "Your rack, 2 tiles"],
+		[["r01a"], "Your rack, 1 tile"],
+	])("is a list with a name, and one stop for Tab", async (tiles, name) => {
+		await render(tiles, "r01a");
+		const list = element.querySelector('[role="application"] > ul[role="list"]');
+		expect(list?.getAttribute("aria-label")).toBe(name);
+		expect([...(list?.children ?? [])].every((one) => one.tagName === "LI")).toBe(true);
+		const stops = [...element.querySelectorAll<HTMLElement>("button")].filter(
+			(one) => one.tabIndex === 0,
+		);
+		expect(stops.map((one) => one.getAttribute("aria-label"))).toEqual(["red 1"]);
+	});
+
 	it("tells which tile was pressed", async () => {
 		await render(["r01a", "j1"]);
 		expect(names()).toEqual(["red 1", "joker"]);
