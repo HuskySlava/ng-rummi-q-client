@@ -1,7 +1,7 @@
-import { ChangeDetectionStrategy, Component, input, output } from "@angular/core";
+import { booleanAttribute, ChangeDetectionStrategy, Component, input, output } from "@angular/core";
 
 /** One of the answers of a `Choice`. */
-export interface ChoiceOption<T extends string> {
+export interface ChoiceOption<T extends string | number> {
 	readonly value: T;
 	readonly label: string;
 }
@@ -10,7 +10,7 @@ export interface ChoiceOption<T extends string> {
 @Component({
 	selector: "rq-choice",
 	template: `
-		<fieldset class="group">
+		<fieldset class="group" [disabled]="disabled()">
 			<legend class="legend">{{ legend() }}</legend>
 			<div class="options">
 				@for (option of options(); track option.value) {
@@ -32,7 +32,7 @@ export interface ChoiceOption<T extends string> {
 	styleUrl: "./choice.css",
 	changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class Choice<T extends string> {
+export class Choice<T extends string | number> {
 	/** What is asked. */
 	readonly legend = input.required<string>();
 	/** Keeps the radio buttons together. Another one for every choice on the page. */
@@ -41,6 +41,8 @@ export class Choice<T extends string> {
 	readonly options = input.required<readonly ChoiceOption<T>[]>();
 	/** The answer now. */
 	readonly value = input.required<T>();
+	/** Shows the answer, but another one can't be picked now. */
+	readonly disabled = input(false, { transform: booleanAttribute });
 
 	/** Another answer was picked. */
 	readonly valueChange = output<T>();

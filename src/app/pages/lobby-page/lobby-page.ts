@@ -102,6 +102,12 @@ export class LobbyPage {
 		return state ? startProblem(state) : null;
 	});
 
+	/** The time per turn, in words. It was chosen when the lobby was created. */
+	protected readonly turnTime = computed(() => {
+		const state = this.state();
+		return state ? TEXT.lobby.turnTime(state.lobby.turn_seconds) : "";
+	});
+
 	/** What a screen reader says about the lobby. */
 	private readonly announcement = computed(() => {
 		const view = this.view();

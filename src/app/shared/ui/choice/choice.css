@@ -20,13 +20,20 @@
 	gap: 0 var(--space-24);
 }
 
+/* As wide as its words, unless the parent sets `--choice-option-w` to get columns. */
 .option {
 	display: inline-flex;
+	flex: 0 0 var(--choice-option-w, auto);
 	align-items: center;
 	gap: var(--space-8);
 	min-width: var(--touch);
 	min-height: var(--touch);
 	cursor: pointer;
+}
+
+.group:disabled .option {
+	opacity: 0.5;
+	cursor: not-allowed;
 }
 
 .radio {

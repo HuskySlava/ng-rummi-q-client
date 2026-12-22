@@ -29,6 +29,11 @@
 	letter-spacing: var(--space-8);
 }
 
+.turn-time {
+	color: var(--text-2);
+	text-align: center;
+}
+
 .seats {
 	display: grid;
 	grid-template-columns: repeat(4, minmax(0, 1fr));

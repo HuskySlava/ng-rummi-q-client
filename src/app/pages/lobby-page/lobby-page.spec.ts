@@ -198,6 +198,24 @@ describe("LobbyPage", () => {
 			expect(liveRegions().length).toBe(1);
 		});
 
+		it.each([
+			[30, "30 seconds per turn"],
+			[60, "1 minute per turn"],
+			[120, "2 minutes per turn"],
+			[0, "No turn timer"],
+		] as const)("tells everyone the time per turn of %s", async (turn_seconds, line) => {
+			await open();
+			expect(element.querySelector(".turn-time")).toBeNull();
+			for (const you of [0, 1]) {
+				const next = state(you, [ADA, LINUS]);
+				socket.receive({ ...next, lobby: { ...next.lobby, turn_seconds } });
+				await settle();
+				expect(findButton("Start game") !== undefined).toBe(you === 0);
+				expect(text(".turn-time")).toBe(line);
+				expect(element.querySelector('input[type="radio"]')).toBeNull();
+			}
+		});
+
 		it("turns ready on and off, by what the server says", async () => {
 			await open();
 			await receive(1, [ADA, LINUS]);

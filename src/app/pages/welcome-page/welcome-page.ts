@@ -23,8 +23,10 @@ import { LobbyApi } from "../../shared/api/lobby-api";
 import type { ErrorCode, TurnSeconds } from "../../shared/api/protocol";
 import { SessionService } from "../../shared/api/session.service";
 import { LOBBY_CODE_LENGTH, parseLobbyCode } from "../../shared/lobby-code";
+import { SettingsService, TURN_TIMES } from "../../shared/services/settings.service";
 import { SettingsSheet } from "../../shared/settings/settings-sheet";
 import { TEXT } from "../../shared/text";
+import { Choice, type ChoiceOption } from "../../shared/ui/choice/choice";
 import { EmptyState } from "../../shared/ui/empty-state/empty-state";
 import { Icon } from "../../shared/ui/icon/icon";
 import { Logo } from "../../shared/ui/logo/logo";
@@ -34,8 +36,12 @@ import { TileDrift } from "./tile-drift/tile-drift";
 
 type Action = "bots" | "create" | "join";
 
-const TURN_SECONDS: TurnSeconds = 60;
 const BOTS = 2;
+
+const TURN_TIME_OPTIONS: readonly ChoiceOption<TurnSeconds>[] = TURN_TIMES.map((value) => ({
+	value,
+	label: TEXT.welcome.turnTimes[value],
+}));
 
 /** What is wrong with a code, in our own words. */
 const CODE_ERRORS: Partial<Record<ApiError["code"], string>> = {
@@ -51,7 +57,7 @@ function codeError(code: ErrorCode): ApiError {
 /** The first screen: enter a name, then play with bots, create a game or join one. */
 @Component({
 	selector: "app-welcome-page",
-	imports: [CodeField, EmptyState, Icon, Logo, RouterLink, SettingsSheet, TileDrift],
+	imports: [Choice, CodeField, EmptyState, Icon, Logo, RouterLink, SettingsSheet, TileDrift],
 	templateUrl: "./welcome-page.html",
 	styleUrl: "./welcome-page.css",
 	changeDetection: ChangeDetectionStrategy.OnPush,
@@ -64,6 +70,7 @@ export class WelcomePage {
 	private readonly injector = inject(Injector);
 	private readonly router = inject(Router);
 	private readonly session = inject(SessionService);
+	protected readonly settings = inject(SettingsService);
 
 	/** What `?join=` says. An address can hold anything, also the same parameter twice. */
 	readonly join = input<unknown>();
@@ -77,6 +84,7 @@ export class WelcomePage {
 
 	protected readonly words = TEXT.welcome;
 	protected readonly common = TEXT.common;
+	protected readonly turnTimes = TURN_TIME_OPTIONS;
 
 	/** What the player typed. Until then the field follows the session. */
 	protected readonly draft = signal<string | null>(null);
@@ -272,7 +280,7 @@ export class WelcomePage {
 		if (this.destroyRef.destroyed) {
 			return;
 		}
-		const { code } = await this.api.createLobby(TURN_SECONDS);
+		const { code } = await this.api.createLobby(this.settings.turnSeconds());
 		await this.open(code, queryParams);
 	}
 

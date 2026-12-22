@@ -1,4 +1,7 @@
-<app-tile-drift />
+<!-- Only decoration, so it isn't in the first download. It comes right after the first render. -->
+@defer (on immediate) {
+	<app-tile-drift />
+}
 <div class="settings">
 	<button
 		type="button"
@@ -44,6 +47,15 @@
 				/>
 				<p id="name-problem" class="problem">{{ problem() }}</p>
 			</div>
+
+			<rq-choice
+				name="turn-time"
+				[legend]="words.turnTime"
+				[options]="turnTimes"
+				[value]="settings.turnSeconds()"
+				[disabled]="busy() !== null"
+				(valueChange)="settings.setTurnSeconds($event)"
+			/>
 
 			<button
 				type="button"

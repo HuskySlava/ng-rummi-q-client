@@ -1,10 +1,14 @@
 import { DOCUMENT, inject, Injectable, signal } from "@angular/core";
+import type { TurnSeconds } from "../api/protocol";
 
 /** `off` turns travel and shaking off. `on` still follows the system when that asks for less. */
 export type MotionSetting = "on" | "off";
 
 /** `auto` fits the tiles to the screen. `larger` makes them one step bigger. */
 export type TileSizeSetting = "auto" | "larger";
+
+/** Every time per turn that a new game can have, in seconds and in the order to show. 0 is no timer. */
+export const TURN_TIMES: readonly TurnSeconds[] = [30, 60, 120, 0];
 
 // The script `public/theme-init.js` reads the same key.
 const STORAGE_KEY = "rummi-q.settings";
@@ -21,6 +25,7 @@ export class SettingsService {
 	private readonly currentTileSize = signal<TileSizeSetting>(
 		this.load()["tileSize"] === "larger" ? "larger" : "auto",
 	);
+	private readonly currentTurnSeconds = signal<TurnSeconds>(this.loadTurnSeconds());
 
 	/** Whether things may move. */
 	readonly motion = this.currentMotion.asReadonly();
@@ -28,6 +33,8 @@ export class SettingsService {
 	readonly sound = this.currentSound.asReadonly();
 	/** How big the tiles are. */
 	readonly tileSize = this.currentTileSize.asReadonly();
+	/** The time per turn of the next game that the player creates. 0 is no timer. */
+	readonly turnSeconds = this.currentTurnSeconds.asReadonly();
 
 	constructor() {
 		this.applyTileSize(this.currentTileSize());
@@ -50,6 +57,18 @@ export class SettingsService {
 		this.currentTileSize.set(tileSize);
 		this.applyTileSize(tileSize);
 		this.save({ tileSize });
+	}
+
+	/** Changes the time per turn of the next new game and remembers it. */
+	setTurnSeconds(turnSeconds: TurnSeconds): void {
+		this.currentTurnSeconds.set(turnSeconds);
+		this.save({ turnSeconds });
+	}
+
+	/** What is saved, or a minute when that is none of the times to choose from. */
+	private loadTurnSeconds(): TurnSeconds {
+		const saved = this.load()["turnSeconds"];
+		return TURN_TIMES.find((one) => one === saved) ?? 60;
 	}
 
 	/** For the styles: the sizes are in `_tokens.css`. */
