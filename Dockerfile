@@ -10,7 +10,7 @@ COPY public ./public
 COPY src ./src
 RUN npm run build
 
-FROM nginxinc/nginx-unprivileged:1.27-alpine
+FROM nginxinc/nginx-unprivileged:1.31-alpine
 # The filter keeps nginx's own variables, such as $uri, out of the template's substitution.
 ENV API_UPSTREAM=server:3000 NGINX_ENVSUBST_FILTER='^API_UPSTREAM$'
 COPY docker/nginx.conf.template /etc/nginx/templates/default.conf.template
