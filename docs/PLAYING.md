@@ -1,0 +1,111 @@
+# How to play Rummi Q
+
+A tile game for 2 to 4 players. Be the first to put all your tiles on the table.
+
+This page explains the game in plain words. The exact rules are in [RULES.md](RULES.md). In the app, "How to play" shows the basics on five cards.
+
+## Start a game
+
+Enter your name on the first screen. Then choose one:
+
+- **Play with bots** adds two bots and starts at once.
+- **Create a game** opens a lobby. Send the invite link or the code to friends, or add bots. There are 4 seats. Everyone presses "Ready", and then the host starts the game.
+- **Join with a code** takes you to the lobby of someone else.
+
+## The tiles
+
+There are 106 tiles: the numbers 1 to 13 in red, blue, black and purple, two of each, and 2 jokers. Every colour also has its own mark: a circle for red, a square for blue, a triangle for black and a diamond for purple. The joker is a star.
+
+Everyone starts with 14 tiles in their rack. The rest is the pool.
+
+## Melds
+
+Tiles go on the table in melds of 3 or more. There are two kinds:
+
+- **A run:** one colour, with numbers in a row, such as red 5, 6, 7. The 1 is always low, so 12, 13, 1 is not a run.
+- **A group:** one number in 3 or 4 different colours, such as red 8, blue 8, black 8.
+
+**A joker** stands for any tile that fits. In red 5, joker, red 7 it is a red 6.
+
+## Your turn
+
+Do one of two things:
+
+- **Play** at least one tile from your rack, and end your turn.
+- **Draw** one tile from the pool. That ends your turn too. When the pool is empty, you pass instead.
+
+**Your first play needs 30 points.** Add up the numbers of the new melds. A joker counts as the number it stands for. Until you have made this play, you can't change the melds that are on the table.
+
+**After that, rearrange anything.** You can add to melds, split them, and move tiles from one to another. When you end your turn, every meld must be valid, and every tile that was on the table must still be there.
+
+The app shows how you are doing. Before your first play it counts the points of your new melds. After it, each meld that you changed gets a check mark or a cross. If you end your turn while something is wrong, the wrong melds shake, and a text says why.
+
+If you moved tiles but want to draw, press D or choose "Draw" in the menu. The app asks if it should take your tiles back.
+
+## The time
+
+A turn takes 60 seconds. The ring around the player, and around your main button, shows what is left. It changes colour in the last 10 seconds, and in the last 5 of your turn you hear a tick.
+
+When the time runs out, your moved tiles go back and you draw a tile, or pass when the pool is empty.
+
+## The end
+
+You win when you play your last tile. The game also ends when the pool is empty and everyone passes in a row. Then the lowest rack wins.
+
+Each loser gets minus points for the tiles that are left: their numbers, and 30 for a joker. The winner gets all those points together.
+
+After the game, the host can start another one with the same players.
+
+## Help
+
+- **Hint** lights up a meld in your rack, or one tile that fits a meld on the table. It shows for 3 seconds, and the next one can come 5 seconds after the last. It finds simple moves only, so there can be a move when it says there is none.
+- **Undo** takes back your last move, and "Reset" in the menu takes back all of them.
+- **Sort** puts your rack in order by colour. Press it again to sort by number, and again to put runs and groups together.
+- **Tips** in your first game say what to do next. You can bring them back in the settings.
+
+## The controls
+
+You can sort your rack at any time, and move the tiles in it with a mouse or a finger. The tiles on the table can only be moved in your turn.
+
+When you add tiles to a meld and there is only one place in it where they fit, they go there, wherever in the meld you drop them.
+
+### With a mouse
+
+- **Move a tile:** drag it to a meld, to "New meld", or to another place in your rack. Esc cancels the drag.
+- **Move several tiles:** click the first one, and shift-click the others. Then drag one of them.
+- **Move without dragging:** click a tile to select it, and shift-click to add others. Then click a meld, a place between two tiles, "New meld" or your rack.
+- **Move a whole meld:** drag the line under it onto another meld. A click on the line selects the whole meld.
+- **Split a meld:** with nothing selected, double-click between two of its tiles.
+
+### With a finger
+
+- **Move a tile:** drag it. If your rack is wider than the screen, a swipe to the side scrolls it, so pull the tile up first.
+- **Move several tiles:** tap the first one, and hold a finger on each of the others. Then drag one of them.
+- **Move without dragging:** tap a tile to select it, and hold a finger on others to add them. Then tap where they should go.
+- **Move a whole meld:** drag the line under it onto another meld.
+- **Split a meld:** with nothing selected, hold a finger between two of its tiles. Then tap "Split here".
+- **See a name:** on a narrow screen, tap a player at the top.
+
+### With the keyboard
+
+- **Tab** moves between the top bar, the table, your rack and the buttons.
+- **The arrow keys, Home and End** move between tiles.
+- **Space** picks a tile up in your turn. Then the arrow keys, Home and End choose the place, Space or Enter drops the tile, and Esc cancels.
+- **Shift + Space** selects a tile. Space on a selected tile picks up all that are selected.
+- **Shift + Enter** on a tile on the table offers to split the meld before it. Enter does it, and Esc cancels.
+
+These keys work anywhere in the game:
+
+- **D** draws, and **Enter** ends the turn.
+- **Z** takes back the last move.
+- **S** sorts your rack.
+- **H** shows a hint.
+- **Esc** clears the selection.
+
+When you went to a button or a tile with the keyboard, Enter presses that. Go to the main button to end your turn.
+
+## If the connection is lost
+
+The app says so and connects again by itself. In a running game your seat stays yours, but the clock doesn't stop. If you closed the tab, open the link of the game again. When nobody has been there for 10 minutes, the server removes the game.
+
+If you leave a game that is running, your seat stays in it, and the server takes your turns as if your time ran out.

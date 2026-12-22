@@ -21,6 +21,7 @@ import { PreloadWhenIdle } from "./shared/preload-when-idle";
 import { SoundService } from "./shared/sound/sound.service";
 import { serverTimeInterceptor } from "./shared/time/server-time.interceptor";
 
+/** What the whole app is provided with: the router, HTTP, and what must run from the start. */
 export const appConfig: ApplicationConfig = {
 	providers: [
 		provideBrowserGlobalErrorListeners(),
