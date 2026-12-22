@@ -48,6 +48,16 @@
 	width: auto;
 }
 
+/* The canvas of `ConfettiService`. Above everything, and every press goes through it. */
+.rq-confetti {
+	position: fixed;
+	z-index: var(--z-confetti);
+	inset: 0;
+	width: 100%;
+	height: 100%;
+	pointer-events: none;
+}
+
 /* One screen fades into the next, and the new one rises. Browsers without this just change. */
 ::view-transition {
 	/* Or it would hold back every press until it is over. */

@@ -18,12 +18,18 @@ export interface PlayerScore {
 	readonly seat: number;
 	readonly name: string;
 	readonly score: number;
+	readonly isWinner: boolean;
+	readonly isYou: boolean;
 }
 
 /** The end of a game, in words and in order. */
 export interface GameOverView {
 	readonly title: string;
-	/** The highest score first. */
+	/** Why the game ended, as a sentence. */
+	readonly reason: string;
+	readonly iWon: boolean;
+	readonly winnerSeat: number;
+	/** The winner first, then the highest score, then the lowest seat. */
 	readonly scores: readonly PlayerScore[];
 }
 
@@ -70,26 +76,39 @@ export function gameOver(state: StateMessage): GameOverView | null {
 	if (state.lobby.status !== "finished" || !result) {
 		return null;
 	}
-	const won = result.winner_seat === you.seat;
+	const winnerSeat = result.winner_seat;
+	const iWon = winnerSeat === you.seat;
+	const winner = seatName(state, winnerSeat);
 	return {
-		title: won ? "You win!" : `${seatName(state, result.winner_seat)} wins`,
-		scores: [...result.scores]
-			.sort((a, b) => b.score - a.score)
+		title: iWon ? "You win!" : `${winner} wins`,
+		reason:
+			result.reason === "rack_empty"
+				? `${iWon ? "You" : winner} played every tile.`
+				: "The pool ran out. Lowest rack wins.",
+		iWon,
+		winnerSeat,
+		scores: result.scores
 			.map(({ seat, score }) => ({
 				seat,
 				score,
-				name: seat === you.seat ? "You" : seatName(state, seat),
-			})),
+				name: seatName(state, seat),
+				isWinner: seat === winnerSeat,
+				isYou: seat === you.seat,
+			}))
+			.sort(
+				(a, b) =>
+					Number(b.isWinner) - Number(a.isWinner) || b.score - a.score || a.seat - b.seat,
+			),
 	};
 }
 
-/** What to say to a screen reader after a new state: the last move, then whose turn or who won. */
+/** What to say to a screen reader after a new state: the last move, then whose turn, or who won and why. */
 export function announcement(state: StateMessage): string {
 	const last = state.game?.last;
 	const sentences = last ? [lastMoveText(state, last)] : [];
 	const over = gameOver(state);
 	if (over) {
-		sentences.push(over.title);
+		sentences.push(over.iWon ? over.title : `${over.title}.`, over.reason);
 	} else if (state.game) {
 		sentences.push(
 			isMyTurn(state) ? "Your turn" : `Waiting for ${seatName(state, state.game.turn_seat)}`,

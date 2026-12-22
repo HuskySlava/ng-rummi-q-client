@@ -1,56 +1,51 @@
-<div class="leaderboard-page">
-	<button class="btn btn-ghost back" (click)="back()"><rq-icon name="back" />Back</button>
+<p class="visually-hidden" role="status">{{ announcement() }}</p>
 
-	<h1 class="leaderboard-title">Leaderboard</h1>
+<button type="button" class="btn btn-ghost back" (click)="back()">
+	<rq-icon name="back" />Back
+</button>
 
-	<div class="card leaderboard-card">
-		<table class="leaderboard-table">
-			<thead>
-			<tr>
-				<th>Rank</th>
-				<th>Player</th>
-				<th>Wins</th>
-				<th>Losses</th>
-				<th>Score</th>
-			</tr>
-			</thead>
-			<tbody>
-			<tr>
-				<td>1</td>
-				<td>Alice Johnson</td>
-				<td>24</td>
-				<td>3</td>
-				<td>1580</td>
-			</tr>
-			<tr>
-				<td>2</td>
-				<td>Bob Smith</td>
-				<td>22</td>
-				<td>5</td>
-				<td>1475</td>
-			</tr>
-			<tr>
-				<td>3</td>
-				<td>Charlie Davis</td>
-				<td>20</td>
-				<td>7</td>
-				<td>1360</td>
-			</tr>
-			<tr>
-				<td>4</td>
-				<td>Diana Lee</td>
-				<td>18</td>
-				<td>9</td>
-				<td>1250</td>
-			</tr>
-			<tr>
-				<td>5</td>
-				<td>Edward Miller</td>
-				<td>15</td>
-				<td>12</td>
-				<td>1100</td>
-			</tr>
-			</tbody>
-		</table>
-	</div>
-</div>
+<h1 #title class="title" tabindex="-1">Leaderboard</h1>
+
+<section class="card board" aria-label="Best players" [attr.aria-busy]="state().kind === 'loading'">
+	@switch (state().kind) {
+		@case ("loading") {
+			<div aria-hidden="true">
+				@for (index of skeletons; track index) {
+					<div class="row skeleton" [class.top]="index < 3">
+						<span class="shape circle"></span>
+						<span class="shape line"></span>
+					</div>
+				}
+			</div>
+		}
+		@case ("empty") {
+			<p class="message">{{ emptyText }}</p>
+		}
+		@case ("error") {
+			<div class="message">
+				<p>{{ errorText }}</p>
+				<button type="button" class="btn btn-accent" (click)="retry()">Try again</button>
+			</div>
+		}
+		@case ("ready") {
+			<ol class="list">
+				@for (row of rows(); track row.rank) {
+					<li class="row" [class.top]="row.isTop">
+						<span class="rank">{{ row.rank }}</span>
+						<rq-avatar [name]="row.name" [seat]="row.seat" />
+						<span class="player">
+							<span class="who">
+								<span class="name" [title]="row.name">{{ row.name }}</span>
+								@if (row.isYou) {
+									<span class="pill you">You</span>
+								}
+							</span>
+							<span class="wins">{{ row.wins }} of {{ row.games }} won</span>
+						</span>
+						<span class="score"><span class="visually-hidden">Score </span>{{ row.score }}</span>
+					</li>
+				}
+			</ol>
+		}
+	}
+</section>

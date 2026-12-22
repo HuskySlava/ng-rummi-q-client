@@ -9,8 +9,11 @@ import {
 	input,
 	linkedSignal,
 	untracked,
+	viewChild,
 } from "@angular/core";
 import { Router } from "@angular/router";
+import type { TileId } from "../../game/tiles";
+import { MotionService } from "../../shared/motion/motion.service";
 import { ConfirmDialog } from "../../shared/ui/confirm-dialog/confirm-dialog";
 import { TileStack } from "../../shared/ui/tile-stack/tile-stack";
 import { Toast, type ToastMessage } from "../../shared/ui/toast/toast";
@@ -19,6 +22,7 @@ import { DragLayer } from "./drag/drag-layer/drag-layer";
 import { DragService } from "./drag/drag.service";
 import { DropZone } from "./drag/drop-zone";
 import { GameMenu } from "./game-menu/game-menu";
+import { GameFinish } from "./game-over/game-finish.service";
 import { GameOver } from "./game-over/game-over";
 import { GameSounds } from "./game-sounds.service";
 import { GameStore } from "./game-store";
@@ -32,6 +36,8 @@ import { TurnClock } from "./turn-clock.service";
 import { TurnControls } from "./turn-controls/turn-controls";
 
 type View = "failed" | "connecting" | "lobby" | "game";
+
+const NO_TILES: readonly TileId[] = [];
 
 /** The game at `/game/:code`: the other players, the table, my rack and the buttons of my turn. */
 @Component({
@@ -54,6 +60,7 @@ type View = "failed" | "connecting" | "lobby" | "game";
 	providers: [
 		GameStore,
 		GameMotion,
+		GameFinish,
 		DragService,
 		HintService,
 		ShortcutsService,
@@ -71,6 +78,9 @@ export class GamePage {
 	protected readonly motion = inject(GameMotion);
 	protected readonly store = inject(GameStore);
 	protected readonly hints = inject(HintService);
+	protected readonly finish = inject(GameFinish);
+	protected readonly reducedMotion = inject(MotionService).reduced;
+	private readonly shelf = viewChild<ElementRef<HTMLElement>>("shelf");
 
 	/** Tiles slide apart only during a drag. After it, `GameMotion` moves them. */
 	protected readonly dragging = computed(() => this.drag.dragged().length > 0);
@@ -83,6 +93,10 @@ export class GamePage {
 
 	protected readonly failure = this.connection.failure;
 	protected readonly reconnecting = this.connection.reconnecting;
+	protected readonly online = this.connection.online;
+
+	/** After the end nobody's tiles are shown, also not mine. */
+	protected readonly rack = computed(() => (this.store.result() ? NO_TILES : this.store.rack()));
 
 	protected readonly view = computed((): View => {
 		if (this.failure() !== null) {
@@ -180,6 +194,23 @@ export class GamePage {
 					?.focus({ preventScroll: true });
 			}
 		});
+		let wasOver = false;
+		afterRenderEffect(() => {
+			const isOver = this.store.result() !== null;
+			if (wasOver && !isOver) {
+				this.focusGame();
+			}
+			wasOver = isOver;
+		});
+	}
+
+	/** The sheet with the result goes, and the focus that was in it must not get lost. */
+	private focusGame(): void {
+		const { ownerDocument } = this.host.nativeElement;
+		const active = ownerDocument.activeElement;
+		if (!active || active === ownerDocument.body || active.closest("app-game-over")) {
+			untracked(this.shelf)?.nativeElement.focus({ preventScroll: true });
+		}
 	}
 
 	/** Does what a button, a key or a row of the menu stands for, if it is possible now. */

@@ -388,6 +388,16 @@ describe("GameMotion", () => {
 			await expectClean();
 		});
 
+		it("deals the whole rack of a rematch once, also tiles that I had before", async () => {
+			await open({ rack: RACK_14.slice(0, 3) });
+			await receive({ rack: RACK_14.slice(0, 3), status: "finished" });
+			animator.clear();
+			await receive(NEW_GAME);
+			await receive(NEW_GAME);
+			expect(flights("back").map((one) => one.key)).toEqual(RACK_14);
+			await expectClean();
+		});
+
 		it("gives me a tile from the pool, at the end of my rack", async () => {
 			await open();
 			await receive({ rack: ["r01b", ...RACK], turn_seat: JUNO });

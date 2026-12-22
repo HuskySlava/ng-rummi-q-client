@@ -7,8 +7,13 @@ import { GameSocket } from "../../shared/api/game-socket";
 import { LobbyApi } from "../../shared/api/lobby-api";
 import type { StateMessage } from "../../shared/api/protocol";
 import { SessionService } from "../../shared/api/session.service";
+import { ConfettiCanvas } from "../../shared/confetti/confetti-canvas";
 import { LONG_PRESS_MS } from "../../shared/long-press";
+import { FRAMES } from "../../shared/motion/frames";
+import { type MotionSetting, SettingsService } from "../../shared/services/settings.service";
+import { FakeConfettiCanvas } from "../../shared/testing/fake-confetti-canvas";
 import { fakeDialog } from "../../shared/testing/fake-dialog";
+import { FakeFrames } from "../../shared/testing/fake-frames";
 import {
 	FakeGameSocket,
 	finishedExample,
@@ -34,6 +39,9 @@ describe("GamePage", () => {
 	let lobbyInfo: ReturnType<typeof vi.fn<(code: string) => Promise<void>>>;
 	let fixture: ComponentFixture<unknown>;
 	let element: HTMLElement;
+	let canvas: FakeConfettiCanvas;
+	let frames: FakeFrames;
+	const motion = signal<MotionSetting>("on");
 
 	beforeAll(async () => {
 		playing = await playingExample();
@@ -42,8 +50,11 @@ describe("GamePage", () => {
 	});
 
 	beforeEach(() => {
+		motion.set("on");
+		canvas = new FakeConfettiCanvas();
+		frames = new FakeFrames();
 		socket = new FakeGameSocket();
-		lobbyInfo = vi.fn(() => Promise.resolve());
+		lobbyInfo =vi.fn(() => Promise.resolve());
 	});
 
 	/** Opens the page through the router, as the app does. */
@@ -64,6 +75,9 @@ describe("GamePage", () => {
 				{ provide: SessionService, useValue: { forget: () => undefined } },
 				{ provide: RACK_STORAGE, useValue: () => storage },
 				{ provide: ThemeService, useValue: { theme: signal("system") } },
+				{ provide: SettingsService, useValue: { motion, sound: signal(false) } },
+				{ provide: ConfettiCanvas, useValue: canvas },
+				{ provide: FRAMES, useValue: frames.source },
 			],
 		});
 		const harness = await RouterTestingHarness.create(url);
@@ -551,18 +565,120 @@ describe("GamePage", () => {
 		expect(melds()).toEqual([RUN, GROUP]);
 	});
 
-	it("shows the end, and goes on with a rematch", async () => {
-		await openGame();
-		await receive(finished);
-		expect(text("app-game-over h2")).toBe("Game over");
-		expect(text("app-game-over .winner")).toBe("You win!");
-		expect(element.querySelector("app-turn-controls")).toBeNull();
-		expect(element.querySelectorAll(".btn-accent").length).toBe(1);
-		await receive({ ...playing, version: 98 });
-		expect(element.querySelector("app-game-over")).toBeNull();
-		await receive({ ...finished, version: 99 });
-		await click(button("Back home"));
-		expect(url()).toBe("/");
+	describe("the end", () => {
+		const sheet = () => element.querySelector("app-game-over");
+		const points = () =>
+			[...element.querySelectorAll("app-game-over .points")].map((one) => one.textContent);
+		const pulsing = () =>
+			[...element.querySelectorAll(".pulse .name")].map((one) => one.textContent);
+		const inert = () =>
+			["app-game-table", ".shelf"].map((one) => element.querySelector(one)?.hasAttribute("inert"));
+		const lost = () => ({ ...finished, result: { ...finished.result!, winner_seat: 0 } });
+		const asHost = (state: StateMessage) => ({ ...state, lobby: { ...state.lobby, host_seat: 1 } });
+
+		async function frame(ms: number): Promise<void> {
+			frames.run(ms);
+			await settle();
+		}
+
+		it("celebrates my win: a sheet, scores that count, and confetti", async () => {
+			await openGame();
+			expect(inert()).toEqual([false, false]);
+			await receive(finished);
+			expect(text("app-game-over h2")).toBe("You win!");
+			expect(text("app-game-over .reason")).toBe("You played every tile.");
+			expect(document.activeElement).toBe(element.querySelector("app-game-over h2"));
+			expect(announced()).toBe("You played red 10. You win! You played every tile.");
+			expect(canvas.calls).toEqual(["open"]);
+			expect(pulsing()).toEqual([]);
+			expect(points()).toEqual(["0", "0", "0"]);
+			await frame(0);
+			await frame(800);
+			expect(points()).toEqual(["58", "-21", "-37"]);
+		});
+
+		it("dims the game, but not the sheet and the news, and takes the buttons of the turn away", async () => {
+			await openGame();
+			// A loser may still get their tiles from the server.
+			await receive({ ...lost(), you: { ...finished.you, rack: ["r01a"] } });
+			expect(inert()).toEqual([true, true]);
+			expect(element.querySelectorAll(".dimmed").length).toBe(2);
+			expect(sheet()?.closest("[inert]")).toBeNull();
+			expect(element.querySelector('[role="status"]')?.closest("[inert]")).toBeNull();
+			expect(element.querySelector("app-turn-controls")).toBeNull();
+			expect(element.querySelector("app-tile-rack rq-tile")).toBeNull();
+		});
+
+		it("lets the winner's pill pulse when it isn't me, without confetti", async () => {
+			await openGame();
+			await receive(lost());
+			expect(text("app-game-over h2")).toBe("Ada wins");
+			expect(pulsing()).toEqual(["Ada"]);
+			expect(canvas.calls).toEqual([]);
+		});
+
+		it("starts nothing again when the same end comes again", async () => {
+			await openGame();
+			await receive(finished);
+			await frame(0);
+			await frame(800);
+			const before = sheet();
+			await receive({ ...finished, version: 98 });
+			expect(sheet()).toBe(before);
+			expect(points()).toEqual(["58", "-21", "-37"]);
+			expect(frames.pending).toBe(0);
+			expect(canvas.calls).toEqual(["open"]);
+		});
+
+		it("only shows an end that was there before me", async () => {
+			socket.receive(finished);
+			await open();
+			expect(points()).toEqual(["58", "-21", "-37"]);
+			expect(canvas.calls).toEqual([]);
+			expect(pulsing()).toEqual([]);
+		});
+
+		it("has no confetti with reduced motion, but a glow", async () => {
+			motion.set("off");
+			await openGame();
+			await receive(finished);
+			expect(canvas.calls).toEqual([]);
+			expect(points()).toEqual(["58", "-21", "-37"]);
+			expect(element.querySelector("app-game-over .glow")).not.toBeNull();
+		});
+
+		it("lets the host play again, and the sheet goes with the new game", async () => {
+			await openGame();
+			await receive(asHost(finished));
+			expect(element.querySelectorAll(".btn-accent").length).toBe(1);
+			await click(button("Play again"));
+			expect(socket.sent).toEqual([{ type: "rematch" }]);
+			expect(button("Play again").disabled).toBe(true);
+			expect(canvas.isOpen).toBe(true);
+
+			await receive(asHost({ ...playing, version: 98 }));
+			expect(sheet()).toBeNull();
+			expect(canvas.isOpen).toBe(false);
+			expect(inert()).toEqual([false, false]);
+			expect(element.querySelector(".dimmed")).toBeNull();
+			expect(element.querySelectorAll("app-tile-rack rq-tile").length).toBe(6);
+			expect(mainButton()?.textContent?.trim()).toBe("Draw");
+			expect(document.activeElement).toBe(element.querySelector(".shelf"));
+
+			await receive({ ...finished, version: 99 });
+			expect(canvas.calls).toEqual(["open", "close", "open"]);
+		});
+
+		it("lets the others wait, or leave", async () => {
+			await openGame();
+			await receive(finished);
+			expect(text("app-game-over .waiting")).toBe("Waiting for the host…");
+			expect(element.querySelector(".btn-accent")).toBeNull();
+			await click(button("Leave"));
+			expect(socket.calls).toEqual([{ type: "leave" }, "close"]);
+			expect(url()).toBe("/");
+			expect(canvas.isOpen).toBe(false);
+		});
 	});
 
 	it("leaves: tells the server, closes, and goes home", async () => {

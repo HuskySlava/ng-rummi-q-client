@@ -23,6 +23,16 @@
 	opacity: .5;
 }
 
+.pulse {
+	animation: player-pulse var(--t-slow) var(--ease);
+}
+
+@keyframes player-pulse {
+	50% {
+		transform: scale(1.08);
+	}
+}
+
 .text {
 	display: grid;
 	min-width: 0;

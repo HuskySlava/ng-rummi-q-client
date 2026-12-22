@@ -29,6 +29,7 @@
 						<app-player-pill
 							[player]="player"
 							[countDelay]="motion.countDelay().get(player.seat) ?? 0"
+							[pulsing]="finish.pulsing() === player.seat"
 						/>
 					</li>
 				}
@@ -49,6 +50,8 @@
 		<app-game-table
 			class="table"
 			data-motion-zone="table"
+			[class.dimmed]="store.result()"
+			[attr.inert]="store.result() ? '' : null"
 			[table]="store.table()"
 			[editable]="store.isMyTurn()"
 			[selection]="store.selection()"
@@ -65,26 +68,33 @@
 			(newMeld)="store.pressNewMeld()"
 		/>
 
-		<section class="shelf" aria-label="Your side" data-motion-zone="shelf">
+		<!-- After a rematch it gets the focus. -->
+		<section
+			#shelf
+			class="shelf"
+			aria-label="Your side"
+			tabindex="-1"
+			data-motion-zone="shelf"
+			[class.dimmed]="store.result()"
+			[attr.inert]="store.result() ? '' : null"
+		>
 			<!-- Only this rises on my turn: the tiles on it stay where they are. -->
 			<div class="backing" data-motion-key="shelf" [class.lifted]="store.isMyTurn()"></div>
 			@if (store.isMyTurn()) {
 				<span class="rq-turn-marker" data-motion-key="turn" aria-hidden="true"></span>
 			}
-			@if (store.result(); as result) {
-				<app-game-over class="over" [result]="result" (home)="goHome()" />
-			} @else {
-				<app-tile-rack
-					class="rack"
-					data-motion-zone="rack"
-					[rqDropZone]="{ kind: 'rack' }"
-					[tiles]="store.rack()"
-					[breaks]="store.rackBreaks()"
-					[hinted]="hints.tiles()"
-					[selection]="store.selection()"
-					(tilePress)="store.pressTile($event.id, $event.extend, 'end')"
-					(rackPress)="store.pressRack($event)"
-				/>
+			<app-tile-rack
+				class="rack"
+				data-motion-zone="rack"
+				[rqDropZone]="{ kind: 'rack' }"
+				[tiles]="rack()"
+				[breaks]="store.rackBreaks()"
+				[hinted]="hints.tiles()"
+				[selection]="store.selection()"
+				(tilePress)="store.pressTile($event.id, $event.extend, 'end')"
+				(rackPress)="store.pressRack($event)"
+			/>
+			@if (!store.result()) {
 				<app-turn-controls
 					[action]="store.mainAction()"
 					[firstMeld]="store.firstMeld()"
@@ -100,6 +110,20 @@
 				/>
 			}
 		</section>
+
+		@if (store.result(); as result) {
+			<app-game-over
+				animate.leave="closing"
+				[result]="result"
+				[isHost]="store.isHost()"
+				[animateScores]="finish.live()"
+				[reducedMotion]="reducedMotion()"
+				[rematchPending]="store.rematchPending()"
+				[connected]="online()"
+				(rematch)="store.rematch()"
+				(leave)="leave()"
+			/>
+		}
 	}
 }
 
