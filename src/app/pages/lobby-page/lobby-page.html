@@ -38,6 +38,7 @@
 		</header>
 
 		@if (view() === "lobby") {
+			<p class="turn-time">{{ turnTime() }}</p>
 			<ul class="seats">
 				@for (slot of slots(); track slot.seat) {
 					<li>

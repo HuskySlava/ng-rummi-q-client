@@ -32,7 +32,7 @@ const SAMPLES: Samples<typeof TEXT> = {
 	common: { waitingFor: ["Ada"] },
 	lobbyErrors: { missing: ["K7QM2P"] },
 	name: { tooLong: [20] },
-	lobby: { players: [3, 4, 2], removeBot: ["Ada"] },
+	lobby: { players: [3, 4, 2], turnTime: [60], removeBot: ["Ada"] },
 	game: { tileWord: [2] },
 	table: { insertBetween: ["purple 12", "purple 13"], worth: [30] },
 	actions: { firstMeld: [24, 30] },

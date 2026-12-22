@@ -5,6 +5,14 @@
 	overflow: hidden;
 	opacity: 0.2;
 	pointer-events: none;
+	/* The tiles come after the page, so they fade in. */
+	animation: appear var(--t-fade) var(--ease);
+}
+
+@keyframes appear {
+	from {
+		opacity: 0;
+	}
 }
 
 .drifter {

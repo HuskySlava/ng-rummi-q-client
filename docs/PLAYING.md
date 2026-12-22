@@ -12,6 +12,8 @@ Enter your name on the first screen. Then choose one:
 - **Create a game** opens a lobby. Send the invite link or the code to friends, or add bots. There are 4 seats. Everyone presses "Ready", and then the host starts the game.
 - **Join with a code** takes you to the lobby of someone else.
 
+**Time per turn** is for a game that you start, with bots or with friends: 30 seconds, 1 minute, 2 minutes or no timer. It is 1 minute until you choose another one, and the app remembers your choice on this device. The lobby shows the time to everyone. It can't be changed there, so create a new game for another time. When you join with a code, the game keeps the time it has.
+
 ## The tiles
 
 There are 106 tiles: the numbers 1 to 13 in red, blue, black and purple, two of each, and 2 jokers. Every colour also has its own mark: a circle for red, a square for blue, a triangle for black and a diamond for purple. The joker is a star.
@@ -44,9 +46,11 @@ If you moved tiles but want to draw, press D or choose "Draw" in the menu. The a
 
 ## The time
 
-A turn takes 60 seconds. The ring around the player, and around your main button, shows what is left. It changes colour in the last 10 seconds, and in the last 5 of your turn you hear a tick.
+A turn takes as long as the player who created the game chose: 30 seconds, 1 minute or 2 minutes. The ring around the player, and around your main button, shows what is left. It changes colour in the last 10 seconds, and in the last 5 of your turn you hear a tick.
 
 When the time runs out, your moved tiles go back and you draw a tile, or pass when the pool is empty.
+
+In a game with no timer there is no ring, and your turn lasts until you end it. Only a player who has lost the connection gets 60 seconds, so that the others don't wait forever.
 
 ## The end
 

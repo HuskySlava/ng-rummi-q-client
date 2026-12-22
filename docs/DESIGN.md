@@ -62,6 +62,12 @@ The theme follows the system (`prefers-color-scheme`). A setting can force light
 - The main button is `--accent`. Only one accent button is ever on a screen.
 - A tip of the first game is a small `--surface` card with `--shadow-2`, next to what it is about and never over it. One at a time, with "Got it" and "Skip tips". It takes no focus, lets taps through, and hides while a tile is held or a dialog is open.
 
+## Layout of the welcome card and the lobby
+- The welcome card, from top to bottom: the name, "Time per turn", **Play with bots**, **Create a game**, and joining with a code. On a phone on its side the name and the time share a row, and so do the two buttons.
+- "Time per turn" is one group of radio buttons: **30 s**, **1 min**, **2 min** and **No timer**. 1 min is chosen the first time, and after that the last choice. Below 480 px, and on a phone on its side, they are two by two.
+- While a request runs, the time is disabled like the buttons.
+- The lobby says the time in one quiet line in `--text-2` above the seats: "1 minute per turn" or "No turn timer". Everyone sees it, and nobody can change it there.
+
 ## Motion
 - Durations: `--t-fast: 120ms` (hover, press), `--t-base: 220ms` (a tile settling, panels), `--t-slow: 420ms` (deal, screen changes).
 - Easing: `--ease: cubic-bezier(.2, .8, .2, 1)` for almost everything. A dropped tile settles with `--ease-spring: cubic-bezier(.34, 1.56, .64, 1)`.

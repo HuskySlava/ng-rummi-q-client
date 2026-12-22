@@ -31,4 +31,43 @@ describe("Choice", () => {
 		await fixture.whenStable();
 		expect(radios.map((one) => one.checked)).toEqual([false, true]);
 	});
+
+	describe("with numbers", () => {
+		async function create() {
+			const fixture = TestBed.createComponent<Choice<number>>(Choice);
+			fixture.componentRef.setInput("legend", "Time");
+			fixture.componentRef.setInput("name", "time");
+			fixture.componentRef.setInput("options", [
+				{ value: 30, label: "30 s" },
+				{ value: 0, label: "None" },
+			]);
+			fixture.componentRef.setInput("value", 30);
+			await fixture.whenStable();
+			const element = fixture.nativeElement as HTMLElement;
+			const radios = [...element.querySelectorAll<HTMLInputElement>("input")];
+			return { fixture, radios, group: element.querySelector("fieldset")! };
+		}
+
+		it("gives them back as numbers, also 0", async () => {
+			const { fixture, radios } = await create();
+			const picked: number[] = [];
+			fixture.componentInstance.valueChange.subscribe((value) => picked.push(value));
+			radios[1].click();
+			fixture.componentRef.setInput("value", 0);
+			await fixture.whenStable();
+			expect(radios.map((one) => one.checked)).toEqual([false, true]);
+			radios[0].click();
+			expect(picked).toEqual([0, 30]);
+		});
+
+		it("can be disabled as a whole", async () => {
+			const { fixture, radios, group } = await create();
+			expect(group.disabled).toBe(false);
+			fixture.componentRef.setInput("disabled", true);
+			await fixture.whenStable();
+			expect(group.disabled).toBe(true);
+			expect(radios.map((one) => one.matches(":disabled"))).toEqual([true, true]);
+			expect(radios.map((one) => one.checked)).toEqual([true, false]);
+		});
+	});
 });

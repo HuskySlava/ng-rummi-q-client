@@ -82,6 +82,8 @@ export const TEXT = {
 		intro: "A tile game for 2 to 4 players.",
 		unreachable: "Can't reach the game server.",
 		settingsFailed: "Can't open the settings. Reload the page.",
+		turnTime: "Time per turn",
+		turnTimes: { 30: "30 s", 60: "1 min", 120: "2 min", 0: "No timer" },
 		playWithBots: "Play with bots",
 		create: "Create a game",
 		joinTitle: "Join with a code",
@@ -95,6 +97,15 @@ export const TEXT = {
 		opening: "Opening the game…",
 		players: (taken: number, seats: number, ready: number) =>
 			`${taken} of ${seats} players, ${ready} ready`,
+		turnTime: (seconds: number) => {
+			if (seconds === 0) {
+				return "No turn timer";
+			}
+			const minutes = seconds / 60;
+			return minutes < 1
+				? `${seconds} seconds per turn`
+				: `${minutes} ${minutes === 1 ? "minute" : "minutes"} per turn`;
+		},
 		ready: "Ready",
 		notReady: "Not ready",
 		start: "Start game",

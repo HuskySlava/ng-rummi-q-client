@@ -81,9 +81,16 @@
 	gap: var(--space-24);
 }
 
+/* Too narrow for the four times in one line, so they are two by two. */
+@media (max-width: 479.98px) {
+	.actions {
+		--choice-option-w: calc(50% - var(--space-12));
+	}
+}
+
 /*
- * The on-screen keyboard takes the lower half. The name and the button after it stay above that:
- * the form starts at the top, and the logo is beside the settings.
+ * The on-screen keyboard takes the lower half. The name stays above that, with as much as possible
+ * of what comes after it: the form starts at the top, and the logo is beside the settings.
  */
 @media (max-width: 599.98px), (max-height: 500px) {
 	:host {
@@ -108,7 +115,10 @@
 	}
 }
 
-/* A phone on its side has room for only one row above the keyboard. */
+/*
+ * A phone on its side has room for only one row above the keyboard: the name and the time per turn.
+ * The two buttons are the next row.
+ */
 @media (min-width: 480px) and (max-height: 500px) {
 	.column {
 		gap: var(--space-8);
@@ -116,13 +126,15 @@
 	}
 
 	.actions {
+		--choice-option-w: calc(50% - var(--space-12));
+
 		display: grid;
 		grid-template-columns: repeat(2, minmax(0, 1fr));
 		align-items: center;
 	}
 
-	/* All but the name and the button after it. */
-	.actions > :nth-child(n + 3) {
+	/* What comes after those two rows: joining with a code. */
+	.actions > :nth-child(n + 5) {
 		grid-column: 1 / -1;
 	}
 }

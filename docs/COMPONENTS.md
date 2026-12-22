@@ -23,14 +23,15 @@ Everything in `src/app/shared` that Angular creates. A spec checks that each one
 
 ### `Choice`
 
-`rq-choice`, in `ui/choice/choice.ts`. Lets the player pick one of a few answers, with native radio buttons.
+`rq-choice`, in `ui/choice/choice.ts`. Lets the player pick one of a few answers, with native radio buttons. The answers are texts or numbers. Each is as wide as its words; the CSS variable `--choice-option-w` gives all of them one width, to get columns.
 
 | Input | Type | Default |
 |---|---|---|
 | `legend` | `string` | Required |
 | `name` | `string`, another one for every choice on the page | Required |
 | `options` | `readonly ChoiceOption<T>[]`, each with `value` and `label` | Required |
-| `value` | `T` | Required |
+| `value` | `T`, a `string` or a `number` | Required |
+| `disabled` | Flag. Another answer can't be picked now | `false` |
 
 | Output | Gives |
 |---|---|
@@ -408,13 +409,14 @@ const offline = computed(() => !this.network.online());
 
 ### `SettingsService`
 
-In `services/settings.service.ts`. Holds the settings for motion, sound and the size of the tiles, and remembers them.
+In `services/settings.service.ts`. Holds the settings for motion, sound, the size of the tiles and the time per turn of a new game, and remembers them.
 
 | Member | What it is |
 |---|---|
 | `motion()`, `setMotion(motion)` | `"on"` or `"off"`. To know if things may move, ask `MotionService.reduced` |
 | `sound()`, `setSound(sound)` | `boolean` |
 | `tileSize()`, `setTileSize(tileSize)` | `"auto"` or `"larger"` |
+| `turnSeconds()`, `setTurnSeconds(turnSeconds)` | One of `TURN_TIMES`: `30`, `60`, `120`, or `0` for no timer. The welcome page shows it, not the settings sheet |
 
 ```ts
 inject(SettingsService).setTileSize("larger");

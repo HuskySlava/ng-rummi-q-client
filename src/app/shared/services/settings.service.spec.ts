@@ -102,6 +102,35 @@ describe("SettingsService", () => {
 		});
 	});
 
+	describe("the time per turn", () => {
+		it("is a minute by default", () => {
+			expect(TestBed.inject(SettingsService).turnSeconds()).toBe(60);
+		});
+
+		it.each([30, 60, 120, 0] as const)("remembers %s next to the others", (seconds) => {
+			const settings = TestBed.inject(SettingsService);
+			settings.setMotion("off");
+			settings.setTurnSeconds(seconds);
+			expect(settings.turnSeconds()).toBe(seconds);
+			expect(JSON.parse(values.get(KEY) ?? "")).toEqual({
+				motion: "off",
+				turnSeconds: seconds,
+			});
+
+			TestBed.resetTestingModule();
+			const next = TestBed.inject(SettingsService);
+			expect([next.turnSeconds(), next.motion()]).toEqual([seconds, "off"]);
+		});
+
+		it.each(['{"turnSeconds":45}', '{"turnSeconds":"30"}', '{"turnSeconds":null}', "not json"])(
+			"is a minute with a saved %s",
+			(text) => {
+				values.set(KEY, text);
+				expect(TestBed.inject(SettingsService).turnSeconds()).toBe(60);
+			},
+		);
+	});
+
 	it("still changes when storage is blocked", () => {
 		const blocked = () => {
 			throw new Error("blocked");
@@ -117,5 +146,8 @@ describe("SettingsService", () => {
 		settings.setTileSize("larger");
 		expect(settings.tileSize()).toBe("larger");
 		settings.setTileSize("auto");
+		expect(settings.turnSeconds()).toBe(60);
+		settings.setTurnSeconds(0);
+		expect(settings.turnSeconds()).toBe(0);
 	});
 });
