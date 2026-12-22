@@ -243,13 +243,16 @@ describe("RoomConnection", () => {
 			expect(connection.endedAway()).toBe(true);
 		});
 
-		it.each(["a result I have seen", "a game I never saw"])("is silent about %s", async (what) => {
-			if (what === "a result I have seen") {
-				saved("finished");
-			}
-			await openFinished();
-			expect(connection.endedAway()).toBe(false);
-		});
+		it.each(["a result I have seen", "a game I never saw"])(
+			"is silent about %s",
+			async (what) => {
+				if (what === "a result I have seen") {
+					saved("finished");
+				}
+				await openFinished();
+				expect(connection.endedAway()).toBe(false);
+			},
+		);
 
 		it("knows it also when the lobby is gone after a reload", async () => {
 			saved("playing");
@@ -306,7 +309,9 @@ describe("RoomConnection", () => {
 			socket.refuse("unauthorized", "Who are you?", true);
 			await settle();
 			expect(forget).toHaveBeenCalledTimes(1);
-			expect(navigate).toHaveBeenCalledExactlyOnceWith(["/"], { queryParams: { join: CODE } });
+			expect(navigate).toHaveBeenCalledExactlyOnceWith(["/"], {
+				queryParams: { join: CODE },
+			});
 			expect(connection.failure()).toBeNull();
 		});
 	});

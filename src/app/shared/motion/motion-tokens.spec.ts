@@ -14,7 +14,9 @@ describe("motion tokens", () => {
 
 	it("shake as the design doc says", async () => {
 		expect(SHAKE_TIMES).toBe(3);
-		expect(await readText("docs/DESIGN.md")).toContain(`shakes 6 px, three times, in ${SHAKE_MS} ms`);
+		expect(await readText("docs/DESIGN.md")).toContain(
+			`shakes 6 px, three times, in ${SHAKE_MS} ms`,
+		);
 	});
 });
 

@@ -113,7 +113,11 @@ export class MainButton {
 		const timing: KeyframeAnimationOptions = { duration: T_BASE, easing: EASE, fill: "both" };
 		const handles = [
 			this.animator.animate(gone, [{ opacity: 1 }, { opacity: 0 }], timing),
-			this.animator.animate(this.now().nativeElement, [{ opacity: 0 }, { opacity: 1 }], timing),
+			this.animator.animate(
+				this.now().nativeElement,
+				[{ opacity: 0 }, { opacity: 1 }],
+				timing,
+			),
 		];
 		if (from !== this.width) {
 			const frames = [{ width: `${from}px` }, { width: `${this.width}px` }];

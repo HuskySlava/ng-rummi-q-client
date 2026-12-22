@@ -96,7 +96,8 @@ describe("theme", () => {
 
 		describe("with the other settings", () => {
 			const root = document.documentElement;
-			const others = () => ["data-motion", "data-tile-size"].map((name) => root.getAttribute(name));
+			const others = () =>
+				["data-motion", "data-tile-size"].map((name) => root.getAttribute(name));
 			const clear = () =>
 				["data-motion", "data-tile-size"].forEach((name) => root.removeAttribute(name));
 

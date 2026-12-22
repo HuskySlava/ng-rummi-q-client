@@ -47,7 +47,9 @@ export class ForgetDevice {
 function clearKeys(getStorage: () => Storage | undefined): void {
 	try {
 		const storage = getStorage();
-		const keys = Array.from({ length: storage?.length ?? 0 }, (_, index) => storage?.key(index));
+		const keys = Array.from({ length: storage?.length ?? 0 }, (_, index) =>
+			storage?.key(index),
+		);
 		for (const key of keys) {
 			if (key && KEY_PREFIXES.some((prefix) => key.startsWith(prefix))) {
 				storage?.removeItem(key);

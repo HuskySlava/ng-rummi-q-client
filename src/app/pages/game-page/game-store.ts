@@ -136,9 +136,7 @@ export class GameStore {
 		computation: () => false,
 	});
 	/** Whether the server would take a draw now: with moved tiles, these go back first. */
-	readonly canDraw = computed(
-		() => this.draft() !== null && !this.pending() && this.connected(),
-	);
+	readonly canDraw = computed(() => this.draft() !== null && !this.pending() && this.connected());
 	/** I want to draw, but moved tiles. The question goes when I can't draw any more. */
 	private readonly askingDraw = linkedSignal({
 		source: this.canDraw,
@@ -151,10 +149,9 @@ export class GameStore {
 	 * The melds to show. It can hold empty melds, so that an index stays the same during a turn. A
 	 * new state with the same melds changes nothing here.
 	 */
-	readonly table = computed<Table>(
-		() => this.draft()?.melds ?? this.state()?.game?.table ?? [],
-		{ equal: sameTable },
-	);
+	readonly table = computed<Table>(() => this.draft()?.melds ?? this.state()?.game?.table ?? [], {
+		equal: sameTable,
+	});
 	/** The tiles in my rack, in my order. */
 	readonly rack = computed(() => this.draft()?.rack ?? this.board().order);
 	/** The selected tiles. */
@@ -215,7 +212,10 @@ export class GameStore {
 		const state = this.state();
 		const draft = this.draft();
 		if (!draft) {
-			return { kind: "waiting", name: state?.game ? seatName(state, state.game.turn_seat) : "" };
+			return {
+				kind: "waiting",
+				name: state?.game ? seatName(state, state.game.turn_seat) : "",
+			};
 		}
 		const kind = hasMoved(draft) ? "end" : "draw";
 		const problem = kind === "end" ? this.checked()?.problems[0] : undefined;
@@ -381,7 +381,8 @@ export class GameStore {
 			this.connected() &&
 			ids.length > 0 &&
 			ids.every(
-				(id) => rack.includes(id) || (draft !== null && played.has(id)) || table.includes(id),
+				(id) =>
+					rack.includes(id) || (draft !== null && played.has(id)) || table.includes(id),
 			)
 		);
 	}
@@ -550,11 +551,7 @@ export class GameStore {
 		this.commit(cause, update, tiles);
 	}
 
-	private nextBoard(
-		state: StateMessage | null,
-		before: StateMessage | null,
-		last: Board,
-	): Board {
+	private nextBoard(state: StateMessage | null, before: StateMessage | null, last: Board): Board {
 		if (!state) {
 			return NO_BOARD;
 		}
@@ -575,7 +572,9 @@ export class GameStore {
 		}
 		const usable = new Set([...order, ...(draft?.melds.flat() ?? [])]);
 		const kept = same && !rematch;
-		const selection = new Set(kept && !timedOut ? [...last.selection].filter((id) => usable.has(id)) : []);
+		const selection = new Set(
+			kept && !timedOut ? [...last.selection].filter((id) => usable.has(id)) : [],
+		);
 		const sets = kept ? last.sets : [];
 		return { code, status, order, draft, selection, sets };
 	}

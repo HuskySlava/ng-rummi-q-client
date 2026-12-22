@@ -31,7 +31,10 @@ export class LastGame {
 		}
 		this.current = { code, status };
 		try {
-			this.document.defaultView?.localStorage.setItem(STORAGE_KEY, JSON.stringify(this.current));
+			this.document.defaultView?.localStorage.setItem(
+				STORAGE_KEY,
+				JSON.stringify(this.current),
+			);
 		} catch {
 			// Storage is blocked or full.
 		}

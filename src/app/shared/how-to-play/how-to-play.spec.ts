@@ -41,7 +41,11 @@ describe("HowToPlay", () => {
 		await fixture.whenStable();
 	}
 
-	async function key(name: string, more: KeyboardEventInit = {}, target: EventTarget = document.body) {
+	async function key(
+		name: string,
+		more: KeyboardEventInit = {},
+		target: EventTarget = document.body,
+	) {
 		const init = { key: name, bubbles: true, cancelable: true, ...more };
 		const event = new KeyboardEvent("keydown", init);
 		target.dispatchEvent(event);
@@ -94,7 +98,12 @@ describe("HowToPlay", () => {
 	});
 
 	it("leaves alone keys that are meant for something else", async () => {
-		for (const more of [{ ctrlKey: true }, { altKey: true }, { metaKey: true }, { shiftKey: true }]) {
+		for (const more of [
+			{ ctrlKey: true },
+			{ altKey: true },
+			{ metaKey: true },
+			{ shiftKey: true },
+		]) {
 			await key("ArrowRight", more);
 		}
 		const field = document.createElement("input");
@@ -108,7 +117,11 @@ describe("HowToPlay", () => {
 
 	it("lets go of the keys when it is gone", async () => {
 		fixture.destroy();
-		const event = new KeyboardEvent("keydown", { key: "ArrowRight", cancelable: true, bubbles: true });
+		const event = new KeyboardEvent("keydown", {
+			key: "ArrowRight",
+			cancelable: true,
+			bubbles: true,
+		});
 		document.body.dispatchEvent(event);
 		expect(event.defaultPrevented).toBe(false);
 	});

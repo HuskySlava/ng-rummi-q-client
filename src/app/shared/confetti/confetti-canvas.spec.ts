@@ -36,7 +36,9 @@ describe("ConfettiCanvas", () => {
 			found as unknown as CanvasRenderingContext2D,
 		);
 		frames = new FakeFrames();
-		TestBed.configureTestingModule({ providers: [{ provide: FRAMES, useValue: frames.source }] });
+		TestBed.configureTestingModule({
+			providers: [{ provide: FRAMES, useValue: frames.source }],
+		});
 		canvas = TestBed.inject(ConfettiCanvas);
 	}
 
@@ -81,7 +83,9 @@ describe("ConfettiCanvas", () => {
 
 	it("lies above everything, and lets every press through", async () => {
 		create(context);
-		const rule = /\.rq-confetti \{([^}]*)\}/.exec(await readText("src/styles/_motion.css"))?.[1];
+		const rule = /\.rq-confetti \{([^}]*)\}/.exec(
+			await readText("src/styles/_motion.css"),
+		)?.[1];
 		expect(rule).toContain("position: fixed;");
 		expect(rule).toContain("pointer-events: none;");
 		expect(rule).toContain("z-index: var(--z-confetti);");

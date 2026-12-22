@@ -168,7 +168,10 @@ describe("SessionService", () => {
 		it("replaces it only once the new one is there", async () => {
 			const session = start();
 			expectCheck().flush({ player_id: "p_1", name: "Ada" });
-			const results = Promise.all([session.replacePlayer(" Linus "), session.replacePlayer("Linus")]);
+			const results = Promise.all([
+				session.replacePlayer(" Linus "),
+				session.replacePlayer("Linus"),
+			]);
 			const call = expectCreate();
 			expect(call.request.body).toEqual({ name: "Linus" });
 			expect(session.player()).toEqual(ADA);

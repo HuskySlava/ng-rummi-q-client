@@ -278,7 +278,10 @@ describe("MotionService", () => {
 			toTable();
 			const b = add("b", "rack", box(0, 400));
 			flipNow(() => boxes.set(b, box(50, 400)));
-			expect(animator.all.slice(0, 2).map((one) => one.status)).toEqual(["running", "running"]);
+			expect(animator.all.slice(0, 2).map((one) => one.status)).toEqual([
+				"running",
+				"running",
+			]);
 			expect(animator.travels.length).toBe(2);
 			expect(copies().length).toBe(1);
 		});
@@ -389,7 +392,8 @@ describe("MotionService", () => {
 			const query = {
 				matches,
 				addEventListener: (_: string, listener: () => void) => listeners.add(listener),
-				removeEventListener: (_: string, listener: () => void) => listeners.delete(listener),
+				removeEventListener: (_: string, listener: () => void) =>
+					listeners.delete(listener),
 			};
 			vi.stubGlobal("matchMedia", () => query);
 			return {
@@ -475,7 +479,9 @@ describe("MotionService", () => {
 		});
 		motion.shake(page);
 		motion.fly(box(0, 0), box(100, 0));
-		const names = animator.all.flatMap((one) => one.frames.flatMap((frame) => Object.keys(frame)));
+		const names = animator.all.flatMap((one) =>
+			one.frames.flatMap((frame) => Object.keys(frame)),
+		);
 		expect([...new Set(names)].sort()).toEqual(["offset", "opacity", "transform"]);
 	});
 });

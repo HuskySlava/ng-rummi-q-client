@@ -1,4 +1,12 @@
-import { computed, DestroyRef, DOCUMENT, inject, Injectable, type Signal, signal } from "@angular/core";
+import {
+	computed,
+	DestroyRef,
+	DOCUMENT,
+	inject,
+	Injectable,
+	type Signal,
+	signal,
+} from "@angular/core";
 
 /** Which way the screen is longer. */
 export type Orientation = "portrait" | "landscape";
@@ -16,7 +24,9 @@ export class LayoutService {
 	/** Whether the screen is less than 600 px wide, as a phone is. */
 	readonly compact = this.matches(COMPACT);
 	/** Which way the screen is longer. */
-	readonly orientation = computed((): Orientation => (this.portrait() ? "portrait" : "landscape"));
+	readonly orientation = computed((): Orientation =>
+		this.portrait() ? "portrait" : "landscape",
+	);
 
 	/** Follows a media query. `matchMedia` is missing where nothing is drawn, such as in specs. */
 	private matches(media: string): Signal<boolean> {

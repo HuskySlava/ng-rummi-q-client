@@ -29,7 +29,10 @@ describe("the installed app", () => {
 		const background = /--bg: (#\w{6});/.exec(await readText("src/styles/_tokens.css"))?.[1];
 		expect(background).toBeDefined();
 		const { theme_color, background_color } = await manifest();
-		expect([theme_color, background_color]).toEqual([background, background]);
+		const lower = (colour: unknown) => String(colour).toLowerCase();
+		expect([theme_color, background_color].map(lower)).toEqual(
+			[background, background].map(lower),
+		);
 	});
 
 	it("has icons that exist, also one that can be cut to a shape", async () => {
@@ -38,7 +41,9 @@ describe("the installed app", () => {
 		for (const { src, sizes, type } of icons) {
 			expect(files).toContain(`public${src}`);
 			expect([sizes, type]).toEqual(["any", "image/svg+xml"]);
-			expect(await readText(`public${src}`)).toMatch(/^<svg xmlns="http:\/\/www\.w3\.org\/2000\/svg"/);
+			expect(await readText(`public${src}`)).toMatch(
+				/^<svg xmlns="http:\/\/www\.w3\.org\/2000\/svg"/,
+			);
 		}
 		expect(icons.map(({ purpose }) => purpose).sort()).toEqual(["any", "maskable"]);
 	});

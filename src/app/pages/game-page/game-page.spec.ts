@@ -86,7 +86,11 @@ describe("GamePage", () => {
 
 	/** Opens the page through the router, as the app does. */
 	async function open(url = `/game/${CODE}`): Promise<void> {
-		const storage = { getItem: () => null, setItem: () => undefined, removeItem: () => undefined };
+		const storage = {
+			getItem: () => null,
+			setItem: () => undefined,
+			removeItem: () => undefined,
+		};
 		TestBed.configureTestingModule({
 			providers: [
 				provideRouter(
@@ -99,7 +103,10 @@ describe("GamePage", () => {
 				),
 				{ provide: GameSocket, useValue: socket },
 				{ provide: LobbyApi, useValue: { lobbyInfo } },
-				{ provide: SessionService, useValue: { forget: () => undefined, player: signal(null) } },
+				{
+					provide: SessionService,
+					useValue: { forget: () => undefined, player: signal(null) },
+				},
 				{ provide: RACK_STORAGE, useValue: () => storage },
 				{ provide: ThemeService, useValue: { theme: signal("system") } },
 				{ provide: SettingsService, useValue: { motion, sound: signal(false), tileSize } },
@@ -141,9 +148,11 @@ describe("GamePage", () => {
 	const announced = () => speech.heard();
 	/** The app shows it, outside of the page. */
 	const toast = () => TestBed.inject(ToastService).toast()?.text;
-	const mainButton = () => element.querySelector<HTMLButtonElement>("app-turn-controls .btn-accent");
+	const mainButton = () =>
+		element.querySelector<HTMLButtonElement>("app-turn-controls .btn-accent");
 	const tile = (id: string) =>
-		element.querySelector<HTMLButtonElement>(`[data-tile="${id}"]`) ?? expect.fail(`No tile ${id}`);
+		element.querySelector<HTMLButtonElement>(`[data-tile="${id}"]`) ??
+		expect.fail(`No tile ${id}`);
 	/** The tiles on the table, also when it is read-only and they aren't buttons. */
 	const melds = () =>
 		[...element.querySelectorAll(".meld")].map((meld) =>
@@ -196,7 +205,9 @@ describe("GamePage", () => {
 			socket.receive(waiting);
 			await settle();
 			await receive({ ...waiting, version: 9 });
-			expect(navigate).toHaveBeenCalledExactlyOnceWith(["/lobby", CODE], { replaceUrl: true });
+			expect(navigate).toHaveBeenCalledExactlyOnceWith(["/lobby", CODE], {
+				replaceUrl: true,
+			});
 			expect(url()).toBe(`/lobby/${CODE}`);
 		});
 
@@ -231,7 +242,8 @@ describe("GamePage", () => {
 		const THIRTY = "Your first play needs 30 points. Add more or draw.";
 		const END = "Looks good. End your turn.";
 		const tip = () => text("app-coach-tip p");
-		const saved = () => JSON.parse(values.get("rq-coach") ?? "null") as { over: boolean } | null;
+		const saved = () =>
+			JSON.parse(values.get("rq-coach") ?? "null") as { over: boolean } | null;
 
 		beforeEach(() => values.delete("rq-coach"));
 
@@ -289,7 +301,9 @@ describe("GamePage", () => {
 			await settle();
 			expect(element.querySelector("rq-drag-layer rq-tile")).not.toBeNull();
 			expect(tip()).toBeUndefined();
-			window.dispatchEvent(new PointerEvent("pointerup", { ...init, buttons: 0, clientX: 50 }));
+			window.dispatchEvent(
+				new PointerEvent("pointerup", { ...init, buttons: 0, clientX: 50 }),
+			);
 			await settle();
 			expect(tip()).toBe(DRAG);
 			expect(announced()).not.toContain(DRAG);
@@ -457,7 +471,12 @@ describe("GamePage", () => {
 			put("app-tile-rack .rq-draggable", 0, 400, 40, 50, 44);
 		}
 
-		function pointer(target: EventTarget, type: string, clientX: number, clientY: number): void {
+		function pointer(
+			target: EventTarget,
+			type: string,
+			clientX: number,
+			clientY: number,
+		): void {
 			const buttons = type === "pointerup" ? 0 : 1;
 			const init = { pointerType: "mouse", isPrimary: true, bubbles: true, buttons };
 			target.dispatchEvent(new PointerEvent(type, { ...init, clientX, clientY }));
@@ -523,14 +542,22 @@ describe("GamePage", () => {
 			pointer(gap, "pointerup", 91, 425);
 			await click(gap);
 			const rack = [...element.querySelectorAll("app-tile-rack [data-tile]")];
-			expect(rack.map((one) => one.getAttribute("data-tile"))).toEqual(["k01a", "r10a", "p02a"]);
+			expect(rack.map((one) => one.getAttribute("data-tile"))).toEqual([
+				"k01a",
+				"r10a",
+				"p02a",
+			]);
 		});
 
 		it("reorders the rack, also when it isn't my turn", async () => {
 			await openGame(["r10a", "k01a", "p02a"], { game: { ...playing.game!, turn_seat: 0 } });
 			await dragTo("r10a", 70, 425);
 			const rack = [...element.querySelectorAll("app-tile-rack [data-tile]")];
-			expect(rack.map((one) => one.getAttribute("data-tile"))).toEqual(["k01a", "r10a", "p02a"]);
+			expect(rack.map((one) => one.getAttribute("data-tile"))).toEqual([
+				"k01a",
+				"r10a",
+				"p02a",
+			]);
 		});
 	});
 
@@ -755,7 +782,9 @@ describe("GamePage", () => {
 		});
 		const banner = () => text(".rq-turn-banner:not(.leaving)");
 		const ringOffset = (place: string) =>
-			element.querySelector(`${place} rq-timer-ring .left`)?.getAttribute("stroke-dashoffset");
+			element
+				.querySelector(`${place} rq-timer-ring .left`)
+				?.getAttribute("stroke-dashoffset");
 
 		beforeEach(() => {
 			vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "Date"] });
@@ -812,21 +841,31 @@ describe("GamePage", () => {
 
 		it("slides the banner in and out, and only fades it with reduced motion", async () => {
 			// Global: Angular renames the keyframes of a component, but not every use of them.
-			expect(await readText("src/app/pages/game-page/game-page.css")).not.toContain("turn-banner");
+			expect(await readText("src/app/pages/game-page/game-page.css")).not.toContain(
+				"turn-banner",
+			);
 			const css = await readText("src/styles/_turn.css");
 			const start = css.indexOf("@media (prefers-reduced-motion: reduce)");
 			expect(start).toBeGreaterThan(-1);
 			const normal = css.slice(0, start);
 			const reduced = css.slice(start);
 			expect(normal).toMatch(/^\.rq-turn-banner \{[^}]*\sanimation: rq-turn-banner-in /m);
-			expect(normal).toMatch(/^\.rq-turn-banner\.leaving \{\s*animation: rq-turn-banner-out /m);
+			expect(normal).toMatch(
+				/^\.rq-turn-banner\.leaving \{\s*animation: rq-turn-banner-out /m,
+			);
 			for (const place of [String.raw`\t`, String.raw`\[data-motion="reduced"\] `]) {
 				const selector = String.raw`^${place}\.rq-turn-banner`;
 				expect(reduced).toMatch(
-					new RegExp(String.raw`${selector} \{\s*animation: rq-turn-banner-fade-in `, "m"),
+					new RegExp(
+						String.raw`${selector} \{\s*animation: rq-turn-banner-fade-in `,
+						"m",
+					),
 				);
 				expect(reduced).toMatch(
-					new RegExp(String.raw`${selector}\.leaving \{\s*animation: rq-turn-banner-fade-out `, "m"),
+					new RegExp(
+						String.raw`${selector}\.leaving \{\s*animation: rq-turn-banner-fade-out `,
+						"m",
+					),
 				);
 			}
 			for (const name of ["in", "out", "fade-in", "fade-out"]) {
@@ -1030,9 +1069,14 @@ describe("GamePage", () => {
 		const pulsing = () =>
 			[...element.querySelectorAll(".pulse .name")].map((one) => one.textContent);
 		const inert = () =>
-			["app-game-table", ".shelf"].map((one) => element.querySelector(one)?.hasAttribute("inert"));
+			["app-game-table", ".shelf"].map((one) =>
+				element.querySelector(one)?.hasAttribute("inert"),
+			);
 		const lost = () => ({ ...finished, result: { ...finished.result!, winner_seat: 0 } });
-		const asHost = (state: StateMessage) => ({ ...state, lobby: { ...state.lobby, host_seat: 1 } });
+		const asHost = (state: StateMessage) => ({
+			...state,
+			lobby: { ...state.lobby, host_seat: 1 },
+		});
 
 		async function frame(ms: number): Promise<void> {
 			frames.run(ms);
@@ -1048,7 +1092,9 @@ describe("GamePage", () => {
 			expect(text("app-game-over .reason")).toBe("You played every tile.");
 			expect(document.activeElement).toBe(element.querySelector("app-game-over h2"));
 			// In the dialog, because everything around it is silent.
-			expect(liveRegions()[0].closest("dialog")).toBe(element.querySelector("app-game-over dialog"));
+			expect(liveRegions()[0].closest("dialog")).toBe(
+				element.querySelector("app-game-over dialog"),
+			);
 			expect(announced()).toBe("You played red 10. You win.");
 			await receive({ ...finished, version: 98 });
 			expect(announced()).toBe("");

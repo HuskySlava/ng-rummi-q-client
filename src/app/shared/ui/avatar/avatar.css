@@ -8,7 +8,7 @@
 	background-color: var(--tile-red);
 	color: var(--tile-face);
 	font-family: var(--font-round);
-	font-size: calc(var(--avatar-w, var(--space-48)) * .46);
+	font-size: calc(var(--avatar-w, var(--space-48)) * 0.46);
 	font-weight: 700;
 	line-height: var(--lh-headline);
 }

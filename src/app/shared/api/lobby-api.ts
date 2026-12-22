@@ -11,7 +11,7 @@ import type {
 	LobbyInfo,
 	TurnSeconds,
 } from "./protocol";
-import { isHealth, isLeaderboard,isLobbyCreated, isLobbyInfo } from "./protocol-guards";
+import { isHealth, isLeaderboard, isLobbyCreated, isLobbyInfo } from "./protocol-guards";
 import { SessionService } from "./session.service";
 
 /** The HTTP calls about lobbies and the leaderboard. Every one rejects with `ApiError`. */

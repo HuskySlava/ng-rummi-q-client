@@ -8,11 +8,7 @@ import { EmptyState } from "../../shared/ui/empty-state/empty-state";
 	selector: "app-not-found-page",
 	imports: [EmptyState],
 	template: `
-		<rq-empty-state
-			[heading]="heading"
-			[actionLabel]="backToStart"
-			(action)="goHome()"
-		/>
+		<rq-empty-state [heading]="heading" [actionLabel]="backToStart" (action)="goHome()" />
 	`,
 	styleUrl: "./not-found-page.css",
 	changeDetection: ChangeDetectionStrategy.OnPush,

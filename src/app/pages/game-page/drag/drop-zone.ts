@@ -26,7 +26,8 @@ export class DropZone {
 		if (target.kind === "newMeld" || zone.kind === "newMeld") {
 			return true;
 		}
-		const sameMeld = target.kind !== "meld" || zone.kind !== "meld" || target.meld === zone.meld;
+		const sameMeld =
+			target.kind !== "meld" || zone.kind !== "meld" || target.meld === zone.meld;
 		return sameMeld && (zone.index === undefined || zone.index === target.index);
 	});
 

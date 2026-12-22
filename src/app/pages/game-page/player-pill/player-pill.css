@@ -28,7 +28,7 @@
 
 /* Only the picture: the words must stay readable. */
 .offline rq-avatar {
-	opacity: .5;
+	opacity: 0.5;
 }
 
 .pulse {

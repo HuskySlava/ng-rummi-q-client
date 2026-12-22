@@ -4,7 +4,12 @@ import { problemText } from "./problem-text";
 describe("problemText", () => {
 	const draft = startDraft({
 		you: { rack: [], melded: false },
-		game: { table: [["r07a", "r08a"], ["r07a", "r08a", "b09a"]] },
+		game: {
+			table: [
+				["r07a", "r08a"],
+				["r07a", "r08a", "b09a"],
+			],
+		},
 	});
 
 	it.each<[Problem, string]>([

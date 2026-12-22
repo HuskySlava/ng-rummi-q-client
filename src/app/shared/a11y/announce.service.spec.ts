@@ -98,7 +98,10 @@ describe("AnnounceService", () => {
 	});
 
 	it("knows whether any dialog is open", () => {
-		const [first, second] = [document.createElement("dialog"), document.createElement("dialog")];
+		const [first, second] = [
+			document.createElement("dialog"),
+			document.createElement("dialog"),
+		];
 		expect(service.dialogOpen()).toBe(false);
 		service.enter(first);
 		service.enter(second);

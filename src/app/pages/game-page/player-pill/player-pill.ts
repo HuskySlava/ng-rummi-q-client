@@ -54,7 +54,9 @@ import { RollingCount } from "../rolling-count/rolling-count";
 				<ng-container [ngTemplateOutlet]="marker" />
 			</button>
 			@if (open()) {
-				<span class="popover" [id]="nameId()"><rq-player-name [name]="player().name" /></span>
+				<span class="popover" [id]="nameId()"
+					><rq-player-name [name]="player().name"
+				/></span>
 			}
 		} @else {
 			<div
@@ -130,7 +132,9 @@ export class PlayerPill {
 				return;
 			}
 			const leave = (event: Event) => {
-				if (!(event.target instanceof Node && this.host.nativeElement.contains(event.target))) {
+				if (!(
+					event.target instanceof Node && this.host.nativeElement.contains(event.target)
+				)) {
 					this.open.set(false);
 				}
 			};
@@ -146,7 +150,9 @@ export class PlayerPill {
 			types.forEach((type) => document.addEventListener(type, leave, { capture: true }));
 			document.addEventListener("keydown", escape, { capture: true });
 			onCleanup(() => {
-				types.forEach((type) => document.removeEventListener(type, leave, { capture: true }));
+				types.forEach((type) =>
+					document.removeEventListener(type, leave, { capture: true }),
+				);
 				document.removeEventListener("keydown", escape, { capture: true });
 			});
 		});

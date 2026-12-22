@@ -5,7 +5,9 @@ import { Sheet } from "./sheet";
 
 @Component({
 	imports: [Sheet],
-	template: `<rq-sheet heading="Settings" (dismiss)="dismissed = dismissed + 1"><p>Inside</p></rq-sheet>`,
+	template: `<rq-sheet heading="Settings" (dismiss)="dismissed = dismissed + 1"
+		><p>Inside</p></rq-sheet
+	>`,
 })
 class Host {
 	dismissed = 0;

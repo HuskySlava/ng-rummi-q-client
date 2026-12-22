@@ -49,9 +49,15 @@ describe("DragLayer", () => {
 		await fixture.whenStable();
 		// The service finds a copy by its place in the list.
 		expect([...(overlay?.children ?? [])]).toEqual(copies());
-		const names = copies().map((one) => one.querySelector("rq-tile")?.getAttribute("aria-label"));
+		const names = copies().map((one) =>
+			one.querySelector("rq-tile")?.getAttribute("aria-label"),
+		);
 		expect(names).toEqual(["red 7", "red 8", "joker"]);
-		expect(copies().map((one) => one.style.getPropertyValue("--fan"))).toEqual(["-1", "0", "1"]);
+		expect(copies().map((one) => one.style.getPropertyValue("--fan"))).toEqual([
+			"-1",
+			"0",
+			"1",
+		]);
 		expect(element.querySelector("[data-tile]")).toBeNull();
 	});
 

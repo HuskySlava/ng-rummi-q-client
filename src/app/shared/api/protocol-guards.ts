@@ -63,10 +63,7 @@ const isCount = where(isInteger, (value) => value >= 0);
 const isSeat = where(isCount, (value) => value < MAX_SEATS);
 const isTileCount = where(isCount, (value) => value <= MAX_TILES);
 const isTileId: Guard<TileId> = (value): value is TileId => TILE_IDS.has(value);
-const isTime = where(
-	isString,
-	(value) => RFC_3339.test(value) && !Number.isNaN(Date.parse(value)),
-);
+const isTime = where(isString, (value) => RFC_3339.test(value) && !Number.isNaN(Date.parse(value)));
 
 function allDifferent(values: readonly unknown[]): boolean {
 	return new Set(values).size === values.length;

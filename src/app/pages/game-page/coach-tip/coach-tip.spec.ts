@@ -66,7 +66,9 @@ describe("CoachTip", () => {
 	const place = () => [tip().style.left, tip().style.top];
 
 	it("says its text once, and doesn't take the focus", async () => {
-		expect(tip().querySelector("p")?.textContent).toBe("Drag tiles to the table to make a meld.");
+		expect(tip().querySelector("p")?.textContent).toBe(
+			"Drag tiles to the table to make a meld.",
+		);
 		expect(speech.heard()).toBe("Drag tiles to the table to make a meld.");
 		expect(tip().contains(document.activeElement)).toBe(false);
 		fixture.componentInstance.table.set([["r07a"]]);
@@ -97,7 +99,10 @@ describe("CoachTip", () => {
 	});
 
 	it.each<[string, () => void]>([
-		["the table scrolls", () => element.querySelector("div")?.dispatchEvent(new Event("scroll"))],
+		[
+			"the table scrolls",
+			() => element.querySelector("div")?.dispatchEvent(new Event("scroll")),
+		],
 		["the window changes", () => window.dispatchEvent(new Event("resize"))],
 	])("moves along when %s", async (_, act) => {
 		fixture.componentInstance.tip.set("thirty");

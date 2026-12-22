@@ -169,7 +169,12 @@ describe("GameSocket", () => {
 			/** The example with a change in its game, or elsewhere. */
 			const bad = (game: object, more: object = {}) => {
 				const full = example as { game: object };
-				return JSON.stringify({ ...example, version: 99, game: { ...full.game, ...game }, ...more });
+				return JSON.stringify({
+					...example,
+					version: 99,
+					game: { ...full.game, ...game },
+					...more,
+				});
 			};
 			const you = (rack: unknown[]) => ({ you: { seat: 1, rack, melded: true } });
 			const seats = (...numbers: number[]) => {
@@ -201,8 +206,8 @@ describe("GameSocket", () => {
 
 				socket.onmessage?.({ data: data() });
 				expect(game.refused()).toBe(1);
-				[game.state(), game.lastError(), game.status(), game.drops()].forEach((now, index) =>
-					expect(now).toBe(before[index]),
+				[game.state(), game.lastError(), game.status(), game.drops()].forEach(
+					(now, index) => expect(now).toBe(before[index]),
 				);
 				expect(warn.mock.calls).toEqual([["Refused a server message (1 so far)."]]);
 

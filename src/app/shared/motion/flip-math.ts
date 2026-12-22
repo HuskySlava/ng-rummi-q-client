@@ -41,7 +41,8 @@ export function flipFrames(
 	const resized =
 		scale &&
 		sized &&
-		(Math.abs(from.width - to.width) >= TOLERANCE || Math.abs(from.height - to.height) >= TOLERANCE);
+		(Math.abs(from.width - to.width) >= TOLERANCE ||
+			Math.abs(from.height - to.height) >= TOLERANCE);
 	if (Math.abs(x) < TOLERANCE && Math.abs(y) < TOLERANCE && !resized) {
 		return null;
 	}

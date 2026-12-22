@@ -77,7 +77,7 @@
 	inset: calc(var(--space-4) * -1);
 	border-radius: var(--radius-control);
 	box-shadow: 0 0 var(--space-12) var(--ring-w) var(--accent);
-	opacity: .7;
+	opacity: 0.7;
 	pointer-events: none;
 	animation: rq-hint-in var(--t-fade) var(--ease);
 }

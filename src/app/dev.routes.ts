@@ -5,6 +5,7 @@ export const devRoutes: Routes = [
 	{
 		path: "dev/tiles",
 		title: "Tiles",
-		loadComponent: () => import("./pages/dev-tiles-page/dev-tiles-page").then((m) => m.DevTilesPage),
+		loadComponent: () =>
+			import("./pages/dev-tiles-page/dev-tiles-page").then((m) => m.DevTilesPage),
 	},
 ];

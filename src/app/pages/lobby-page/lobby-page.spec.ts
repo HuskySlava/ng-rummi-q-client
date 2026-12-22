@@ -376,11 +376,14 @@ describe("LobbyPage", () => {
 			expect(socket.calls.at(-1)).toBe(`connect ${CODE}`);
 		});
 
-		it.each(["playing", "finished"] as const)("happens at once for a %s game", async (status) => {
-			await open();
-			await receive(1, [ADA_READY, LINUS_READY], status);
-			expect(url()).toBe(`/game/${CODE}`);
-		});
+		it.each(["playing", "finished"] as const)(
+			"happens at once for a %s game",
+			async (status) => {
+				await open();
+				await receive(1, [ADA_READY, LINUS_READY], status);
+				expect(url()).toBe(`/game/${CODE}`);
+			},
+		);
 	});
 
 	describe("the connection", () => {

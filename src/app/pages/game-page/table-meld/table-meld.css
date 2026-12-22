@@ -37,7 +37,7 @@
 
 /* As round as the tile in it, for the focus ring. */
 .still {
-	border-radius: calc(var(--tile-w) * .18);
+	border-radius: calc(var(--tile-w) * 0.18);
 }
 
 /* Takes hold of the whole meld: from the tiles down into the space between two rows of melds. */

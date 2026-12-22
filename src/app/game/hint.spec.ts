@@ -111,7 +111,10 @@ describe("findHint in general", () => {
 		for (let round = 1; round <= 100; round++) {
 			// These strides share no factor with 106, so no tile comes twice.
 			const stride = [3, 5, 7, 9, 11][round % 5];
-			const rack = Array.from({ length: 14 }, (_, i) => all[(round + i * stride) % all.length]);
+			const rack = Array.from(
+				{ length: 14 },
+				(_, i) => all[(round + i * stride) % all.length],
+			);
 			const found = findHint(Object.freeze(rack), [], true);
 			if (found?.kind !== "meld") {
 				continue;

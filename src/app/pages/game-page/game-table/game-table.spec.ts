@@ -93,14 +93,16 @@ describe("GameTable", () => {
 
 	it("has a place for a new meld", async () => {
 		await render({ table: TABLE, editable: true });
-		expect(newMeld()?.textContent).toBe("New meld");
+		expect(newMeld()?.textContent.trim()).toBe("New meld");
 		newMeld()?.click();
 		expect(calls).toEqual(["new"]);
 	});
 
 	it("says what to do when it is empty", async () => {
 		await render({ table: [[]], editable: true });
-		expect(element.querySelector(".empty")?.textContent).toBe("Drag tiles here to start a meld");
+		expect(element.querySelector(".empty")?.textContent).toBe(
+			"Drag tiles here to start a meld",
+		);
 		expect(newMeld()).not.toBeNull();
 	});
 

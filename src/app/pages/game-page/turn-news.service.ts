@@ -1,11 +1,4 @@
-import {
-	effect,
-	inject,
-	Injectable,
-	signal,
-	untracked,
-	type WritableSignal,
-} from "@angular/core";
+import { effect, inject, Injectable, signal, untracked, type WritableSignal } from "@angular/core";
 import type { StateMessage } from "../../shared/api/protocol";
 import { T_BASE } from "../../shared/motion/motion-tokens";
 import type { Message } from "../../shared/ui/message/message-parts";
@@ -13,13 +6,7 @@ import { ToastService } from "../../shared/ui/toast/toast.service";
 import { RoomConnection } from "../room-shell/room-connection";
 import { DragService } from "./drag/drag.service";
 import { isMyTurn } from "./game-view";
-import {
-	describeLast,
-	iRanOutOfTime,
-	isNewMove,
-	timeoutText,
-	turnStarted,
-} from "./turn-events";
+import { describeLast, iRanOutOfTime, isNewMove, timeoutText, turnStarted } from "./turn-events";
 import { TurnTitle } from "./turn-title.service";
 
 /** How long the line about the last move stays. */

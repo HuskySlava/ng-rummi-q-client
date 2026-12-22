@@ -6,7 +6,7 @@
 	display: block;
 	padding: 0;
 	border: 0;
-	border-radius: calc(var(--tile-w) * .18);
+	border-radius: calc(var(--tile-w) * 0.18);
 	background: none;
 	/* What a finger may do here is in src/styles/_drag.css, for every tile that can be dragged. */
 	cursor: pointer;

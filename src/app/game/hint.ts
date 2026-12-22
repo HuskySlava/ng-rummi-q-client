@@ -115,7 +115,11 @@ function findExtension(rack: readonly TileId[], table: Table): Hint | null {
 				continue;
 			}
 			for (let index = 0; index <= table[meld].length; index++) {
-				const extended = [...table[meld].slice(0, index), tile, ...table[meld].slice(index)];
+				const extended = [
+					...table[meld].slice(0, index),
+					tile,
+					...table[meld].slice(index),
+				];
 				if (classify(extended).kind !== "invalid") {
 					return { kind: "extend", tile, meld, index };
 				}

@@ -29,7 +29,10 @@ describe("needsPlayer", () => {
 		expect(await open("/lobby/K7QM2P?bots=2", ada)).toBe("/lobby/K7QM2P?bots=2");
 	});
 
-	it.each(["K7QM2P", "k7qm2p"])("sends /lobby/%s without a player to the first screen", async (code) => {
-		expect(await open(`/lobby/${code}`, null)).toBe("/?join=K7QM2P");
-	});
+	it.each(["K7QM2P", "k7qm2p"])(
+		"sends /lobby/%s without a player to the first screen",
+		async (code) => {
+			expect(await open(`/lobby/${code}`, null)).toBe("/?join=K7QM2P");
+		},
+	);
 });

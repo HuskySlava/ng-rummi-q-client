@@ -27,11 +27,26 @@ describe("colour tokens", () => {
 
 	it.each([
 		{ place: "light by default", theme: "light", media: false, selector: ":root" },
-		{ place: "forced light", theme: "light", media: false, selector: 'html[data-theme="light"]' },
+		{
+			place: "forced light",
+			theme: "light",
+			media: false,
+			selector: 'html[data-theme="light"]',
+		},
 		{ place: "dark by system", theme: "dark", media: true, selector: ":root" },
 		{ place: "forced dark", theme: "dark", media: false, selector: 'html[data-theme="dark"]' },
-		{ place: "light part of a page", theme: "light", media: false, selector: '[data-theme="light"]' },
-		{ place: "dark part of a page", theme: "dark", media: false, selector: '[data-theme="dark"]' },
+		{
+			place: "light part of a page",
+			theme: "light",
+			media: false,
+			selector: '[data-theme="light"]',
+		},
+		{
+			place: "dark part of a page",
+			theme: "dark",
+			media: false,
+			selector: '[data-theme="dark"]',
+		},
 	] as const)("match the design doc: $place", async ({ theme, media, selector }) => {
 		const defined = await readTokens(selector, media);
 		const rows = (await tableLines()).flatMap(parseRow);

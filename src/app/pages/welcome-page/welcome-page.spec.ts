@@ -118,7 +118,8 @@ describe("WelcomePage", () => {
 	const alert = () => element.querySelector(".error")?.textContent;
 	const buttons = () => [...element.querySelectorAll<HTMLButtonElement>(".card button")];
 	const button = (text: string) =>
-		buttons().find((one) => one.textContent?.trim() === text) ?? expect.fail(`No button ${text}`);
+		buttons().find((one) => one.textContent?.trim() === text) ??
+		expect.fail(`No button ${text}`);
 	const enabled = () =>
 		buttons().flatMap((one) => (one.disabled ? [] : [one.textContent?.trim()]));
 
@@ -160,7 +161,9 @@ describe("WelcomePage", () => {
 			expect(element.querySelector("dialog")).toBeNull();
 			element.querySelector<HTMLButtonElement>(".settings button")?.click();
 			await settle();
-			expect(element.querySelector("rq-settings-sheet dialog h2")?.textContent).toBe("Settings");
+			expect(element.querySelector("rq-settings-sheet dialog h2")?.textContent).toBe(
+				"Settings",
+			);
 			element.querySelector<HTMLButtonElement>('dialog [aria-label="Close"]')?.click();
 			await settle();
 			expect(element.querySelector("dialog")).toBeNull();
@@ -169,7 +172,10 @@ describe("WelcomePage", () => {
 		it("links to the leaderboard and to How to play", async () => {
 			await open();
 			const links = [...element.querySelectorAll("nav a")];
-			expect(links.map((link) => link.getAttribute("href"))).toEqual(["/leaderboard", "/how"]);
+			expect(links.map((link) => link.getAttribute("href"))).toEqual([
+				"/leaderboard",
+				"/how",
+			]);
 		});
 	});
 

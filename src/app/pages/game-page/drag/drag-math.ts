@@ -34,7 +34,7 @@ const MAX_EDGE_SPEED = 300;
 export function nearestRow(slots: readonly Rect[], point: Point): Row {
 	let best: Row = { start: 0, end: 0 };
 	let bestDistance = Infinity;
-	for (let start = 0; start < slots.length; ) {
+	for (let start = 0; start < slots.length;) {
 		let end = start + 1;
 		while (end < slots.length && slots[end].top < slots[start].bottom) {
 			end++;
@@ -53,7 +53,9 @@ export function nearestRow(slots: readonly Rect[], point: Point): Row {
 export function nearestGap(slots: readonly Rect[], point: Point): number {
 	const { start, end } = nearestRow(slots, point);
 	// The left edge of a tile is the nearer one up to its middle.
-	const passed = slots.slice(start, end).filter(({ left, right }) => point.x > (left + right) / 2);
+	const passed = slots
+		.slice(start, end)
+		.filter(({ left, right }) => point.x > (left + right) / 2);
 	return start + passed.length;
 }
 

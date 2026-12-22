@@ -85,7 +85,10 @@ describe("the deployment", () => {
 		});
 
 		it("sends the same content policy as index.html", async () => {
-			const page = new DOMParser().parseFromString(await readText("src/index.html"), "text/html");
+			const page = new DOMParser().parseFromString(
+				await readText("src/index.html"),
+				"text/html",
+			);
 			const policy = page
 				.querySelector('meta[http-equiv="Content-Security-Policy"]')
 				?.getAttribute("content");
@@ -97,7 +100,9 @@ describe("the deployment", () => {
 			expect(headers.get("X-Content-Type-Options")).toBe("nosniff");
 			expect(headers.get("Referrer-Policy")).toBe("no-referrer");
 			expect(headers.get("X-Frame-Options")).toBe("DENY");
-			expect(headers.get("Permissions-Policy")).toBe("camera=(), microphone=(), geolocation=()");
+			expect(headers.get("Permissions-Policy")).toBe(
+				"camera=(), microphone=(), geolocation=()",
+			);
 		});
 
 		it("sends every header with every response", () => {

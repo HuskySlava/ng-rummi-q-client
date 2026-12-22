@@ -16,7 +16,8 @@ export class LeaveGuard {
 		// The socket is closed when I left, and when the connection was given up.
 		const active = computed(
 			() =>
-				this.connection.state()?.lobby.status === "playing" && this.socket.status() !== "closed",
+				this.connection.state()?.lobby.status === "playing" &&
+				this.socket.status() !== "closed",
 		);
 		effect((onCleanup) => {
 			if (active() && window) {

@@ -56,7 +56,9 @@ describe("ConfettiService", () => {
 		const counts = canvas.drawn.map((pieces) => pieces.length);
 		expect(Math.max(...counts)).toBeGreaterThan(0);
 		expect(Math.max(...counts)).toBeLessThanOrEqual(140);
-		expect(new Set(canvas.drawn.flat().map((one) => one.color))).toEqual(new Set(CONFETTI_COLORS));
+		expect(new Set(canvas.drawn.flat().map((one) => one.color))).toEqual(
+			new Set(CONFETTI_COLORS),
+		);
 		const middle = (pieces: readonly { y: number }[]) =>
 			pieces.reduce((sum, { y }) => sum + y, 0) / pieces.length;
 		expect(middle(canvas.drawn[3])).toBeLessThan(middle(canvas.drawn[12]));

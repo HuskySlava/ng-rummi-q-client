@@ -23,7 +23,13 @@ describe("cuesFor", () => {
 
 	/** By default it is Ada's turn, after a move of Juno. */
 	function state(options: Options = {}): StateMessage {
-		const { rack = ["r01a", "r02b"], status = "playing", code, counts = [9, 2, 15], ...game } = options;
+		const {
+			rack = ["r01a", "r02b"],
+			status = "playing",
+			code,
+			counts = [9, 2, 15],
+			...game
+		} = options;
 		return {
 			...example,
 			lobby: { ...example.lobby, status, code: code ?? example.lobby.code },
@@ -45,9 +51,9 @@ describe("cuesFor", () => {
 		const next = state({ last: null });
 		expect(cuesFor(null, next)).toEqual([DEAL]);
 		expect(cuesFor(state({ status: "waiting", last: null }), next)).toContainEqual(DEAL);
-		expect(cuesFor({ ...next, game: null, lobby: { ...next.lobby, status: "waiting" } }, next)).toEqual(
-			[DEAL],
-		);
+		expect(
+			cuesFor({ ...next, game: null, lobby: { ...next.lobby, status: "waiting" } }, next),
+		).toEqual([DEAL]);
 	});
 
 	it("deals once", () => {
@@ -75,7 +81,10 @@ describe("cuesFor", () => {
 
 	it("sees what another player put on the table, without what was there", () => {
 		const next = state({
-			table: [["r05a", "r06a", "r07a", "k11a"], ["b11a", "p11a"]],
+			table: [
+				["r05a", "r06a", "r07a", "k11a"],
+				["b11a", "p11a"],
+			],
 			last: { seat: ADA, action: "play", tiles: ["r07a", "r06a", "k11a", "r05a"] },
 			counts: [6, 2, 15],
 			turn_seat: ME,

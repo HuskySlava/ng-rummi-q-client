@@ -20,7 +20,7 @@
 /* A tile face down, as big as the element. Looks like `rq-tile` with `faceDown`. */
 .rq-tile-back {
 	border: calc(var(--tile-w) / 44) solid var(--tile-edge);
-	border-radius: calc(var(--tile-w) * .18);
+	border-radius: calc(var(--tile-w) * 0.18);
 	background-color: var(--surface-2);
 	box-shadow: var(--shadow-1);
 }

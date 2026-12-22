@@ -32,13 +32,16 @@ describe("SettingsService", () => {
 		expect(values.get(KEY)).toBe('{"motion":"off"}');
 	});
 
-	it.each(["not json", "null", "[1]", '"off"', '{"motion":"fast"}'])("ignores a saved %s", (text) => {
-		values.set(KEY, text);
-		const settings = TestBed.inject(SettingsService);
-		expect(settings.motion()).toBe("on");
-		settings.setMotion("off");
-		expect(JSON.parse(values.get(KEY) ?? "")).toEqual({ motion: "off" });
-	});
+	it.each(["not json", "null", "[1]", '"off"', '{"motion":"fast"}'])(
+		"ignores a saved %s",
+		(text) => {
+			values.set(KEY, text);
+			const settings = TestBed.inject(SettingsService);
+			expect(settings.motion()).toBe("on");
+			settings.setMotion("off");
+			expect(JSON.parse(values.get(KEY) ?? "")).toEqual({ motion: "off" });
+		},
+	);
 
 	it("keeps fields that it doesn't know", () => {
 		values.set(KEY, '{"speed":"fast","motion":"off"}');
@@ -89,7 +92,10 @@ describe("SettingsService", () => {
 			settings.setTileSize("larger");
 			expect(settings.tileSize()).toBe("larger");
 			expect(attribute()).toBe("larger");
-			expect(JSON.parse(values.get(KEY) ?? "")).toEqual({ motion: "off", tileSize: "larger" });
+			expect(JSON.parse(values.get(KEY) ?? "")).toEqual({
+				motion: "off",
+				tileSize: "larger",
+			});
 			settings.setTileSize("auto");
 			expect(settings.tileSize()).toBe("auto");
 			expect(attribute()).toBeNull();

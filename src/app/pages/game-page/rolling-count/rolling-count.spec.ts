@@ -43,19 +43,27 @@ describe("RollingCount", () => {
 		expect(animator.all).toEqual([]);
 	});
 
-	it.each([10, 8])("rolls to %i: the old number leaves upward, the new one follows", async (value) => {
-		await set(value);
-		expect(now()?.textContent).toBe(`${value}`);
-		expect(old()?.textContent).toBe("9");
-		// Only the new number is read out.
-		expect(old()?.getAttribute("aria-hidden")).toBe("true");
-		const [leave, enter] = animator.all;
-		expect(leave.element).toBe(old());
-		expect(leave.frames.at(-1)).toEqual({ transform: "translateY(-100%)", opacity: 0 });
-		expect(enter.element).toBe(now());
-		expect(enter.frames[0]).toEqual({ transform: "translateY(100%)", opacity: 0 });
-		expect(enter.options).toEqual({ delay: 0, duration: T_BASE, easing: EASE, fill: "both" });
-	});
+	it.each([10, 8])(
+		"rolls to %i: the old number leaves upward, the new one follows",
+		async (value) => {
+			await set(value);
+			expect(now()?.textContent).toBe(`${value}`);
+			expect(old()?.textContent).toBe("9");
+			// Only the new number is read out.
+			expect(old()?.getAttribute("aria-hidden")).toBe("true");
+			const [leave, enter] = animator.all;
+			expect(leave.element).toBe(old());
+			expect(leave.frames.at(-1)).toEqual({ transform: "translateY(-100%)", opacity: 0 });
+			expect(enter.element).toBe(now());
+			expect(enter.frames[0]).toEqual({ transform: "translateY(100%)", opacity: 0 });
+			expect(enter.options).toEqual({
+				delay: 0,
+				duration: T_BASE,
+				easing: EASE,
+				fill: "both",
+			});
+		},
+	);
 
 	it("waits for the delay", async () => {
 		await set(10, 420);

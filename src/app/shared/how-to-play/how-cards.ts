@@ -51,7 +51,10 @@ export const HOW_CARDS: readonly HowCard[] = [
 	{
 		text: TEXT.how.group,
 		melds: [
-			meld(["r08a", "b08a", "k08a", "p08a"], ["gather-1", "gather-2", "gather-3", "gather-4"]),
+			meld(
+				["r08a", "b08a", "k08a", "p08a"],
+				["gather-1", "gather-2", "gather-3", "gather-4"],
+			),
 		],
 	},
 	{

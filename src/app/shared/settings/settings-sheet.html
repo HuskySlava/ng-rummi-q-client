@@ -105,7 +105,12 @@
 					</button>
 				</div>
 			} @else {
-				<button type="button" class="btn forget-me" [disabled]="busy()" (click)="askForget()">
+				<button
+					type="button"
+					class="btn forget-me"
+					[disabled]="busy()"
+					(click)="askForget()"
+				>
 					{{ words.forget }}
 				</button>
 			}

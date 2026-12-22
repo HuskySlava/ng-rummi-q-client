@@ -89,14 +89,17 @@ describe("CodeField", () => {
 		expect(completed).toEqual(["K7QM2P"]);
 	});
 
-	it.each(["K7QM2P", "k7q-m2p", " K7QM2P\n"])("fills every box from the paste %j", async (text) => {
-		await type("AB");
-		const event = await paste(text);
-		expect(event.defaultPrevented).toBe(true);
-		expect(field.value).toBe("K7QM2P");
-		expect(shown().join("")).toBe("K7QM2P");
-		expect(completed).toEqual(["K7QM2P"]);
-	});
+	it.each(["K7QM2P", "k7q-m2p", " K7QM2P\n"])(
+		"fills every box from the paste %j",
+		async (text) => {
+			await type("AB");
+			const event = await paste(text);
+			expect(event.defaultPrevented).toBe(true);
+			expect(field.value).toBe("K7QM2P");
+			expect(shown().join("")).toBe("K7QM2P");
+			expect(completed).toEqual(["K7QM2P"]);
+		},
+	);
 
 	it("keeps the code when a paste has nothing valid", async () => {
 		await type("K7");

@@ -2,15 +2,7 @@ import type { Note } from "./audio-engine";
 
 /** Everything that can be heard. */
 export type SoundName =
-	| "pickup"
-	| "drop"
-	| "draw"
-	| "myTurn"
-	| "invalid"
-	| "opponentPlay"
-	| "win"
-	| "lose"
-	| "tick";
+	"pickup" | "drop" | "draw" | "myTurn" | "invalid" | "opponentPlay" | "win" | "lose" | "tick";
 
 const DROP: Note = { wave: "triangle", from: 220, at: 0, length: 0.06, gain: 0.9 };
 

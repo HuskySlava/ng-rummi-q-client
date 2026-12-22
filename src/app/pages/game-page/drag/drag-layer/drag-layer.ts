@@ -18,7 +18,9 @@ import { DragService } from "../drag.service";
 	template: `
 		<div #stack class="stack">
 			@for (copy of copies(); track copy.id) {
-				<div class="copy" [style.--fan]="copy.fan"><rq-tile class="tile" [tile]="copy.id" /></div>
+				<div class="copy" [style.--fan]="copy.fan">
+					<rq-tile class="tile" [tile]="copy.id" />
+				</div>
 			}
 		</div>
 	`,

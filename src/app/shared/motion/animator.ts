@@ -11,11 +11,7 @@ export interface MotionHandle {
 /** Runs animations. An interface, because jsdom can't: specs use a fake that records them. */
 export interface Animator {
 	/** Starts an animation of an element. */
-	animate(
-		element: Element,
-		frames: Keyframe[],
-		options: KeyframeAnimationOptions,
-	): MotionHandle;
+	animate(element: Element, frames: Keyframe[], options: KeyframeAnimationOptions): MotionHandle;
 }
 
 /** The animator that the browser has: the Web Animations API. */
@@ -23,11 +19,7 @@ export interface Animator {
 export class WebAnimator implements Animator {
 	private readonly document = inject(DOCUMENT);
 
-	animate(
-		element: Element,
-		frames: Keyframe[],
-		options: KeyframeAnimationOptions,
-	): MotionHandle {
+	animate(element: Element, frames: Keyframe[], options: KeyframeAnimationOptions): MotionHandle {
 		// Nobody sees a hidden page, and there the end of an animation can come very late.
 		if (typeof element.animate !== "function" || this.document.hidden) {
 			return { finished: Promise.resolve(), cancel: () => undefined };

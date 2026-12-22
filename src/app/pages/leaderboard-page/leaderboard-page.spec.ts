@@ -89,7 +89,9 @@ describe("LeaderboardPage", () => {
 		expect(texts(".name")).toEqual(["Ada", "Grace", "Linus", "Bo"]);
 		expect(texts(".wins")[0]).toBe("7 of 12 won");
 		expect(texts(".score")).toEqual(["Score 310", "Score 40", "Score 40", "Score -21"]);
-		const larger = [...element.querySelectorAll("li")].map((row) => row.classList.contains("top"));
+		const larger = [...element.querySelectorAll("li")].map((row) =>
+			row.classList.contains("top"),
+		);
 		expect(larger).toEqual([true, true, true, false]);
 		expect(busy()).toBe("false");
 		expect(element.querySelector(".skeleton, .btn-accent")).toBeNull();
@@ -125,7 +127,9 @@ describe("LeaderboardPage", () => {
 		expect(element.querySelector(".you")).toBeNull();
 		player.set({ name: "Linus" });
 		await settle();
-		const marked = [...element.querySelectorAll("li")].map((row) => row.querySelector(".you") !== null);
+		const marked = [...element.querySelectorAll("li")].map(
+			(row) => row.querySelector(".you") !== null,
+		);
 		expect(marked).toEqual([false, true, false]);
 		expect(text(".you")).toBe("You");
 	});

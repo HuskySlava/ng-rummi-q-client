@@ -204,7 +204,11 @@ export class DragService {
 	 * The pointer went down on an element that covers the edges of these tiles. The tile under the
 	 * pointer is pressed, if any: a neighbour can be missing, or be in another row.
 	 */
-	pressThrough(tiles: readonly (TileId | null)[], element: HTMLElement, event: PointerEvent): void {
+	pressThrough(
+		tiles: readonly (TileId | null)[],
+		element: HTMLElement,
+		event: PointerEvent,
+	): void {
 		const { x, y } = pointOf(event);
 		const under = tiles.find((id) => {
 			const rect = id === null ? null : this.tileRect(id);
@@ -261,7 +265,8 @@ export class DragService {
 		}
 		const tiles = tilesIn(list.element);
 		// The place at the end of a list is after its last tile.
-		const near = target.kind === "newMeld" ? undefined : tiles[Math.min(target.index, tiles.length - 1)];
+		const near =
+			target.kind === "newMeld" ? undefined : tiles[Math.min(target.index, tiles.length - 1)];
 		const rect = near?.getBoundingClientRect();
 		const slots = tiles.map((tile) => tile.getBoundingClientRect());
 		this.currentRow.set(rect ? nearestRow(slots, middleOf(rect)) : null);
@@ -353,11 +358,7 @@ export class DragService {
 		if (!session.lifted && distance >= (session.touch ? TOUCH_START_PX : MOUSE_START_PX)) {
 			this.lift(true);
 		}
-		if (
-			session.lifted &&
-			!session.travelled &&
-			(!session.touch || distance > MOVE_LIMIT_PX)
-		) {
+		if (session.lifted && !session.travelled && (!session.touch || distance > MOVE_LIMIT_PX)) {
 			this.travel(session);
 		}
 	};
@@ -559,7 +560,9 @@ export class DragService {
 		const slots = list?.slots ?? [];
 		const index = spec.index ?? nearestGap(slots, point);
 		this.currentTarget.set(
-			spec.kind === "meld" ? { kind: "meld", meld: spec.meld, index } : { kind: "rack", index },
+			spec.kind === "meld"
+				? { kind: "meld", meld: spec.meld, index }
+				: { kind: "rack", index },
 		);
 		this.currentRow.set(nearestRow(slots, point));
 	}
@@ -630,7 +633,11 @@ export class DragService {
 		return new Map(
 			ids.map((id, index) => [
 				id,
-				{ left: point.x - grab.x + (index - held) * FAN_PX, top: point.y - grab.y, ...size },
+				{
+					left: point.x - grab.x + (index - held) * FAN_PX,
+					top: point.y - grab.y,
+					...size,
+				},
 			]),
 		);
 	}

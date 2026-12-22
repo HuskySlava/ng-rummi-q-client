@@ -31,25 +31,24 @@ const EXCEPTIONS = {
 	fontSizes: [
 		{
 			file: "src/app/shared/ui/avatar/avatar.css",
-			value: "calc(var(--avatar-w, var(--space-48)) * .46)",
+			value: "calc(var(--avatar-w, var(--space-48)) * 0.46)",
 			reason: "The letter grows with its circle.",
 		},
 		{
 			file: "src/app/shared/ui/tile/tile.css",
-			value: "calc(var(--tile-w) * .52)",
+			value: "calc(var(--tile-w) * 0.52)",
 			reason: "DESIGN.md: a number is 52% of the width of its tile.",
 		},
 		{
 			file: "src/app/shared/ui/tile-stack/tile-stack.css",
-			value: "calc(var(--tile-w) * .4)",
+			value: "calc(var(--tile-w) * 0.4)",
 			reason: "The count belongs to the tiles and grows with them.",
 		},
 	],
 	spacing: [
 		{
 			file: "src/app/pages/game-page/game-page.css",
-			value:
-				"0 max(var(--safe-right), var(--beside)) var(--safe-bottom) max(var(--safe-left), var(--beside))",
+			value: "0 max(var(--safe-right), var(--beside)) var(--safe-bottom) max(var(--safe-left), var(--beside))",
 			reason: "On a wide screen the shelf is in the middle, under the table.",
 		},
 		{
@@ -69,7 +68,7 @@ const EXCEPTIONS = {
 		},
 		{
 			file: "src/app/shared/ui/tile-stack/tile-stack.css",
-			value: "calc(var(--tile-w) * .1)",
+			value: "calc(var(--tile-w) * 0.1)",
 			reason: "The count belongs to the tiles and grows with them.",
 		},
 		{
@@ -130,7 +129,8 @@ const EXCEPTIONS = {
 const ACCENTS: Record<string, string> = {
 	"src/app/pages/game-page/final-error/final-error.ts": "instead of the game",
 	"src/app/pages/game-page/game-over/game-over.html": "in the dialog of the result",
-	"src/app/pages/game-page/game-page.html": "when the result is closed, instead of the main button",
+	"src/app/pages/game-page/game-page.html":
+		"when the result is closed, instead of the main button",
 	"src/app/pages/game-page/main-button/main-button.ts": "in the game",
 	"src/app/pages/how-page/how-page.ts": "at the end of the page",
 	"src/app/pages/leaderboard-page/leaderboard-page.html": "when it can't load",
@@ -210,12 +210,17 @@ describe("the design", () => {
 		const files = (await listFiles("src")).filter(
 			(file) => /\.(ts|html|css)$/.test(file) && !/\.spec\.ts$|\/testing\//.test(file),
 		);
-		sources = await Promise.all(files.map(async (file) => ({ file, text: await readText(file) })));
+		sources = await Promise.all(
+			files.map(async (file) => ({ file, text: await readText(file) })),
+		);
 		styles = sources.flatMap(({ file, text }) => {
 			if (file.endsWith(".css")) {
 				return file === TOKENS ? [] : [{ file, text }];
 			}
-			return [...text.matchAll(/\bstyles: `([^`]*)`/g)].map((match) => ({ file, text: match[1] }));
+			return [...text.matchAll(/\bstyles: `([^`]*)`/g)].map((match) => ({
+				file,
+				text: match[1],
+			}));
 		});
 		expect(sources.length).toBeGreaterThan(100);
 		expect(styles.length).toBeGreaterThan(30);

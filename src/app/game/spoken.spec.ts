@@ -44,7 +44,9 @@ describe("names", () => {
 
 	it("says what is wrong with a meld", () => {
 		expect(meldProblem(RUN, 1)).toBeNull();
-		expect(meldProblem(["r07a", "r08a"], 2)).toBe("Meld 2 is not valid: this meld needs 3 tiles.");
+		expect(meldProblem(["r07a", "r08a"], 2)).toBe(
+			"Meld 2 is not valid: this meld needs 3 tiles.",
+		);
 		expect(describeProblems([RUN, [], ["r01a"]])).toEqual([
 			"Meld 2 is not valid: this meld needs 3 tiles.",
 		]);

@@ -10,7 +10,13 @@ describe("TableMeld", () => {
 	async function render(inputs: Record<string, unknown> = {}): Promise<void> {
 		fixture = TestBed.createComponent(TableMeld);
 		element = fixture.nativeElement as HTMLElement;
-		const all = { tiles: ["r07a", "r08a", "r09b"], index: 1, number: 2, editable: true, ...inputs };
+		const all = {
+			tiles: ["r07a", "r08a", "r09b"],
+			index: 1,
+			number: 2,
+			editable: true,
+			...inputs,
+		};
 		for (const [name, value] of Object.entries(all)) {
 			fixture.componentRef.setInput(name, value);
 		}
@@ -30,7 +36,9 @@ describe("TableMeld", () => {
 
 	function click(target: HTMLElement, clientX: number, shiftKey = false): void {
 		vi.spyOn(target, "getBoundingClientRect").mockReturnValue(new DOMRect(0, 0, 40, 50));
-		target.dispatchEvent(new MouseEvent("click", { bubbles: true, detail: 1, clientX, shiftKey }));
+		target.dispatchEvent(
+			new MouseEvent("click", { bubbles: true, detail: 1, clientX, shiftKey }),
+		);
 	}
 
 	it("shows the tiles, without gaps while nothing is selected", async () => {
@@ -123,7 +131,12 @@ describe("TableMeld", () => {
 		const splitHere = () => element.querySelector<HTMLButtonElement>(".split-here");
 		const pointer = (target: EventTarget, type: string, clientX = 0) =>
 			target.dispatchEvent(
-				new PointerEvent(type, { pointerType: "touch", isPrimary: true, bubbles: true, clientX }),
+				new PointerEvent(type, {
+					pointerType: "touch",
+					isPrimary: true,
+					bubbles: true,
+					clientX,
+				}),
 			);
 
 		/** Holds a finger on the first gap. */
@@ -237,7 +250,11 @@ describe("TableMeld", () => {
 		expect(element.querySelectorAll("rq-tile").length).toBe(3);
 		// They can still have the focus, to be read.
 		const tiles = [...element.querySelectorAll('[data-tile][role="img"][tabindex]')];
-		expect(tiles.map((one) => one.getAttribute("aria-label"))).toEqual(["red 7", "red 8", "red 9"]);
+		expect(tiles.map((one) => one.getAttribute("aria-label"))).toEqual([
+			"red 7",
+			"red 8",
+			"red 9",
+		]);
 		click(meld(), 5);
 		expect(calls).toEqual([]);
 	});

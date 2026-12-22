@@ -122,13 +122,19 @@ describe("GameSounds", () => {
 				...game,
 			},
 			result:
-				winner === undefined ? null : { winner_seat: winner, reason: "rack_empty", scores: [] },
+				winner === undefined
+					? null
+					: { winner_seat: winner, reason: "rack_empty", scores: [] },
 		};
 	}
 
 	/** Opens the page in a running game. */
 	async function open(options?: Options): Promise<void> {
-		const storage = { getItem: () => null, setItem: () => undefined, removeItem: () => undefined };
+		const storage = {
+			getItem: () => null,
+			setItem: () => undefined,
+			removeItem: () => undefined,
+		};
 		TestBed.configureTestingModule({
 			providers: [
 				provideRouter([]),
@@ -158,7 +164,8 @@ describe("GameSounds", () => {
 	}
 
 	async function click(selector: string, shiftKey = false): Promise<void> {
-		const target = element.querySelector<HTMLElement>(selector) ?? expect.fail(`No ${selector}`);
+		const target =
+			element.querySelector<HTMLElement>(selector) ?? expect.fail(`No ${selector}`);
 		target.dispatchEvent(new MouseEvent("click", { bubbles: true, shiftKey }));
 		await fixture.whenStable();
 	}
@@ -516,7 +523,10 @@ describe("GameSounds", () => {
 		});
 
 		it.each<[string, () => Options]>([
-			["in the turn of another player", () => ({ turn_ends_at: inSeconds(7), turn_seat: ADA })],
+			[
+				"in the turn of another player",
+				() => ({ turn_ends_at: inSeconds(7), turn_seat: ADA }),
+			],
 			["without a timer", () => ({ turn_ends_at: null })],
 			[
 				"after the end",

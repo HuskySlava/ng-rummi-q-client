@@ -4,7 +4,11 @@ import { LONG_PRESS_MS, LongPress } from "./long-press";
 
 @Component({
 	imports: [LongPress],
-	template: `<button rqLongPress (longPress)="presses = presses + 1" (click)="clicks = clicks + 1">
+	template: `<button
+		rqLongPress
+		(longPress)="presses = presses + 1"
+		(click)="clicks = clicks + 1"
+	>
 		<span>Tile</span>
 	</button>`,
 })

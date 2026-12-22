@@ -107,7 +107,8 @@ export class TileRack {
 		const rack = this.rack();
 		const columns = this.columns();
 		const counts = rack.map(
-			(_, start) => rack.slice(start, start + columns).filter((tile) => tile.beforeBreak).length,
+			(_, start) =>
+				rack.slice(start, start + columns).filter((tile) => tile.beforeBreak).length,
 		);
 		return Math.max(0, ...counts);
 	});

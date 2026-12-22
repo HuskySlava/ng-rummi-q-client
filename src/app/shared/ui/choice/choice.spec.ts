@@ -18,7 +18,10 @@ describe("Choice", () => {
 		const element = fixture.nativeElement as HTMLElement;
 		const radios = [...element.querySelectorAll<HTMLInputElement>('input[type="radio"]')];
 		expect(element.querySelector("legend")?.textContent).toBe("Motion");
-		expect(radios.map((one) => one.closest("label")?.textContent?.trim())).toEqual(["On", "Reduced"]);
+		expect(radios.map((one) => one.closest("label")?.textContent?.trim())).toEqual([
+			"On",
+			"Reduced",
+		]);
 		expect(radios.map((one) => one.name)).toEqual(["motion", "motion"]);
 		expect(radios.map((one) => one.checked)).toEqual([true, false]);
 

@@ -145,7 +145,9 @@ describe("PlayerPill", () => {
 			await act(() => button.click());
 			expect(name()).toBe("Ada");
 			expect(button.getAttribute("aria-expanded")).toBe("true");
-			expect(element.querySelector(".popover")?.id).toBe(button.getAttribute("aria-controls"));
+			expect(element.querySelector(".popover")?.id).toBe(
+				button.getAttribute("aria-controls"),
+			);
 			await act(() => {
 				button.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true }));
 				button.click();

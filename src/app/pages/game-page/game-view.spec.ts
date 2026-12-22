@@ -1,7 +1,7 @@
 import type { GameResult, LastMove, StateMessage } from "../../shared/api/protocol";
 import { finishedExample, playingExample, seat } from "../../shared/testing/fake-game-socket";
 import type { Message } from "../../shared/ui/message/message-parts";
-import { clickedHalf,gameOver, isMyTurn, nearerEnd, opponents } from "./game-view";
+import { clickedHalf, gameOver, isMyTurn, nearerEnd, opponents } from "./game-view";
 
 describe("game view", () => {
 	let playing: StateMessage;
@@ -73,7 +73,10 @@ describe("game view", () => {
 		[0, "pool_empty", [ADA, " wins"], "The pool ran out. Lowest rack wins."],
 		[1, "pool_empty", "You win!", "The pool ran out. Lowest rack wins."],
 	])("says that seat %i won with %s", (winner_seat, reason, title, text) => {
-		expect(gameOver(withResult({ winner_seat, reason }))).toMatchObject({ title, reason: text });
+		expect(gameOver(withResult({ winner_seat, reason }))).toMatchObject({
+			title,
+			reason: text,
+		});
 	});
 
 	it("puts the winner first, then the highest score, then the lowest seat", () => {

@@ -20,7 +20,12 @@ describe("ShortcutsService", () => {
 	afterEach(() => document.body.replaceChildren());
 
 	function press(key: string, init: KeyboardEventInit = {}, target?: Element): KeyboardEvent {
-		const event = new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true, ...init });
+		const event = new KeyboardEvent("keydown", {
+			key,
+			bubbles: true,
+			cancelable: true,
+			...init,
+		});
 		(target ?? document.body).dispatchEvent(event);
 		return event;
 	}

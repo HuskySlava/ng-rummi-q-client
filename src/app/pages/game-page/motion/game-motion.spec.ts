@@ -75,7 +75,9 @@ describe("GameMotion", () => {
 		}
 		if (one.classList.contains("rq-turn-marker")) {
 			const pill = one.closest("[data-motion-place]");
-			return pill ? new DOMRect(layOut(pill).x + 40, 38, 20, 4) : new DOMRect(400, 378, 20, 4);
+			return pill
+				? new DOMRect(layOut(pill).x + 40, 38, 20, 4)
+				: new DOMRect(400, 378, 20, 4);
 		}
 		if (one.classList.contains("backing")) {
 			return new DOMRect(0, one.classList.contains("lifted") ? 380 : 384, 900, 200);
@@ -93,7 +95,12 @@ describe("GameMotion", () => {
 		if (one.matches("rq-tile[data-motion-key]")) {
 			const meld = one.closest("[data-meld]");
 			return meld
-				? new DOMRect(200 * Number(meld.getAttribute("data-meld")) + 40 * at(".meld", "rq-tile"), 100, 30, 40)
+				? new DOMRect(
+						200 * Number(meld.getAttribute("data-meld")) + 40 * at(".meld", "rq-tile"),
+						100,
+						30,
+						40,
+					)
 				: new DOMRect(40 * at("app-tile-rack", "rq-tile"), 400, 30, 40);
 		}
 		const place = one.getAttribute("data-motion-place");
@@ -120,13 +127,23 @@ describe("GameMotion", () => {
 			lobby: { ...example.lobby, status },
 			you: { seat: ME, rack, melded: true },
 			seats: example.seats.map((one, index) => ({ ...one, tiles: counts[index] })),
-			game: { ...example.game!, table: [RUN, GROUP], turn_seat: ME, last: JUNO_DREW, ...game },
+			game: {
+				...example.game!,
+				table: [RUN, GROUP],
+				turn_seat: ME,
+				last: JUNO_DREW,
+				...game,
+			},
 		};
 	}
 
 	/** Opens the page in a running game. */
 	async function open(options?: Options): Promise<void> {
-		const storage = { getItem: () => null, setItem: () => undefined, removeItem: () => undefined };
+		const storage = {
+			getItem: () => null,
+			setItem: () => undefined,
+			removeItem: () => undefined,
+		};
 		TestBed.configureTestingModule({
 			providers: [
 				provideRouter([]),
@@ -153,7 +170,8 @@ describe("GameMotion", () => {
 	}
 
 	async function click(selector: string): Promise<void> {
-		const target = element.querySelector<HTMLElement>(selector) ?? expect.fail(`No ${selector}`);
+		const target =
+			element.querySelector<HTMLElement>(selector) ?? expect.fail(`No ${selector}`);
 		target.click();
 		await fixture.whenStable();
 	}
@@ -186,7 +204,9 @@ describe("GameMotion", () => {
 			const hidden = animator.all[index + 1];
 			const key = hidden?.options.fill === "both" ? keyOf(hidden.element) : null;
 			const isBack = one.element.classList.contains("rq-tile-back");
-			return isFlight && key !== null && isBack === (face === "back") ? [asked(one, key)] : [];
+			return isFlight && key !== null && isBack === (face === "back")
+				? [asked(one, key)]
+				: [];
 		});
 
 	/** What moves on its own, without a copy. */
@@ -341,7 +361,10 @@ describe("GameMotion", () => {
 	});
 
 	describe("the server", () => {
-		const RACK_14 = Array.from({ length: 14 }, (_, i) => `${i < 7 ? "r" : "b"}0${(i % 7) + 1}a`);
+		const RACK_14 = Array.from(
+			{ length: 14 },
+			(_, i) => `${i < 7 ? "r" : "b"}0${(i % 7) + 1}a`,
+		);
 		const NEW_GAME = { rack: RACK_14, table: [], last: null };
 
 		it("deals from the pool, 40 ms apart and face down", async () => {

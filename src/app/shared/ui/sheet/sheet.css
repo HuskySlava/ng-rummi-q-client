@@ -22,7 +22,7 @@
 
 .sheet::backdrop {
 	background-color: var(--bg);
-	opacity: .7;
+	opacity: 0.7;
 	animation: sheet-fade-in var(--t-fade) var(--ease);
 }
 

@@ -155,9 +155,18 @@ export class MotionService {
 		const { copy: source = "back", delay = 0, duration = T_BASE, easing = EASE } = options;
 		const copy = this.makeCopy(source, to);
 		const [start, end] = flipFrames(from, to) ?? [{ transform: "none" }, { transform: "none" }];
-		const frames = [{ ...start, opacity: 1 }, { opacity: 1, offset: 0.7 }, { ...end, opacity: 0 }];
+		const frames = [
+			{ ...start, opacity: 1 },
+			{ opacity: 1, offset: 0.7 },
+			{ ...end, opacity: 0 },
+		];
 		// It stays gone until the copy is taken away.
-		const handle = this.animator.animate(copy, frames, { delay, duration, easing, fill: "both" });
+		const handle = this.animator.animate(copy, frames, {
+			delay,
+			duration,
+			easing,
+			fill: "both",
+		});
 		this.loose.set(copy, handle);
 		void handle.finished.then(() => {
 			if (this.loose.delete(copy)) {
@@ -372,7 +381,8 @@ export class MotionService {
 	private measure(elements: ReadonlyMap<string, HTMLElement>, seen: boolean) {
 		return new Map(
 			[...elements].map(([key, element]) => {
-				const zone = element.closest("[data-motion-zone]")?.getAttribute("data-motion-zone") ?? null;
+				const zone =
+					element.closest("[data-motion-zone]")?.getAttribute("data-motion-zone") ?? null;
 				const copy = seen ? this.running.get(key)?.copy : undefined;
 				return [key, { box: boxOf(copy ?? element), zone }] as const;
 			}),

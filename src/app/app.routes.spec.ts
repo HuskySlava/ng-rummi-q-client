@@ -75,7 +75,9 @@ describe("routes", () => {
 
 	it("keeps the lobby and the game in one shell, and both need a player", async () => {
 		expect(await shell?.loadComponent?.()).toBe(RoomShell);
-		expect(shell?.children?.map((route) => [route.path, route.canMatch, route.canActivate])).toEqual([
+		expect(
+			shell?.children?.map((route) => [route.path, route.canMatch, route.canActivate]),
+		).toEqual([
 			["lobby/:code", [hasLobbyCode], [needsPlayer]],
 			["game/:code", [hasLobbyCode], [needsPlayer]],
 		]);

@@ -29,7 +29,9 @@
 		</div>
 	}
 	@case ("lobby") {
-		<div class="message wait"><h1>{{ words.opening }}</h1></div>
+		<div class="message wait">
+			<h1>{{ words.opening }}</h1>
+		</div>
 	}
 	@case ("game") {
 		<header class="bar" role="region" [attr.aria-label]="words.topBar" data-motion-zone="bar">
@@ -147,7 +149,11 @@
 				/>
 			} @else if (resultClosed()) {
 				<div class="result" role="region" [attr.aria-label]="words.actions">
-					<button type="button" class="btn btn-accent btn-lg" (click)="resultClosed.set(false)">
+					<button
+						type="button"
+						class="btn btn-accent btn-lg"
+						(click)="resultClosed.set(false)"
+					>
 						{{ words.showResult }}
 					</button>
 				</div>

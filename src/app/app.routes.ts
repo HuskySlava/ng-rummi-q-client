@@ -21,7 +21,8 @@ export const routes: Routes = [
 				title: titleWithCode(TEXT.titles.lobby),
 				canMatch: [hasLobbyCode],
 				canActivate: [needsPlayer],
-				loadComponent: () => import("./pages/lobby-page/lobby-page").then((m) => m.LobbyPage),
+				loadComponent: () =>
+					import("./pages/lobby-page/lobby-page").then((m) => m.LobbyPage),
 			},
 			{
 				path: "game/:code",
@@ -48,6 +49,7 @@ export const routes: Routes = [
 	{
 		path: "**",
 		title: TEXT.titles.notFound,
-		loadComponent: () => import("./pages/not-found-page/not-found-page").then((m) => m.NotFoundPage),
+		loadComponent: () =>
+			import("./pages/not-found-page/not-found-page").then((m) => m.NotFoundPage),
 	},
 ];

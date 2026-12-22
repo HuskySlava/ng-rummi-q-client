@@ -54,9 +54,7 @@ export function turnStarted(previous: StateMessage | null, next: StateMessage): 
 /** Whether the time of my turn ran out between two states. */
 export function iRanOutOfTime(previous: StateMessage | null, next: StateMessage): boolean {
 	const last = next.game?.last;
-	return (
-		isNewMove(previous, next) && last?.action === "timeout" && last.seat === next.you.seat
-	);
+	return isNewMove(previous, next) && last?.action === "timeout" && last.seat === next.you.seat;
 }
 
 /** What to tell me after that. With an empty pool there was no tile to draw. */

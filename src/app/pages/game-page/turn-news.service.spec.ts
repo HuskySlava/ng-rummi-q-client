@@ -56,7 +56,10 @@ describe("TurnNews", () => {
 				{ provide: ToastService, useValue: { show } },
 				{
 					provide: TurnTitle,
-					useValue: { call: () => titles.push("call"), restore: () => titles.push("restore") },
+					useValue: {
+						call: () => titles.push("call"),
+						restore: () => titles.push("restore"),
+					},
 				},
 			],
 		});

@@ -8,9 +8,9 @@ export const T_BASE = 220;
 export const T_SLOW = 420;
 
 /** `--ease`: for almost everything. */
-export const EASE = "cubic-bezier(.2, .8, .2, 1)";
+export const EASE = "cubic-bezier(0.2, 0.8, 0.2, 1)";
 /** `--ease-spring`: for a dropped tile. */
-export const EASE_SPRING = "cubic-bezier(.34, 1.56, .64, 1)";
+export const EASE_SPRING = "cubic-bezier(0.34, 1.56, 0.64, 1)";
 
 /** Between two tiles of a sorted rack, in ms. */
 export const SORT_STAGGER = 15;

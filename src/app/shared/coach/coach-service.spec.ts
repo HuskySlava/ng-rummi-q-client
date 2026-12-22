@@ -38,14 +38,22 @@ describe("Coach", () => {
 			...example,
 			lobby: { ...example.lobby, code },
 			you: { seat: 1, rack: [...LOW, ...HIGH], melded: false },
-			game: { ...example.game!, turn_seat: 1, pool: pool--, last: { seat: 0, action: "draw", tiles: [] } },
+			game: {
+				...example.game!,
+				turn_seat: 1,
+				pool: pool--,
+				last: { seat: 0, action: "draw", tiles: [] },
+			},
 		};
 	}
 
 	/** After my move, so it is the turn of another player. */
 	function after(action: LastMove["action"], seat = 1): StateMessage {
 		const mine = myTurn();
-		return { ...mine, game: { ...mine.game!, turn_seat: 2, last: { seat, action, tiles: [] } } };
+		return {
+			...mine,
+			game: { ...mine.game!, turn_seat: 2, last: { seat, action, tiles: [] } },
+		};
 	}
 
 	/** Begins my turn, and the page shows the tip. */
@@ -116,12 +124,15 @@ describe("Coach", () => {
 		expect(coach.tip()).toBe("thirty");
 	});
 
-	it.each(["draw", "pass"] as const)("is done with 30 points after it was shown and a %s", (action) => {
-		build(begin(), LOW);
-		coach.follow(after(action), null);
-		build(begin(), LOW);
-		expect(coach.tip()).toBeNull();
-	});
+	it.each(["draw", "pass"] as const)(
+		"is done with 30 points after it was shown and a %s",
+		(action) => {
+			build(begin(), LOW);
+			coach.follow(after(action), null);
+			build(begin(), LOW);
+			expect(coach.tip()).toBeNull();
+		},
+	);
 
 	it("keeps the tip about 30 points when it wasn't on the screen", () => {
 		const hidden = build(begin(), LOW, false);

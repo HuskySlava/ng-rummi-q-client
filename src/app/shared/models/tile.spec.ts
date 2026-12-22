@@ -12,7 +12,11 @@ const NUMBERS = ["01", "02", "03", "04", "05", "06", "07", "08", "09", "10", "11
 const EXPECTED: ParsedTile[] = [
 	...LETTERS.flatMap(([letter, color]) =>
 		NUMBERS.flatMap((digits, index) =>
-			["a", "b"].map((copy) => ({ id: `${letter}${digits}${copy}`, color, number: index + 1 })),
+			["a", "b"].map((copy) => ({
+				id: `${letter}${digits}${copy}`,
+				color,
+				number: index + 1,
+			})),
 		),
 	),
 	{ id: "j1", color: "joker", number: null },

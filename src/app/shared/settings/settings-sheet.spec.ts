@@ -48,7 +48,9 @@ describe("SettingsSheet", () => {
 		element.remove();
 		home.remove();
 		vi.unstubAllGlobals();
-		["data-theme", "data-motion", "data-tile-size"].forEach((name) => root.removeAttribute(name));
+		["data-theme", "data-motion", "data-tile-size"].forEach((name) =>
+			root.removeAttribute(name),
+		);
 	});
 
 	async function render(inGame = false): Promise<void> {

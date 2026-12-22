@@ -35,7 +35,9 @@ describe("the source", () => {
 		patterns: readonly RegExp[],
 		included: (path: string) => boolean = () => true,
 	): Promise<string[]> {
-		const files = [...(await listFiles("src")), ...(await listFiles("public"))].filter(included);
+		const files = [...(await listFiles("src")), ...(await listFiles("public"))].filter(
+			included,
+		);
 		expect(files.length).toBeGreaterThan(100);
 		const found = await Promise.all(
 			files.map(async (path) => find(path, await readText(path), patterns)),

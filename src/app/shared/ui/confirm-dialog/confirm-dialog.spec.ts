@@ -28,7 +28,7 @@ describe("ConfirmDialog", () => {
 
 	const dialog = () => element.querySelector("dialog")!;
 	const button = (label: string) =>
-		[...element.querySelectorAll("button")].find((one) => one.textContent === label)!;
+		[...element.querySelectorAll("button")].find((one) => one.textContent.trim() === label)!;
 
 	it("opens with the question, and the focus on the safe answer", () => {
 		expect(dialog().open).toBe(true);

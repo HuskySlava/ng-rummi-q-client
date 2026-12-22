@@ -45,15 +45,18 @@ describe("TileRack", () => {
 		[21, 7, 11],
 		[30, 10, 15],
 		[35, 12, 18],
-	])("with %i tiles has room for %i in a row, or %i on its side", async (count, upright, side) => {
-		orientation.set("portrait");
-		await render(ALL_TILE_IDS.slice(0, count));
-		expect(element.querySelectorAll("rq-tile").length).toBe(count);
-		expect(style("--rack-cols")).toBe(upright);
-		orientation.set("landscape");
-		await fixture.whenStable();
-		expect(style("--rack-cols")).toBe(side);
-	});
+	])(
+		"with %i tiles has room for %i in a row, or %i on its side",
+		async (count, upright, side) => {
+			orientation.set("portrait");
+			await render(ALL_TILE_IDS.slice(0, count));
+			expect(element.querySelectorAll("rq-tile").length).toBe(count);
+			expect(style("--rack-cols")).toBe(upright);
+			orientation.set("landscape");
+			await fixture.whenStable();
+			expect(style("--rack-cols")).toBe(side);
+		},
+	);
 
 	it("lets a finger scroll on the tiles only while they don't fit", async () => {
 		await render(ALL_TILE_IDS.slice(0, 14));

@@ -82,10 +82,12 @@ describe("the tile sizes in the styles", () => {
 		const px = (step: string) =>
 			Number(new RegExp(`\\t--tile-w-${step}: (\\d+)px;`).exec(css)?.[1]);
 		const larger = [
-			...css.matchAll(/^\t?html\[data-tile-size="larger"\] \{\s*--tile-max: var\(--tile-w-(\w+)\);/gm),
+			...css.matchAll(
+				/^\t?html\[data-tile-size="larger"\] \{\s*--tile-max: var\(--tile-w-(\w+)\);/gm,
+			),
 		].map((match) => px(match[1]));
-		const auto = [...css.matchAll(/^\t:root \{\s*--tile-max: var\(--tile-w-(\w+)\);/gm)].map((match) =>
-			px(match[1]),
+		const auto = [...css.matchAll(/^\t:root \{\s*--tile-max: var\(--tile-w-(\w+)\);/gm)].map(
+			(match) => px(match[1]),
 		);
 		expect(larger).toEqual([36, ...auto].map((size) => steps[steps.indexOf(size) + 1]));
 		expect(larger).toEqual([44, 56, 68, 44]);

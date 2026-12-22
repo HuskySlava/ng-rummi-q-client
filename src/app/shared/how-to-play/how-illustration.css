@@ -227,12 +227,12 @@
 
 	18%,
 	27% {
-		transform: scaleX(.3);
+		transform: scaleX(0.3);
 	}
 
 	33%,
 	42% {
-		transform: scaleX(.633);
+		transform: scaleX(0.633);
 	}
 
 	48%,

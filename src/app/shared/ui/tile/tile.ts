@@ -1,4 +1,10 @@
-import { booleanAttribute, ChangeDetectionStrategy, Component, computed, input } from "@angular/core";
+import {
+	booleanAttribute,
+	ChangeDetectionStrategy,
+	Component,
+	computed,
+	input,
+} from "@angular/core";
 import { parseTile, TileColor, TileId, tileName } from "../../models/tile";
 import { TEXT } from "../../text";
 

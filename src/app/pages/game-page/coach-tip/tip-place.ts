@@ -35,7 +35,11 @@ export function placeTip(kind: Tip, around: TipSurroundings): Pick<Box, "left" |
 		top = below <= lowest ? below : anchor.top - gap - tip.height;
 	}
 	return {
-		left: clamp(anchor.left + (anchor.width - tip.width) / 2, gap, screen.width - tip.width - gap),
+		left: clamp(
+			anchor.left + (anchor.width - tip.width) / 2,
+			gap,
+			screen.width - tip.width - gap,
+		),
 		top: clamp(top, gap, screen.height - tip.height - gap),
 	};
 }

@@ -33,7 +33,12 @@
 					<kbd class="key" aria-hidden="true">{{ shortcut.keyLabel }}</kbd>
 				</button>
 			}
-			<button type="button" class="btn btn-ghost item" [disabled]="!canReset()" (click)="reset()">
+			<button
+				type="button"
+				class="btn btn-ghost item"
+				[disabled]="!canReset()"
+				(click)="reset()"
+			>
 				{{ words.reset }}
 			</button>
 			<div class="setting">
@@ -49,7 +54,9 @@
 			<button type="button" class="btn btn-ghost item" (click)="leave.emit()">
 				{{ words.leave }}
 			</button>
-			<button type="button" class="btn btn-ghost item" (click)="close()">{{ words.close }}</button>
+			<button type="button" class="btn btn-ghost item" (click)="close()">
+				{{ words.close }}
+			</button>
 		</div>
 	</dialog>
 }

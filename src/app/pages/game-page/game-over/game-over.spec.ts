@@ -26,14 +26,18 @@ describe("GameOver", () => {
 
 	async function render(inputs: Record<string, unknown> = {}): Promise<void> {
 		frames = new FakeFrames();
-		TestBed.configureTestingModule({ providers: [{ provide: FRAMES, useValue: frames.source }] });
+		TestBed.configureTestingModule({
+			providers: [{ provide: FRAMES, useValue: frames.source }],
+		});
 		fixture = TestBed.createComponent(GameOver);
 		await set({ result: LOST, ...inputs });
 		element = fixture.nativeElement as HTMLElement;
 	}
 
 	async function set(inputs: Record<string, unknown>): Promise<void> {
-		Object.entries(inputs).forEach(([name, value]) => fixture.componentRef.setInput(name, value));
+		Object.entries(inputs).forEach(([name, value]) =>
+			fixture.componentRef.setInput(name, value),
+		);
 		await fixture.whenStable();
 	}
 

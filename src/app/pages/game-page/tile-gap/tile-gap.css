@@ -32,7 +32,7 @@
 	height: 60%;
 	border-radius: var(--radius-pill);
 	background-color: var(--accent);
-	opacity: .35;
+	opacity: 0.35;
 	transition: opacity var(--t-fast) var(--ease);
 }
 

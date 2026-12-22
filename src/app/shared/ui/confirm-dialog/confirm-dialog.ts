@@ -18,8 +18,12 @@ import { Modal } from "../../a11y/modal";
 		>
 			<h2 id="confirm-question" class="question">{{ question() }}</h2>
 			<div class="buttons">
-				<button #no type="button" class="btn" (click)="answer.emit(false)">{{ noLabel() }}</button>
-				<button type="button" class="btn" (click)="answer.emit(true)">{{ yesLabel() }}</button>
+				<button #no type="button" class="btn" (click)="answer.emit(false)">
+					{{ noLabel() }}
+				</button>
+				<button type="button" class="btn" (click)="answer.emit(true)">
+					{{ yesLabel() }}
+				</button>
 			</div>
 		</dialog>
 	`,

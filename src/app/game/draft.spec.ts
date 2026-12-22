@@ -174,7 +174,9 @@ describe("moveTiles", () => {
 
 	it("moves tiles from several places in the order given, as one step", () => {
 		const next = move("r08a k01a r09a", NEW_MELD);
-		expect(next.melds).toEqual(["r05a r06a r07a", "b11a k11a p11a", "r08a k01a r09a"].map(tiles));
+		expect(next.melds).toEqual(
+			["r05a r06a r07a", "b11a k11a p11a", "r08a k01a r09a"].map(tiles),
+		);
 		expect(next.rack).toEqual(["r04a"]);
 		expect(next.history).toEqual([start.melds]);
 		expect(undo(next)).toEqual(start);
@@ -486,7 +488,11 @@ describe("check", () => {
 	});
 
 	it("tiles_not_owned: a tile from nowhere", () => {
-		const draft = withMelds(draftOf("r08a", TABLE), "r05a r06a r07a r08a", "b11a k11a p11a r11a");
+		const draft = withMelds(
+			draftOf("r08a", TABLE),
+			"r05a r06a r07a r08a",
+			"b11a k11a p11a r11a",
+		);
 		expect(check(draft).problems).toEqual([{ code: "tiles_not_owned", meld: 1 }]);
 	});
 

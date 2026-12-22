@@ -1,12 +1,4 @@
-import {
-	computed,
-	DestroyRef,
-	effect,
-	inject,
-	Injectable,
-	signal,
-	untracked,
-} from "@angular/core";
+import { computed, DestroyRef, effect, inject, Injectable, signal, untracked } from "@angular/core";
 import { Router } from "@angular/router";
 import { toApiError } from "../../shared/api/api-error";
 import { GameSocket, type SocketError } from "../../shared/api/game-socket";

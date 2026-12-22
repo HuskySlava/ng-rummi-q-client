@@ -209,7 +209,10 @@ export class GameMotion {
 		);
 	}
 
-	private flip(change: () => void, items: () => readonly (readonly [string, ItemMotion])[]): void {
+	private flip(
+		change: () => void,
+		items: () => readonly (readonly [string, ItemMotion])[],
+	): void {
 		// The marker keeps its size, whatever it marks, and sits just above my shelf.
 		const marker = ["turn", { scale: false, clamp: false }] as const;
 		this.motion.flip(

@@ -31,7 +31,9 @@ const GAP = 8;
 	template: `
 		<p>{{ text() }}</p>
 		<div class="buttons">
-			<button type="button" class="btn btn-sm" (click)="gotIt.emit()">{{ words.gotIt }}</button>
+			<button type="button" class="btn btn-sm" (click)="gotIt.emit()">
+				{{ words.gotIt }}
+			</button>
 			<button type="button" class="btn btn-sm btn-ghost" (click)="skip.emit()">
 				{{ words.skip }}
 			</button>

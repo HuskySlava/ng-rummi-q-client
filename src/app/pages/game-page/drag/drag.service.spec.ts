@@ -186,7 +186,9 @@ describe("DragService", () => {
 			move(x + MOUSE_START_PX, y, { pointerType });
 			expect(lifted()).toBe("k01a");
 			expect(drag.lead()).toBe("k01a");
-			expect(elements.get("k01a")?.setPointerCapture).toHaveBeenCalledExactlyOnceWith(POINTER);
+			expect(elements.get("k01a")?.setPointerCapture).toHaveBeenCalledExactlyOnceWith(
+				POINTER,
+			);
 		});
 
 		it("lifts with a finger after 10 px", () => {
@@ -427,7 +429,11 @@ describe("DragService", () => {
 			expect(drag.target()).toEqual({ kind: "meld", meld: 2, index: 1 });
 			expect(drag.row()).toEqual({ start: 0, end: 3 });
 			up(60, 125);
-			expect(place).toHaveBeenCalledExactlyOnceWith(["k01a"], { kind: "meld", meld: 2, index: 1 });
+			expect(place).toHaveBeenCalledExactlyOnceWith(["k01a"], {
+				kind: "meld",
+				meld: 2,
+				index: 1,
+			});
 		});
 
 		it("uses the last point, without waiting for a frame", () => {
@@ -732,7 +738,10 @@ describe("DragService", () => {
 			}
 			vi.spyOn(window, "getComputedStyle").mockImplementation(reads);
 			const fromPoint = Object.getOwnPropertyDescriptor(document, "elementFromPoint");
-			Object.defineProperty(document, "elementFromPoint", { configurable: true, value: reads });
+			Object.defineProperty(document, "elementFromPoint", {
+				configurable: true,
+				value: reads,
+			});
 			for (let i = 0; i < 5; i++) {
 				move(100 + i, 125);
 				table.dispatchEvent(new Event("scroll"));

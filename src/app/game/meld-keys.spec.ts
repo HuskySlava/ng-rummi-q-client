@@ -35,7 +35,9 @@ describe("keyMelds", () => {
 	});
 
 	it("gives the key of a split meld to its larger part", () => {
-		expect(keys(after([["r05a"], GROUP, OTHER, ["r06a", "r07a", "r08a"]]))).toEqual([3, 1, 2, 0]);
+		expect(keys(after([["r05a"], GROUP, OTHER, ["r06a", "r07a", "r08a"]]))).toEqual([
+			3, 1, 2, 0,
+		]);
 	});
 
 	it("gives a meld that is put together the key of its larger part", () => {
@@ -45,7 +47,10 @@ describe("keyMelds", () => {
 	it("never uses a key twice", () => {
 		const fewer = keyMelds(start, [RUN]);
 		expect(keys(keyMelds(fewer, [RUN, GROUP]))).toEqual([0, 3]);
-		const halves = after([["r05a", "r06a"], ["r07a", "r08a"]]);
+		const halves = after([
+			["r05a", "r06a"],
+			["r07a", "r08a"],
+		]);
 		expect(keys(halves)).toEqual([0, 3]);
 	});
 });

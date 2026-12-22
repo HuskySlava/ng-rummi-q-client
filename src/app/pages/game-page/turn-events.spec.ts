@@ -1,13 +1,7 @@
 import type { GameState, LastMove, StateMessage } from "../../shared/api/protocol";
 import { finishedExample, playingExample } from "../../shared/testing/fake-game-socket";
 import { plainText } from "../../shared/ui/message/message-parts";
-import {
-	describeLast,
-	iRanOutOfTime,
-	isNewMove,
-	timeoutText,
-	turnStarted,
-} from "./turn-events";
+import { describeLast, iRanOutOfTime, isNewMove, timeoutText, turnStarted } from "./turn-events";
 
 const ADA = 0;
 const ME = 1;
@@ -24,7 +18,10 @@ describe("turn events", () => {
 		finished = await finishedExample();
 	});
 
-	const withGame = (game: Partial<GameState>, more: Partial<StateMessage> = {}): StateMessage => ({
+	const withGame = (
+		game: Partial<GameState>,
+		more: Partial<StateMessage> = {},
+	): StateMessage => ({
 		...playing,
 		...more,
 		game: { ...playing.game!, ...game },
@@ -43,7 +40,9 @@ describe("turn events", () => {
 
 		it("is false for a state that came for another reason", () => {
 			const seats = playing.seats.map((one) => ({ ...one, connected: false }));
-			expect(isNewMove(playing, { ...structuredClone(playing), version: 42, seats })).toBe(false);
+			expect(isNewMove(playing, { ...structuredClone(playing), version: 42, seats })).toBe(
+				false,
+			);
 		});
 
 		it("is false at first, in another lobby, and in a new game", () => {
@@ -101,15 +100,19 @@ describe("turn events", () => {
 		});
 
 		it("isn't the timeout of another player, or another move of mine", () => {
-			expect(iRanOutOfTime(playing, withGame({ last: { ...MY_TIMEOUT, seat: ADA } }))).toBe(false);
-			expect(iRanOutOfTime(playing, withGame({ last: { ...MY_TIMEOUT, action: "draw" } }))).toBe(
+			expect(iRanOutOfTime(playing, withGame({ last: { ...MY_TIMEOUT, seat: ADA } }))).toBe(
 				false,
 			);
+			expect(
+				iRanOutOfTime(playing, withGame({ last: { ...MY_TIMEOUT, action: "draw" } })),
+			).toBe(false);
 		});
 
 		it("says what I got", () => {
 			const you = { ...playing.you, rack: [...playing.you.rack, "p01a"] };
-			expect(timeoutText(playing, { ...playing, you })).toBe("Time ran out. You drew a tile.");
+			expect(timeoutText(playing, { ...playing, you })).toBe(
+				"Time ran out. You drew a tile.",
+			);
 			expect(timeoutText(playing, playing)).toBe("Time ran out. You passed.");
 		});
 	});

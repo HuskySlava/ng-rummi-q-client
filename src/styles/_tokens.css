@@ -6,8 +6,8 @@
 	--font-round: ui-rounded, "SF Pro Rounded", "Nunito", system-ui, sans-serif;
 
 	/* In rem, so they follow the text size that the player set in the browser. 1rem is 16 px. */
-	--fs-13: .8125rem;
-	--fs-15: .9375rem;
+	--fs-13: 0.8125rem;
+	--fs-15: 0.9375rem;
 	--fs-17: 1.0625rem;
 	--fs-22: 1.375rem;
 	--fs-28: 1.75rem;
@@ -28,9 +28,9 @@
 	--radius-card: 16px;
 	--radius-pill: 999px;
 
-	--shadow-1: 0 1px 2px rgb(0 0 0 / .12);
-	--shadow-2: 0 6px 16px rgb(0 0 0 / .16);
-	--shadow-3: 0 18px 40px rgb(0 0 0 / .28);
+	--shadow-1: 0 1px 2px rgb(0 0 0 / 0.12);
+	--shadow-2: 0 6px 16px rgb(0 0 0 / 0.16);
+	--shadow-3: 0 18px 40px rgb(0 0 0 / 0.28);
 
 	--t-fast: 120ms;
 	--t-base: 220ms;
@@ -44,8 +44,8 @@
 	--t-wait: 300ms;
 	/* One round of an illustration in "How to play". Reduced motion shows the finished picture. */
 	--t-loop: 4000ms;
-	--ease: cubic-bezier(.2, .8, .2, 1);
-	--ease-spring: cubic-bezier(.34, 1.56, .64, 1);
+	--ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+	--ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
 
 	--line-w: 1px;
 	--ring-w: 2px;
@@ -137,68 +137,68 @@ html[data-tile-size="larger"] {
 :root,
 html[data-theme="light"],
 [data-theme="light"] {
-	--bg: #F2F2F4;
-	--surface: #FFFFFF;
-	--surface-2: #E9E9ED;
-	--table: #E4E6EA;
+	--bg: #f2f2f4;
+	--surface: #ffffff;
+	--surface-2: #e9e9ed;
+	--table: #e4e6ea;
 	--text: #111114;
-	--text-2: #5C5C66;
-	--line: #D6D6DC;
-	--accent: #0A60D8;
-	--on-accent: #FFFFFF;
-	--good: #0A7640;
-	--bad: #C4262E;
-	--tile-face: #FBF8F1;
-	--tile-edge: #D9D3C4;
-	--tile-red: #C8102E;
-	--tile-blue: #0B5FD6;
-	--tile-black: #17171A;
-	--tile-purple: #7B2CBF;
-	--tile-joker: #0A60D8;
+	--text-2: #5c5c66;
+	--line: #d6d6dc;
+	--accent: #0a60d8;
+	--on-accent: #ffffff;
+	--good: #0a7640;
+	--bad: #c4262e;
+	--tile-face: #fbf8f1;
+	--tile-edge: #d9d3c4;
+	--tile-red: #c8102e;
+	--tile-blue: #0b5fd6;
+	--tile-black: #17171a;
+	--tile-purple: #7b2cbf;
+	--tile-joker: #0a60d8;
 }
 
 /* Dark is written twice, for the system and for the forced theme: keep the two blocks the same. */
 @media (prefers-color-scheme: dark) {
 	:root {
-		--bg: #0E0E10;
-		--surface: #1A1A1E;
-		--surface-2: #25252B;
-		--table: #15161A;
-		--text: #F4F4F6;
-		--text-2: #A0A0AB;
-		--line: #33333B;
-		--accent: #4C9BFF;
-		--on-accent: #06121F;
-		--good: #3DCB83;
-		--bad: #FF6B6B;
-		--tile-face: #EFEADF;
-		--tile-edge: #BDB6A4;
-		--tile-red: #C8102E;
-		--tile-blue: #0B5FD6;
-		--tile-black: #17171A;
-		--tile-purple: #7B2CBF;
-		--tile-joker: #0A60D8;
+		--bg: #0e0e10;
+		--surface: #1a1a1e;
+		--surface-2: #25252b;
+		--table: #15161a;
+		--text: #f4f4f6;
+		--text-2: #a0a0ab;
+		--line: #33333b;
+		--accent: #4c9bff;
+		--on-accent: #06121f;
+		--good: #3dcb83;
+		--bad: #ff6b6b;
+		--tile-face: #efeadf;
+		--tile-edge: #bdb6a4;
+		--tile-red: #c8102e;
+		--tile-blue: #0b5fd6;
+		--tile-black: #17171a;
+		--tile-purple: #7b2cbf;
+		--tile-joker: #0a60d8;
 	}
 }
 
 html[data-theme="dark"],
 [data-theme="dark"] {
-	--bg: #0E0E10;
-	--surface: #1A1A1E;
-	--surface-2: #25252B;
-	--table: #15161A;
-	--text: #F4F4F6;
-	--text-2: #A0A0AB;
-	--line: #33333B;
-	--accent: #4C9BFF;
-	--on-accent: #06121F;
-	--good: #3DCB83;
-	--bad: #FF6B6B;
-	--tile-face: #EFEADF;
-	--tile-edge: #BDB6A4;
-	--tile-red: #C8102E;
-	--tile-blue: #0B5FD6;
-	--tile-black: #17171A;
-	--tile-purple: #7B2CBF;
-	--tile-joker: #0A60D8;
+	--bg: #0e0e10;
+	--surface: #1a1a1e;
+	--surface-2: #25252b;
+	--table: #15161a;
+	--text: #f4f4f6;
+	--text-2: #a0a0ab;
+	--line: #33333b;
+	--accent: #4c9bff;
+	--on-accent: #06121f;
+	--good: #3dcb83;
+	--bad: #ff6b6b;
+	--tile-face: #efeadf;
+	--tile-edge: #bdb6a4;
+	--tile-red: #c8102e;
+	--tile-blue: #0b5fd6;
+	--tile-black: #17171a;
+	--tile-purple: #7b2cbf;
+	--tile-joker: #0a60d8;
 }
