@@ -548,8 +548,11 @@ export class DragService {
 		this.letGo(session, this.currentTarget());
 	}
 
-	/** Gives the drag up. The pointer can still be down, so the session goes on until it is up. */
-	private cancel(): void {
+	/**
+	 * Gives the drag up, if there is one: the tiles go back. The pointer can still be down, so the
+	 * session goes on until it is up.
+	 */
+	cancel(): void {
 		if (this.session?.lifted && !this.session.cancelled) {
 			this.session.cancelled = true;
 			this.stopFrames();

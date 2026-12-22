@@ -15,11 +15,18 @@
 	background-color: var(--surface);
 }
 
+/* Without a timer. With one, the ring around the avatar says it. */
 .on-turn {
 	box-shadow: 0 0 0 var(--ring-w) var(--accent);
 }
 
-.offline {
+.picture {
+	position: relative;
+	flex-shrink: 0;
+}
+
+/* Only the picture: the words must stay readable. */
+.offline rq-avatar {
 	opacity: .5;
 }
 
@@ -54,6 +61,14 @@
 	white-space: nowrap;
 }
 
+.away {
+	justify-self: start;
+	margin-top: var(--space-4);
+	padding: 0 var(--space-8);
+	border-radius: var(--radius-pill);
+	background-color: var(--surface-2);
+}
+
 /* Three players must fit next to the pool and the menu. */
 @media (max-width: 600px) {
 	.player {
@@ -68,5 +83,9 @@
 	.text {
 		width: 100%;
 		text-align: center;
+	}
+
+	.away {
+		justify-self: center;
 	}
 }

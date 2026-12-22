@@ -1,4 +1,74 @@
-/* What helps during my turn: the glow of a hint around a meld, and the badges of the melds. */
+/*
+ * What helps during my turn: the banner that begins it, the glow of a hint around a meld, and the
+ * badges of the melds.
+ */
+
+/* Slides in from the top when my turn starts, and out again. In nobody's way. */
+.rq-turn-banner {
+	position: fixed;
+	z-index: 3;
+	top: var(--space-8);
+	left: 50%;
+	/* Not transform: the animation has that one. */
+	translate: -50% 0;
+	padding: var(--space-12) var(--space-24);
+	border-radius: var(--radius-pill);
+	background-color: var(--surface);
+	box-shadow: var(--shadow-2);
+	font-family: var(--font-round);
+	font-size: var(--fs-17);
+	font-weight: 700;
+	line-height: var(--lh-headline);
+	white-space: nowrap;
+	pointer-events: none;
+	animation: rq-turn-banner-in var(--t-base) var(--ease);
+}
+
+.rq-turn-banner.leaving {
+	animation: rq-turn-banner-out var(--t-base) var(--ease) forwards;
+}
+
+@keyframes rq-turn-banner-in {
+	from {
+		transform: translateY(calc(-100% - var(--space-48)));
+	}
+}
+
+@keyframes rq-turn-banner-out {
+	to {
+		transform: translateY(calc(-100% - var(--space-48)));
+	}
+}
+
+@keyframes rq-turn-banner-fade-in {
+	from {
+		opacity: 0;
+	}
+}
+
+@keyframes rq-turn-banner-fade-out {
+	to {
+		opacity: 0;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.rq-turn-banner {
+		animation: rq-turn-banner-fade-in var(--t-fade) var(--ease);
+	}
+
+	.rq-turn-banner.leaving {
+		animation: rq-turn-banner-fade-out var(--t-fade) var(--ease) forwards;
+	}
+}
+
+[data-motion="reduced"] .rq-turn-banner {
+	animation: rq-turn-banner-fade-in var(--t-fade) var(--ease);
+}
+
+[data-motion="reduced"] .rq-turn-banner.leaving {
+	animation: rq-turn-banner-fade-out var(--t-fade) var(--ease) forwards;
+}
 
 /* Its own layer, so only opacity is animated. The element needs a position. */
 .rq-hinted::before {

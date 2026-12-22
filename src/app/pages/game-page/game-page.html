@@ -1,15 +1,20 @@
-<p class="visually-hidden" role="status">{{ announcement() }}</p>
+<p class="visually-hidden" role="status">
+	<!-- A new announcement is a new element, so the same words are read again. -->
+	@for (one of [announcement()]; track one.id) {
+		<span>{{ one.text }}</span>
+	}
+</p>
 
-@if (reconnecting() && view() !== "failed") {
-	<p class="banner">Reconnecting…</p>
+@if (notice.text(); as text) {
+	<p class="banner">{{ text }}</p>
+}
+@if (news.banner()) {
+	<p class="rq-turn-banner" animate.leave="leaving">Your turn</p>
 }
 
 @switch (view()) {
 	@case ("failed") {
-		<div class="message">
-			<h1>{{ failure() }}</h1>
-			<button type="button" class="btn btn-accent btn-lg" (click)="goHome()">Back home</button>
-		</div>
+		<app-final-error [text]="failure() ?? ''" (home)="goHome()" />
 	}
 	@case ("connecting") {
 		<div class="message">
@@ -28,6 +33,7 @@
 					<li class="player" [attr.data-motion-place]="'seat-' + player.seat">
 						<app-player-pill
 							[player]="player"
+							[time]="clock.time()"
 							[countDelay]="motion.countDelay().get(player.seat) ?? 0"
 							[pulsing]="finish.pulsing() === player.seat"
 						/>
@@ -46,6 +52,14 @@
 				(leave)="leave()"
 			/>
 		</header>
+		<!-- Keeps its height, so the table doesn't move when a text comes or goes. -->
+		<p class="last">
+			@if (news.line(); as line) {
+				@for (one of [line]; track one.id) {
+					<span class="last-move">{{ one.text }}</span>
+				}
+			}
+		</p>
 
 		<app-game-table
 			class="table"
@@ -53,7 +67,7 @@
 			[class.dimmed]="store.result()"
 			[attr.inert]="store.result() ? '' : null"
 			[table]="store.table()"
-			[editable]="store.isMyTurn()"
+			[editable]="store.editable()"
 			[selection]="store.selection()"
 			[played]="motion.played()"
 			[problems]="store.meldProblems()"
@@ -102,6 +116,8 @@
 					[sortBy]="store.sortBy()"
 					[hintCooling]="hints.coolingDown()"
 					[message]="hints.message()"
+					[time]="clock.time()"
+					[locked]="!store.connected()"
 					(draw)="run('draw')"
 					(endTurn)="run('end')"
 					(undo)="run('undo')"
@@ -119,7 +135,7 @@
 				[animateScores]="finish.live()"
 				[reducedMotion]="reducedMotion()"
 				[rematchPending]="store.rematchPending()"
-				[connected]="online()"
+				[connected]="store.connected()"
 				(rematch)="store.rematch()"
 				(leave)="leave()"
 			/>
@@ -136,5 +152,4 @@
 	/>
 }
 
-<rq-toast [message]="toast()" />
 <rq-drag-layer />

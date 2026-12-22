@@ -315,15 +315,17 @@ describe("refreshDraft", () => {
 		expect(refreshDraft(moved, stateOf("r08a k01a"))).toEqual(moved);
 	});
 
-	it("takes the new rack and melded", () => {
-		const next = refreshDraft(moved, stateOf("k01a r08a b02a", TABLE, true));
-		expect(next.melds).toEqual(moved.melds);
-		expect(next.history).toEqual(moved.history);
-		expect(next.rack).toEqual(["k01a", "b02a"]);
+	it("takes the new order of the rack, and melded", () => {
+		const start = play(draftOf("r08a k01a b02a", TABLE, false), ["r08a", at(0, 3)]);
+		const next = refreshDraft(start, stateOf("b02a k01a r08a", TABLE, true));
+		expect(next.melds).toEqual(start.melds);
+		expect(next.history).toEqual(start.history);
+		expect(next.rack).toEqual(["b02a", "k01a"]);
 		expect(next.melded).toBe(true);
 	});
 
 	it.each([
+		["I got a tile", stateOf("r08a k01a b02a")],
 		["the table has changed", stateOf("r08a k01a", ["r05a r06a r07a r08b"])],
 		["the order in a meld has changed", stateOf("r08a k01a", ["r06a r05a r07a"])],
 		["there is one more meld", stateOf("r08a k01a", [...TABLE, "b11a k11a p11a"])],

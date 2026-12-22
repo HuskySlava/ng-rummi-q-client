@@ -93,6 +93,8 @@ describe("game view", () => {
 		["pass", 0, [], "Ada passed. Your turn"],
 		["timeout", 0, [], "Ada ran out of time. Your turn"],
 		["draw", 1, [], "You drew a tile. Your turn"],
+		// The toast says it.
+		["timeout", 1, [], "Your turn"],
 	])("announces %s by seat %i", (action, by, tiles, text) => {
 		expect(announcement(withGame(1, { seat: by, action, tiles }))).toBe(text);
 	});

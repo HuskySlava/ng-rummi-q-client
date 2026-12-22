@@ -1,8 +1,8 @@
-/* Over everything, and in nobody's way: a click goes through it. */
+/* Over everything, and below the "Your turn" banner. A click beside the message goes through. */
 :host {
 	position: fixed;
 	z-index: 3;
-	top: var(--space-48);
+	top: calc(var(--space-48) + var(--space-16));
 	right: var(--space-16);
 	left: var(--space-16);
 	display: flex;
@@ -12,11 +12,16 @@
 
 .toast {
 	max-width: var(--width-column);
+	min-height: var(--touch);
 	padding: var(--space-12) var(--space-16);
+	border: 0;
 	border-radius: var(--radius-control);
 	background-color: var(--text);
 	box-shadow: var(--shadow-2);
 	color: var(--bg);
+	text-align: start;
+	cursor: pointer;
+	pointer-events: auto;
 	animation: toast-in var(--t-fade) var(--ease);
 }
 

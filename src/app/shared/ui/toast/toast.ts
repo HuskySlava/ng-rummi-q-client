@@ -1,44 +1,22 @@
-import { ChangeDetectionStrategy, Component, effect, input, linkedSignal } from "@angular/core";
+import { ChangeDetectionStrategy, Component, inject } from "@angular/core";
+import { ToastService } from "./toast.service";
 
-/** How long a toast stays. */
-export const TOAST_MS = 5000;
-
-/** A message to show. A new `id` shows the same text again. */
-export interface ToastMessage {
-	readonly id: number;
-	readonly text: string;
-}
-
-/** Shows a short message over the page for a few seconds, and reads it out. */
+/** Shows the message of `ToastService` over the page. A tap takes it away. Once in the app. */
 @Component({
 	selector: "rq-toast",
 	template: `
-		@if (shown(); as toast) {
+		@if (toasts.toast(); as toast) {
+			<!-- A new message is a new element, so it fades in again. -->
 			@for (one of [toast]; track one.id) {
-				<p class="toast">{{ one.text }}</p>
+				<button type="button" class="toast" title="Dismiss" (click)="toasts.dismiss()">
+					{{ one.text }}
+				</button>
 			}
 		}
 	`,
 	styleUrl: "./toast.css",
 	changeDetection: ChangeDetectionStrategy.OnPush,
-	host: { role: "alert" },
 })
 export class Toast {
-	/** The latest message, or `null` for none. */
-	readonly message = input.required<ToastMessage | null>();
-
-	protected readonly shown = linkedSignal({
-		source: this.message,
-		computation: (message) => message,
-		equal: (a, b) => a?.id === b?.id,
-	});
-
-	constructor() {
-		effect((onCleanup) => {
-			if (this.shown()) {
-				const timer = setTimeout(() => this.shown.set(null), TOAST_MS);
-				onCleanup(() => clearTimeout(timer));
-			}
-		});
-	}
+	protected readonly toasts = inject(ToastService);
 }

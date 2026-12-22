@@ -88,12 +88,14 @@ export function startDraft(state: DraftState): Draft {
 
 /**
  * Goes on with a turn after a new `state`, for example after a reconnect. The moves stay when the
- * table is still the one the turn started from. Otherwise the turn starts again.
+ * table and the tiles of my rack are still those the turn started from. Otherwise it is another
+ * turn, which starts again.
  */
 export function refreshDraft(draft: Draft, state: DraftState): Draft {
-	const known = new Set([...draft.startTable.flat(), ...state.you.rack]);
-	const used = [draft.melds, ...draft.history].flat(2);
-	if (!sameTable(draft.startTable, state.game?.table ?? []) || used.some((id) => !known.has(id))) {
+	const mine = new Set(draft.startRack);
+	const sameRack =
+		mine.size === state.you.rack.length && state.you.rack.every((id) => mine.has(id));
+	if (!sameRack || !sameTable(draft.startTable, state.game?.table ?? [])) {
 		return startDraft(state);
 	}
 	const { melded, rack } = state.you;

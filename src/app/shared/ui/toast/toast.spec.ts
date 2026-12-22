@@ -1,53 +1,58 @@
 import { ComponentFixture, TestBed } from "@angular/core/testing";
-import { Toast, TOAST_MS, ToastMessage } from "./toast";
+import { Toast } from "./toast";
+import { TOAST_MS, ToastService } from "./toast.service";
 
 describe("Toast", () => {
 	let fixture: ComponentFixture<Toast>;
 	let element: HTMLElement;
+	let service: ToastService;
 
 	beforeEach(() => {
 		vi.useFakeTimers();
+		service = TestBed.inject(ToastService);
 		fixture = TestBed.createComponent(Toast);
 		element = fixture.nativeElement as HTMLElement;
+		fixture.detectChanges();
 	});
 
-	afterEach(() => {
-		vi.useRealTimers();
-	});
+	afterEach(() => vi.useRealTimers());
 
-	function show(message: ToastMessage | null): void {
-		fixture.componentRef.setInput("message", message);
+	function show(text: string): void {
+		service.show(text);
 		fixture.detectChanges();
 	}
 
-	function wait(ms: number): void {
-		vi.advanceTimersByTime(ms);
+	const buttons = () => [...element.querySelectorAll("button")];
+	const texts = () => buttons().map((one) => one.textContent?.trim());
+
+	it("shows one message at a time, until its time is over", () => {
+		expect(texts()).toEqual([]);
+		show("One.");
+		show("Two.");
+		expect(texts()).toEqual(["Two."]);
+		vi.advanceTimersByTime(TOAST_MS);
 		fixture.detectChanges();
-	}
-
-	const text = () => element.querySelector("p")?.textContent;
-
-	it("shows a message for a few seconds, in an alert", () => {
-		show(null);
-		expect(element.getAttribute("role")).toBe("alert");
-		expect(text()).toBeUndefined();
-		show({ id: 1, text: "Not valid." });
-		expect(text()).toBe("Not valid.");
-		wait(TOAST_MS - 1);
-		expect(text()).toBe("Not valid.");
-		wait(1);
-		expect(text()).toBeUndefined();
+		expect(texts()).toEqual([]);
 	});
 
-	it("shows the same text again, in a new element and for the whole time", () => {
-		show({ id: 1, text: "Not valid." });
-		const first = element.querySelector("p");
-		wait(TOAST_MS - 1);
-		show({ id: 2, text: "Not valid." });
-		expect(element.querySelector("p")).not.toBe(first);
-		wait(TOAST_MS - 1);
-		expect(text()).toBe("Not valid.");
-		wait(1);
-		expect(text()).toBeUndefined();
+	it("shows the same text again in a new element", () => {
+		show("One.");
+		const [first] = buttons();
+		show("One.");
+		expect(buttons()[0]).not.toBe(first);
+	});
+
+	it("goes with a tap", () => {
+		show("One.");
+		buttons()[0].click();
+		fixture.detectChanges();
+		expect(texts()).toEqual([]);
+		expect(service.toast()).toBeNull();
+	});
+
+	it("is no live region of its own: the page has one", () => {
+		show("One.");
+		expect(element.hasAttribute("role")).toBe(false);
+		expect(element.querySelector("[role], [aria-live]")).toBeNull();
 	});
 });

@@ -5,7 +5,7 @@ import { RouterTestingHarness } from "@angular/router/testing";
 import { ApiError } from "../../shared/api/api-error";
 import { GameSocket } from "../../shared/api/game-socket";
 import { LobbyApi } from "../../shared/api/lobby-api";
-import type { StateMessage } from "../../shared/api/protocol";
+import type { GameState, LastMove, StateMessage } from "../../shared/api/protocol";
 import { SessionService } from "../../shared/api/session.service";
 import { ConfettiCanvas } from "../../shared/confetti/confetti-canvas";
 import { LONG_PRESS_MS } from "../../shared/long-press";
@@ -14,6 +14,7 @@ import { type MotionSetting, SettingsService } from "../../shared/services/setti
 import { FakeConfettiCanvas } from "../../shared/testing/fake-confetti-canvas";
 import { fakeDialog } from "../../shared/testing/fake-dialog";
 import { FakeFrames } from "../../shared/testing/fake-frames";
+import { readText } from "../../shared/testing/files";
 import {
 	FakeGameSocket,
 	finishedExample,
@@ -21,8 +22,11 @@ import {
 	waitingExample,
 } from "../../shared/testing/fake-game-socket";
 import { ThemeService } from "../../shared/theme/theme-service";
+import { TOAST_MS, ToastService } from "../../shared/ui/toast/toast.service";
+import { BACK_MS } from "./connection-banner/connection-notice.service";
 import { GamePage } from "./game-page";
 import { RACK_STORAGE } from "./game-store";
+import { BANNER_MS, LINE_MS } from "./turn-news.service";
 
 const CODE = "K7QM2P";
 const RUN = ["r07a", "r08a", "r09b"];
@@ -108,13 +112,15 @@ describe("GamePage", () => {
 	const url = () => TestBed.inject(Router).url;
 	const text = (selector: string) => element.querySelector(selector)?.textContent?.trim();
 	const announced = () => text('[role="status"]');
-	const toast = () => text('[role="alert"]');
+	/** The app shows it, outside of the page. */
+	const toast = () => TestBed.inject(ToastService).toast()?.text;
 	const mainButton = () => element.querySelector<HTMLButtonElement>("app-turn-controls .btn-accent");
 	const tile = (id: string) =>
 		element.querySelector<HTMLButtonElement>(`[data-tile="${id}"]`) ?? expect.fail(`No tile ${id}`);
+	/** The tiles on the table, also when it is read-only and they aren't buttons. */
 	const melds = () =>
 		[...element.querySelectorAll(".meld")].map((meld) =>
-			[...meld.querySelectorAll("[data-tile]")].map((one) => one.getAttribute("data-tile")),
+			[...meld.querySelectorAll("rq-tile")].map((one) => one.getAttribute("data-motion-key")),
 		);
 	const button = (label: string) =>
 		[...element.querySelectorAll<HTMLButtonElement>("button")].find(
@@ -538,11 +544,13 @@ describe("GamePage", () => {
 		for (let i = 1; i <= 2; i++) {
 			await click(mainButton()!);
 			expect(socket.sent.length).toBe(i);
-			const before = element.querySelector(".toast");
+			const before = element.querySelector('[role="status"] span');
 			socket.refuse("invalid_play", "A meld on the table is not valid.");
 			await settle();
 			expect(toast()).toBe("A meld on the table is not valid.");
-			expect(element.querySelector(".toast")).not.toBe(before);
+			// Read out each time.
+			expect(announced()).toBe("A meld on the table is not valid.");
+			expect(element.querySelector('[role="status"] span')).not.toBe(before);
 			expect(melds()[0]).toEqual([...RUN, "r10a"]);
 			expect(mainButton()?.getAttribute("aria-disabled")).toBeNull();
 		}
@@ -552,17 +560,257 @@ describe("GamePage", () => {
 		socket.receive(playing);
 		socket.refuse("not_ready", "Not everyone is ready.");
 		await open();
-		expect(toast()).toBe("");
+		expect(toast()).toBeUndefined();
 	});
 
-	it("says when the connection is lost, and keeps the game", async () => {
-		await openGame();
-		socket.status.set("reconnecting");
-		await settle();
-		expect(text(".banner")).toBe("Reconnecting…");
-		expect(announced()).toBe("Reconnecting…");
-		expect(mainButton()?.disabled).toBe(true);
-		expect(melds()).toEqual([RUN, GROUP]);
+	describe("the turn", () => {
+		const ADA_DREW: LastMove = { seat: 0, action: "draw", tiles: [] };
+		const MY_TIMEOUT: LastMove = { seat: 1, action: "timeout", tiles: [] };
+		const at = (time: string) => `2030-01-01T${time}Z`;
+		const withGame = (game: Partial<GameState>, rack = playing.you.rack): StateMessage => ({
+			...playing,
+			you: { ...playing.you, rack },
+			game: { ...playing.game!, ...game },
+		});
+		const banner = () => text(".rq-turn-banner:not(.leaving)");
+		const ringOffset = (place: string) =>
+			element.querySelector(`${place} rq-timer-ring .left`)?.getAttribute("stroke-dashoffset");
+
+		beforeEach(() => {
+			vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "Date"] });
+			vi.setSystemTime(at("12:00:00"));
+		});
+
+		afterEach(() => {
+			TestBed.resetTestingModule();
+			vi.useRealTimers();
+			vi.restoreAllMocks();
+		});
+
+		async function pass(ms: number): Promise<void> {
+			vi.advanceTimersByTime(ms);
+			await settle();
+		}
+
+		it("drains around the main button on my turn, and around the avatar of another player", async () => {
+			await openGame(undefined, withGame({ turn_ends_at: at("12:01:00") }));
+			expect(ringOffset("app-turn-controls")).toBe("0");
+			expect(ringOffset("app-player-pill")).toBeUndefined();
+			await pass(15_000);
+			expect(ringOffset("app-turn-controls")).toBe("0.25");
+			await receive(withGame({ turn_ends_at: at("12:00:45"), turn_seat: 0 }));
+			expect(ringOffset("app-turn-controls")).toBeUndefined();
+			expect(ringOffset("app-player-pill")).toBe("0.5");
+			expect(element.querySelectorAll("rq-timer-ring").length).toBe(1);
+			expect(element.querySelector("rq-timer-ring.bad")).toBeNull();
+			await pass(20_000);
+			expect(element.querySelector("rq-timer-ring.bad")).not.toBeNull();
+		});
+
+		it("has no ring without a timer", async () => {
+			await openGame(undefined, {
+				...withGame({ turn_ends_at: at("12:01:00") }),
+				lobby: { ...playing.lobby, turn_seconds: 0 },
+			});
+			expect(element.querySelector("rq-timer-ring")).toBeNull();
+		});
+
+		it("begins with a banner, also in the title of a tab in the background", async () => {
+			const before = document.title;
+			await openGame(undefined, withGame({ turn_seat: 0 }));
+			expect(banner()).toBeUndefined();
+			vi.spyOn(document, "hidden", "get").mockReturnValue(true);
+			await receive(withGame({}));
+			expect(banner()).toBe("Your turn");
+			expect(document.title).toBe("Your turn · Rummi Q");
+			await pass(BANNER_MS);
+			expect(banner()).toBeUndefined();
+			await receive(withGame({ turn_seat: 0 }));
+			expect(document.title).toBe(before);
+		});
+
+		it("slides the banner in and out, and only fades it with reduced motion", async () => {
+			// Global: Angular renames the keyframes of a component, but not every use of them.
+			expect(await readText("src/app/pages/game-page/game-page.css")).not.toContain("turn-banner");
+			const css = await readText("src/styles/_turn.css");
+			const start = css.indexOf("@media (prefers-reduced-motion: reduce)");
+			expect(start).toBeGreaterThan(-1);
+			const normal = css.slice(0, start);
+			const reduced = css.slice(start);
+			expect(normal).toMatch(/^\.rq-turn-banner \{[^}]*\sanimation: rq-turn-banner-in /m);
+			expect(normal).toMatch(/^\.rq-turn-banner\.leaving \{\s*animation: rq-turn-banner-out /m);
+			for (const place of [String.raw`\t`, String.raw`\[data-motion="reduced"\] `]) {
+				const selector = String.raw`^${place}\.rq-turn-banner`;
+				expect(reduced).toMatch(
+					new RegExp(String.raw`${selector} \{\s*animation: rq-turn-banner-fade-in `, "m"),
+				);
+				expect(reduced).toMatch(
+					new RegExp(String.raw`${selector}\.leaving \{\s*animation: rq-turn-banner-fade-out `, "m"),
+				);
+			}
+			for (const name of ["in", "out", "fade-in", "fade-out"]) {
+				expect(css).toContain(`@keyframes rq-turn-banner-${name} {`);
+			}
+			expect(css).not.toMatch(/^\s*--[\w-]+:/m);
+		});
+
+		it("says for 4 seconds what another player did", async () => {
+			await openGame(undefined, withGame({ turn_seat: 0 }));
+			expect(text(".last")).toBe("");
+			await receive(withGame({ last: ADA_DREW, turn_seat: 2 }));
+			expect(text(".last")).toBe("Ada drew a tile");
+			expect(announced()).toBe("Ada drew a tile. Waiting for Bot Juno");
+			await pass(LINE_MS);
+			expect(text(".last")).toBe("");
+		});
+
+		it("drops my moves when my time runs out, and says so once", async () => {
+			await openGame(["r10a", "k01a"]);
+			await click(tile("r10a"));
+			await click(tile("r09b"));
+			const next = withGame({ last: MY_TIMEOUT, turn_seat: 2 }, ["r10a", "k01a", "p01a"]);
+			await receive(next);
+			expect(melds()).toEqual([RUN, GROUP]);
+			expect(tile("r10a").closest("app-tile-rack")).not.toBeNull();
+			expect(toast()).toBe("Time ran out. You drew a tile.");
+			expect(announced()).toBe("Time ran out. You drew a tile. Waiting for Bot Juno");
+			await pass(TOAST_MS);
+			expect(toast()).toBeUndefined();
+			// Old news isn't read again.
+			expect(announced()).toBe("");
+			await receive({ ...next, version: 50 });
+			expect(toast()).toBeUndefined();
+		});
+
+		it("says that I passed when the pool is empty", async () => {
+			await openGame(["r10a"], withGame({ pool: 0 }, ["r10a"]));
+			await receive(withGame({ pool: 0, last: MY_TIMEOUT, turn_seat: 2 }, ["r10a"]));
+			expect(toast()).toBe("Time ran out. You passed.");
+		});
+	});
+
+	describe("the connection", () => {
+		let onLine: boolean;
+
+		beforeEach(() => {
+			onLine = true;
+			vi.spyOn(navigator, "onLine", "get").mockImplementation(() => onLine);
+			vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+		});
+
+		afterEach(() => {
+			TestBed.resetTestingModule();
+			vi.useRealTimers();
+			vi.restoreAllMocks();
+		});
+
+		async function setStatus(status: "open" | "reconnecting"): Promise<void> {
+			socket.status.set(status);
+			await settle();
+		}
+
+		async function setNetwork(online: boolean): Promise<void> {
+			onLine = online;
+			window.dispatchEvent(new Event(online ? "online" : "offline"));
+			await settle();
+		}
+
+		it("says when it is lost and when it is back", async () => {
+			await openGame();
+			expect(text(".banner")).toBeUndefined();
+			await setStatus("reconnecting");
+			expect(text(".banner")).toBe("Reconnecting…");
+			expect(announced()).toBe("Reconnecting…");
+			await setNetwork(false);
+			expect(text(".banner")).toBe("You're offline");
+			await setNetwork(true);
+			await setStatus("open");
+			expect(text(".banner")).toBe("Back online");
+			expect(announced()).toBe("Back online");
+			vi.advanceTimersByTime(BACK_MS);
+			await settle();
+			expect(text(".banner")).toBeUndefined();
+			expect(announced()).toBe("");
+		});
+
+		it.each([
+			["reconnecting", () => setStatus("reconnecting")],
+			["offline", () => setNetwork(false)],
+		])("blocks everything but the menu while %s, and keeps my moves", async (_, lose) => {
+			await openGame(["r10a", "k01a"]);
+			await click(tile("r10a"));
+			await click(tile("r09b"));
+			await lose();
+			expect(element.querySelector("app-game-table button")).toBeNull();
+			for (const label of ["Undo", "Sort by colour", "Hint"]) {
+				expect(button(label).disabled).toBe(true);
+			}
+			expect(mainButton()?.getAttribute("aria-disabled")).toBe("true");
+			await click(mainButton()!);
+			await click(tile("k01a"));
+			for (const key of ["d", "Enter", "z", "s", "h"]) {
+				document.body.dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true }));
+			}
+			await settle();
+			expect(melds()).toEqual([[...RUN, "r10a"], GROUP]);
+			expect(element.querySelector('[aria-pressed="true"]')).toBeNull();
+			expect(socket.sent).toEqual([]);
+			expect(button("Leave game").disabled).toBe(false);
+		});
+
+		it("gives up a drag without a move", async () => {
+			await openGame(["r10a", "k01a"]);
+			const init = { pointerType: "mouse", isPrimary: true, bubbles: true, buttons: 1 };
+			tile("r10a").dispatchEvent(new PointerEvent("pointerdown", init));
+			window.dispatchEvent(new PointerEvent("pointermove", { ...init, clientX: 50 }));
+			await settle();
+			expect(element.querySelector("rq-drag-layer rq-tile")).not.toBeNull();
+			await setStatus("reconnecting");
+			expect(element.querySelector("rq-drag-layer rq-tile")).toBeNull();
+			window.dispatchEvent(new PointerEvent("pointerup", { ...init, clientX: 50 }));
+			await settle();
+			expect(melds()).toEqual([RUN, GROUP]);
+		});
+
+		it("goes on with my moves after it, unless the table is another one", async () => {
+			await openGame(["r10a", "k01a"]);
+			await click(tile("r10a"));
+			await click(tile("r09b"));
+			const mine = { ...playing, you: { ...playing.you, rack: ["k01a", "r10a"] } };
+			await setStatus("reconnecting");
+			await receive({ ...mine, version: 42 });
+			expect(melds()).toEqual([[...RUN, "r10a"], GROUP]);
+			await setStatus("reconnecting");
+			await receive({ ...mine, version: 43, game: { ...playing.game!, table: [RUN] } });
+			expect(melds()).toEqual([RUN]);
+		});
+
+		it("ends with a message instead of the game, and a way home", async () => {
+			await openGame();
+			socket.refuse("game_in_progress", "Server text.", true);
+			await settle();
+			expect(text("app-final-error h1")).toBe("This game has already started.");
+			expect(announced()).toBe("This game has already started.");
+			expect(document.activeElement).toBe(element.querySelector("app-final-error h1"));
+			expect(text(".banner")).toBeUndefined();
+			expect(element.querySelector("app-game-table")).toBeNull();
+			expect(element.querySelectorAll(".btn-accent").length).toBe(1);
+			await click(button("Back home"));
+			expect(url()).toBe("/");
+		});
+
+		it("lets the browser ask before a running game is closed, until I leave", async () => {
+			const asks = () => {
+				const event = new Event("beforeunload", { cancelable: true });
+				window.dispatchEvent(event);
+				return event.defaultPrevented;
+			};
+			await openGame();
+			expect(asks()).toBe(true);
+			await click(button("Menu"));
+			await click(button("Leave game"));
+			expect(asks()).toBe(false);
+		});
 	});
 
 	describe("the end", () => {

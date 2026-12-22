@@ -115,6 +115,27 @@ describe("TurnControls", () => {
 		expect(button("Hint").disabled).toBe(false);
 	});
 
+	it("has a ring around the main button for the time, only on my turn", async () => {
+		const ring = () => element.querySelector("rq-timer-ring");
+		await render(DRAW, { time: { fraction: 0.75, secondsLeft: 45, urgent: false } });
+		expect(ring()?.parentElement).toBe(main()?.parentElement);
+		expect(ring()?.classList).toContain("button");
+		expect(ring()?.classList).not.toContain("bad");
+		expect(ring()?.querySelector(".left")?.getAttribute("stroke-dashoffset")).toBe("0.25");
+		await render(END, { time: { fraction: 0.1, secondsLeft: 6, urgent: true } });
+		expect(ring()?.classList).toContain("bad");
+		await render(WAITING, { time: { fraction: 0.1, secondsLeft: 6, urgent: true } });
+		expect(ring()).toBeNull();
+		await render(DRAW);
+		expect(ring()).toBeNull();
+	});
+
+	it("locks sort and hint without a connection", async () => {
+		await render(DRAW, { locked: true });
+		expect(button("Sort").disabled).toBe(true);
+		expect(button("Hint").disabled).toBe(true);
+	});
+
 	it("shows a message instead of the reason", async () => {
 		const action: MainAction = { kind: "end", blocked: true, reason: "A meld needs 3 tiles." };
 		await render(action, { message: "No move found. Draw a tile." });
