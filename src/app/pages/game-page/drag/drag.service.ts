@@ -398,6 +398,9 @@ export class DragService {
 		}
 		this.leadId.set(session.tile);
 		this.draggedIds.set(ids);
+		// The rack has its own tile size, and the copies are outside of it.
+		this.overlay?.style.setProperty("--tile-w", `${rest.width}px`);
+		// The only time that the page is measured during a pointer event. After this, the frames do it.
 		this.measure();
 		this.frameTime = null;
 		this.frameX = session.point.x;

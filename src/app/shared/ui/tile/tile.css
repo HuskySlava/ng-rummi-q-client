@@ -6,13 +6,24 @@
 	--shine: var(--tile-shine);
 
 	position: relative;
+	display: block;
+	flex-shrink: 0;
+	width: var(--tile-w);
+	height: calc(var(--tile-w) * 4 / 3);
+	/* Not transform: dragging needs that one for itself. */
+	transition: translate var(--t-fast) var(--ease);
+}
+
+/*
+ * All that is drawn of the tile. Nothing in it can change what is around it, so a drag repaints
+ * little. That cuts off what its children draw outside of it, so the glow is on the host.
+ */
+.face {
+	contain: layout paint;
 	display: grid;
 	grid-template-rows: 2fr 1fr;
 	place-items: center;
-	flex-shrink: 0;
-	box-sizing: border-box;
-	width: var(--tile-w);
-	height: calc(var(--tile-w) * 4 / 3);
+	height: 100%;
 	border: var(--unit) solid var(--tile-edge);
 	border-radius: calc(var(--tile-w) * .18);
 	background-color: var(--tile-face);
@@ -21,9 +32,6 @@
 		var(--ring),
 		var(--shadow-1);
 	color: var(--ink);
-	user-select: none;
-	/* Not transform: dragging needs that one for itself. */
-	transition: translate var(--t-fast) var(--ease);
 }
 
 :host(.size-s) {
@@ -91,7 +99,7 @@
 :host(.state-played)::before {
 	content: "";
 	position: absolute;
-	inset: calc(var(--unit) * -1);
+	inset: 0;
 	border-radius: calc(var(--tile-w) * .18);
 	box-shadow: 0 0 calc(var(--unit) * 12) calc(var(--unit) * 2) var(--accent);
 	opacity: 0;
@@ -132,7 +140,7 @@
 :host(.hinted)::before {
 	content: "";
 	position: absolute;
-	inset: calc(var(--unit) * -1);
+	inset: 0;
 	border-radius: calc(var(--tile-w) * .18);
 	box-shadow: 0 0 calc(var(--unit) * 12) calc(var(--unit) * 2) var(--accent);
 	opacity: .7;
@@ -150,6 +158,9 @@
 :host(.face-down) {
 	--shine: transparent;
 
-	background-color: var(--surface-2);
 	translate: none;
+}
+
+:host(.face-down) .face {
+	background-color: var(--surface-2);
 }

@@ -1,4 +1,6 @@
+import { signal } from "@angular/core";
 import { TestBed } from "@angular/core/testing";
+import { LayoutService } from "../../../shared/layout/layout.service";
 import type { TurnTime } from "../../../shared/time/turn-timer";
 import type { Opponent } from "../game-view";
 import { PlayerPill } from "./player-pill";
@@ -75,6 +77,112 @@ describe("PlayerPill", () => {
 			expect(element.querySelector("rq-timer-ring")).toBeNull();
 			expect(classes(element)).toContain("on-turn");
 		});
+	});
+
+	describe("on a small screen", () => {
+		const compact = signal(true);
+
+		beforeEach(() => {
+			compact.set(true);
+			const layout: Partial<LayoutService> = { compact };
+			TestBed.configureTestingModule({
+				providers: [{ provide: LayoutService, useValue: layout }],
+			});
+		});
+
+		afterEach(() => document.body.replaceChildren());
+
+		async function show(more: Partial<Opponent> = {}) {
+			const fixture = TestBed.createComponent(PlayerPill);
+			fixture.componentRef.setInput("player", { ...ADA, ...more });
+			const element = fixture.nativeElement as HTMLElement;
+			document.body.append(element);
+			await fixture.whenStable();
+			const button = element.querySelector("button") ?? expect.fail("No button");
+			return {
+				element,
+				button,
+				name: () => element.querySelector(".popover")?.textContent,
+				async act(event: () => void) {
+					event();
+					await fixture.whenStable();
+				},
+			};
+		}
+
+		const escape = () =>
+			new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true });
+
+		it("shows only the avatar and the count, but says the name", async () => {
+			const { element, button, name } = await show();
+			expect(element.querySelector("rq-avatar")?.textContent).toBe("A");
+			expect(element.querySelector(".text")?.textContent?.trim()).toBe("9");
+			expect(element.querySelector(".name")).toBeNull();
+			expect(name()).toBeUndefined();
+			expect(button.getAttribute("aria-expanded")).toBe("false");
+			expect(button.getAttribute("aria-label")).toBe("Ada, 9 tiles");
+		});
+
+		it("says and shows who is away, and says who is on turn", async () => {
+			const { element, button } = await show({ tiles: 1, connected: false, onTurn: true });
+			expect(button.getAttribute("aria-label")).toBe("Ada, 1 tile, away, on turn");
+			expect(element.querySelector(".away")?.textContent).toBe("away");
+			expect(element.querySelector(".rq-turn-marker")).not.toBeNull();
+			expect(button.classList).toContain("on-turn");
+		});
+
+		it("shows the name after a tap, and hides it after another", async () => {
+			const { element, button, name, act } = await show();
+			await act(() => button.click());
+			expect(name()).toBe("Ada");
+			expect(button.getAttribute("aria-expanded")).toBe("true");
+			expect(element.querySelector(".popover")?.id).toBe(button.getAttribute("aria-controls"));
+			await act(() => {
+				button.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true }));
+				button.click();
+			});
+			expect(name()).toBeUndefined();
+		});
+
+		it.each([
+			["a tap elsewhere", () => document.body.dispatchEvent(new PointerEvent("pointerdown"))],
+			["Escape", () => document.body.dispatchEvent(escape())],
+			["a wider screen", () => compact.set(false)],
+		])("hides the name after %s", async (_, event) => {
+			const { button, name, act } = await show();
+			await act(() => button.click());
+			expect(name()).toBe("Ada");
+			await act(event);
+			expect(name()).toBeUndefined();
+		});
+
+		it("uses Escape up only while the name shows", async () => {
+			const { button, act } = await show();
+			const before = escape();
+			await act(() => document.body.dispatchEvent(before));
+			expect(before.defaultPrevented).toBe(false);
+			await act(() => button.click());
+			const after = escape();
+			await act(() => document.body.dispatchEvent(after));
+			expect(after.defaultPrevented).toBe(true);
+		});
+
+		it("shows one name at a time", async () => {
+			const ada = await show();
+			const juno = await show({ seat: 2, name: "Juno" });
+			await ada.act(() => ada.button.click());
+			await juno.act(() => {
+				juno.button.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true }));
+				juno.button.click();
+			});
+			await ada.act(() => undefined);
+			expect(juno.name()).toBe("Juno");
+			expect(ada.name()).toBeUndefined();
+		});
+	});
+
+	it("has no button on a larger screen", async () => {
+		expect((await render()).querySelector("button")).toBeNull();
 	});
 
 	it("pulses when it is told to", async () => {

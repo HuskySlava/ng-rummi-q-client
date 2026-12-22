@@ -1,5 +1,10 @@
 .dialog {
-	max-width: min(var(--width-column), calc(100vw - var(--space-32)));
+	max-width: min(
+		var(--width-column),
+		100vw - var(--space-32) - var(--safe-left) - var(--safe-right)
+	);
+	max-height: calc(100dvh - var(--space-32) - var(--safe-top) - var(--safe-bottom));
+	overflow-y: auto;
 	padding: var(--space-24);
 	border: 0;
 	border-radius: var(--radius-card);

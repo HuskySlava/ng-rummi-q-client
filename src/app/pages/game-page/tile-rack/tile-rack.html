@@ -1,41 +1,52 @@
-<div class="rows" role="group" aria-label="Your rack">
-	@for (row of rows(); track $index) {
-		<div class="row">
-			@for (tile of row; track tile.id) {
-				<div
-					class="slot"
-					[class.break]="breaks().has(tile.id) && !$first"
-					[class.rq-line-before]="zone?.lineBefore(tile.index)"
-					[class.rq-line-after]="zone?.lineAfter(tile.index)"
-				>
-					@if (showGaps()) {
-						<app-tile-gap
-							[rqDropZone]="{ kind: 'rack', index: tile.index }"
-							[label]="tile.gapLabel"
-							[tiles]="[tile.previous, tile.id]"
-							(insert)="rackPress.emit(tile.id)"
-							(extend)="extend($event, tile.previous, tile.id)"
-						/>
-					}
-					<app-tile-button
-						[tile]="tile.id"
-						[selected]="selection().has(tile.id)"
-						[hinted]="hinted().has(tile.id)"
-						(pressed)="tilePress.emit({ id: tile.id, extend: $event.extend })"
-					/>
-				</div>
+<div
+	class="rows"
+	role="group"
+	aria-label="Your rack"
+	[style.--rack-cols]="columns()"
+	[style.--rack-breaks]="breaksInRow()"
+>
+	@for (tile of rack(); track tile.id) {
+		<div
+			class="slot"
+			[class.break]="tile.afterBreak"
+			[class.before-break]="tile.beforeBreak"
+			[class.rq-line-before]="zone?.lineBefore(tile.index)"
+			[class.rq-line-after]="zone?.lineAfter(tile.index)"
+		>
+			@if (showGaps()) {
+				<app-tile-gap
+					[rqDropZone]="{ kind: 'rack', index: tile.index }"
+					[label]="tile.gapLabel"
+					[tiles]="[tile.previous, tile.id]"
+					(insert)="rackPress.emit(tile.id)"
+					(extend)="extend($event, tile.previous, tile.id)"
+				/>
 			}
-			@if (showGaps() && $index === (rows()[1].length > 0 ? 1 : 0)) {
-				<div class="slot">
-					<app-tile-gap
-						[rqDropZone]="{ kind: 'rack', index: tiles().length }"
-						label="Put at the end of the rack"
-						[tiles]="[last()]"
-						(insert)="rackPress.emit(null)"
-						(extend)="extend($event, last(), null)"
-					/>
-				</div>
+			<app-tile-button
+				[tile]="tile.id"
+				[selected]="selection().has(tile.id)"
+				[hinted]="hinted().has(tile.id)"
+				(pressed)="tilePress.emit({ id: tile.id, extend: $event.extend })"
+			/>
+			<!-- In the slot of the last tile, or it could get a row of its own. -->
+			@if ($last && showGaps()) {
+				<ng-container [ngTemplateOutlet]="end" />
 			}
 		</div>
+	} @empty {
+		@if (showGaps()) {
+			<div class="slot"><ng-container [ngTemplateOutlet]="end" /></div>
+		}
 	}
 </div>
+
+<ng-template #end>
+	<app-tile-gap
+		class="end"
+		[rqDropZone]="{ kind: 'rack', index: tiles().length }"
+		label="Put at the end of the rack"
+		[tiles]="[last()]"
+		(insert)="rackPress.emit(null)"
+		(extend)="extend($event, last(), null)"
+	/>
+</ng-template>

@@ -11,7 +11,10 @@ const SORT_LABELS: Record<SortBy, string> = {
 	sets: "Sort into sets",
 };
 
-/** The buttons next to the rack: draw or end the turn, undo, sort and hint. */
+/**
+ * The buttons of my turn: draw or end the turn, undo, sort and hint. They are in a column, or in one
+ * row inside of an element with the class `buttons-below`.
+ */
 @Component({
 	selector: "app-turn-controls",
 	imports: [Icon, TimerRing],

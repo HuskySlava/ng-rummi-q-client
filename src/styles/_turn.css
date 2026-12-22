@@ -7,7 +7,7 @@
 .rq-turn-banner {
 	position: fixed;
 	z-index: 3;
-	top: var(--space-8);
+	top: calc(var(--space-8) + var(--safe-top));
 	left: 50%;
 	/* Not transform: the animation has that one. */
 	translate: -50% 0;
@@ -30,13 +30,13 @@
 
 @keyframes rq-turn-banner-in {
 	from {
-		transform: translateY(calc(-100% - var(--space-48)));
+		transform: translateY(calc(-100% - var(--space-48) - var(--safe-top)));
 	}
 }
 
 @keyframes rq-turn-banner-out {
 	to {
-		transform: translateY(calc(-100% - var(--space-48)));
+		transform: translateY(calc(-100% - var(--space-48) - var(--safe-top)));
 	}
 }
 

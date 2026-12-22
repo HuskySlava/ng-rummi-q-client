@@ -13,6 +13,7 @@ import {
 } from "@angular/core";
 import { Router } from "@angular/router";
 import type { TileId } from "../../game/tiles";
+import { LayoutService } from "../../shared/layout/layout.service";
 import { MotionService } from "../../shared/motion/motion.service";
 import { ConfirmDialog } from "../../shared/ui/confirm-dialog/confirm-dialog";
 import { TileStack } from "../../shared/ui/tile-stack/tile-stack";
@@ -88,12 +89,17 @@ const NO_TILES: readonly TileId[] = [];
 		TurnTitle,
 	],
 	changeDetection: ChangeDetectionStrategy.OnPush,
-	host: { "[class.rq-dragging]": "dragging()" },
+	host: {
+		"[class.rq-dragging]": "dragging()",
+		"[class.buttons-below]": "buttonsBelow()",
+		"[class.buttons-side]": "!buttonsBelow()",
+	},
 })
 export class GamePage {
 	private readonly connection = inject(RoomConnection);
 	private readonly drag = inject(DragService);
 	private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+	private readonly layout = inject(LayoutService);
 	private readonly router = inject(Router);
 	private readonly toasts = inject(ToastService);
 	protected readonly motion = inject(GameMotion);
@@ -108,6 +114,11 @@ export class GamePage {
 
 	/** Tiles slide apart only during a drag. After it, `GameMotion` moves them. */
 	protected readonly dragging = computed(() => this.drag.dragged().length > 0);
+
+	/** On an upright phone the buttons are under the rack, and everywhere else beside it. */
+	protected readonly buttonsBelow = computed(
+		() => this.layout.compact() && this.layout.orientation() === "portrait",
+	);
 
 	/** The lobby's code, from the address. An address may have it in lower case. */
 	readonly code = input.required({ transform: (code: string) => code.toUpperCase() });

@@ -1,49 +1,102 @@
-import { ChangeDetectionStrategy, Component, computed, input } from "@angular/core";
+import { NgTemplateOutlet } from "@angular/common";
+import {
+	ChangeDetectionStrategy,
+	Component,
+	computed,
+	DOCUMENT,
+	effect,
+	ElementRef,
+	inject,
+	input,
+	linkedSignal,
+} from "@angular/core";
+import { LayoutService } from "../../../shared/layout/layout.service";
 import type { TurnTime } from "../../../shared/time/turn-timer";
 import { TimerRing } from "../../../shared/timer-ring/timer-ring";
 import { Avatar } from "../../../shared/ui/avatar/avatar";
 import type { Opponent } from "../game-view";
 import { RollingCount } from "../rolling-count/rolling-count";
 
-/** Another player in the top bar: name, tile count, whether it is their turn, and the time left. */
+/**
+ * Another player in the top bar: name, tile count, whether it is their turn, and the time left. On
+ * a small screen the name shows only after a tap.
+ */
 @Component({
 	selector: "app-player-pill",
-	imports: [Avatar, RollingCount, TimerRing],
+	imports: [Avatar, NgTemplateOutlet, RollingCount, TimerRing],
 	template: `
-		<div
-			class="player"
-			[class.on-turn]="player().onTurn && !ring()"
-			[class.offline]="!player().connected"
-			[class.pulse]="pulsing()"
-		>
+		@if (compact()) {
+			<button
+				type="button"
+				class="player compact"
+				[class.on-turn]="player().onTurn && !ring()"
+				[class.offline]="!player().connected"
+				[class.pulse]="pulsing()"
+				[attr.aria-label]="spoken()"
+				[attr.aria-expanded]="open()"
+				[attr.aria-controls]="open() ? nameId() : null"
+				(click)="open.set(!open())"
+			>
+				<ng-container [ngTemplateOutlet]="picture" />
+				<span class="text">
+					<span class="count"
+						><rq-rolling-count [value]="player().tiles" [delay]="countDelay()"
+					/></span>
+					@if (!player().connected) {
+						<span class="away">away</span>
+					}
+				</span>
+				<ng-container [ngTemplateOutlet]="marker" />
+			</button>
+			@if (open()) {
+				<span class="popover" [id]="nameId()">{{ player().name }}</span>
+			}
+		} @else {
+			<div
+				class="player"
+				[class.on-turn]="player().onTurn && !ring()"
+				[class.offline]="!player().connected"
+				[class.pulse]="pulsing()"
+			>
+				<ng-container [ngTemplateOutlet]="picture" />
+				<p class="text">
+					<span class="name" [title]="player().name">{{ player().name }}</span>
+					<span class="count"
+						><rq-rolling-count [value]="player().tiles" [delay]="countDelay()" />
+						{{ player().tiles === 1 ? "tile" : "tiles" }}</span
+					>
+					@if (!player().connected) {
+						<span class="away"><span class="visually-hidden">, </span>away</span>
+					}
+					@if (player().onTurn) {
+						<span class="visually-hidden">, on turn</span>
+					}
+				</p>
+				<ng-container [ngTemplateOutlet]="marker" />
+			</div>
+		}
+
+		<ng-template #picture>
 			<span class="picture">
 				<rq-avatar [name]="player().name" [seat]="player().seat" />
 				@if (ring(); as time) {
 					<rq-timer-ring [fraction]="time.fraction" [urgent]="time.urgent" />
 				}
 			</span>
-			<p class="text">
-				<span class="name" [title]="player().name">{{ player().name }}</span>
-				<span class="count"
-					><rq-rolling-count [value]="player().tiles" [delay]="countDelay()" />
-					{{ player().tiles === 1 ? "tile" : "tiles" }}</span
-				>
-				@if (!player().connected) {
-					<span class="away"><span class="visually-hidden">, </span>away</span>
-				}
-				@if (player().onTurn) {
-					<span class="visually-hidden">, on turn</span>
-				}
-			</p>
+		</ng-template>
+		<ng-template #marker>
 			@if (player().onTurn) {
 				<span class="rq-turn-marker" data-motion-key="turn" aria-hidden="true"></span>
 			}
-		</div>
+		</ng-template>
 	`,
 	styleUrl: "./player-pill.css",
 	changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class PlayerPill {
+	private readonly document = inject(DOCUMENT);
+	private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+
 	/** The player to show. */
 	readonly player = input.required<Opponent>();
 	/** What is left of the turn, whoever's turn it is, or `null` without a timer. */
@@ -53,5 +106,52 @@ export class PlayerPill {
 	/** The player just won: the pill pulses once when this becomes true. */
 	readonly pulsing = input(false);
 
+	/** Whether there is room only for the avatar and the count. */
+	protected readonly compact = inject(LayoutService).compact;
+	/** Whether the name shows under a compact pill. */
+	protected readonly open = linkedSignal({ source: this.compact, computation: () => false });
+
 	protected readonly ring = computed(() => (this.player().onTurn ? this.time() : null));
+	protected readonly nameId = computed(() => `player-name-${this.player().seat}`);
+	/** All of a compact pill in words, because most of it can't be seen. */
+	protected readonly spoken = computed(() => {
+		const { name, tiles, connected, onTurn } = this.player();
+		const parts = [name, `${tiles} ${tiles === 1 ? "tile" : "tiles"}`];
+		if (!connected) {
+			parts.push("away");
+		}
+		if (onTurn) {
+			parts.push("on turn");
+		}
+		return parts.join(", ");
+	});
+
+	constructor() {
+		// A press or a focus anywhere else closes the name, so only one is open at a time.
+		effect((onCleanup) => {
+			if (!this.open()) {
+				return;
+			}
+			const leave = (event: Event) => {
+				if (!(event.target instanceof Node && this.host.nativeElement.contains(event.target))) {
+					this.open.set(false);
+				}
+			};
+			const escape = (event: KeyboardEvent) => {
+				if (event.key === "Escape") {
+					// Escape does only this, and doesn't also clear the selection.
+					event.preventDefault();
+					this.open.set(false);
+				}
+			};
+			const { document } = this;
+			const types = ["pointerdown", "focusin"];
+			types.forEach((type) => document.addEventListener(type, leave, { capture: true }));
+			document.addEventListener("keydown", escape, { capture: true });
+			onCleanup(() => {
+				types.forEach((type) => document.removeEventListener(type, leave, { capture: true }));
+				document.removeEventListener("keydown", escape, { capture: true });
+			});
+		});
+	}
 }

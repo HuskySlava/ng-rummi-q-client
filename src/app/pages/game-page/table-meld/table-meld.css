@@ -1,6 +1,4 @@
 :host {
-	--tile-gap: var(--space-4);
-
 	display: block;
 	max-width: 100%;
 }
