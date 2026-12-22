@@ -1,0 +1,92 @@
+<rq-sheet heading="Settings" (dismiss)="dismiss.emit()">
+	<rq-choice
+		legend="Theme"
+		name="theme"
+		[options]="themes"
+		[value]="theme.theme()"
+		(valueChange)="theme.set($event)"
+	/>
+	<div class="row">
+		<span class="label">Sound</span>
+		<rq-sound-button />
+	</div>
+	<div>
+		<rq-choice
+			legend="Motion"
+			name="motion"
+			[options]="motions"
+			[value]="settings.motion()"
+			(valueChange)="settings.setMotion($event)"
+		/>
+		@if (motion.systemReduced()) {
+			<p class="note">Your device asks for reduced motion.</p>
+		}
+	</div>
+	<rq-choice
+		legend="Tile size"
+		name="tile-size"
+		[options]="tileSizes"
+		[value]="settings.tileSize()"
+		(valueChange)="settings.setTileSize($event)"
+	/>
+	<div>
+		<button type="button" class="btn tips" (click)="showTips()">Show first-game tips again</button>
+		<p class="note">{{ tipsText() }}</p>
+	</div>
+
+	@if (player(); as me) {
+		<div class="name">
+			@if (inGame()) {
+				<p class="label">Your name</p>
+				<p class="current">{{ me.name }}</p>
+				<p class="note">Leave the game to change your name.</p>
+			} @else if (asking()) {
+				<p id="settings-question">
+					This starts a new profile. Your scores stay with the old one.
+				</p>
+				<div class="answers">
+					<button
+						type="button"
+						class="btn no"
+						aria-describedby="settings-question"
+						[disabled]="busy()"
+						(click)="cancelName()"
+					>
+						Cancel
+					</button>
+					<button
+						type="button"
+						class="btn"
+						[disabled]="busy()"
+						[attr.aria-busy]="busy() ? 'true' : null"
+						(click)="changeName()"
+					>
+						@if (busy()) {
+							<span class="spinner" aria-hidden="true"></span>
+						}
+						Start new profile
+					</button>
+				</div>
+			} @else {
+				<label class="label" for="settings-name">Your name</label>
+				<div class="field">
+					<input
+						#field
+						id="settings-name"
+						class="input"
+						type="text"
+						autocomplete="nickname"
+						spellcheck="false"
+						aria-describedby="settings-name-note"
+						[value]="name()"
+						[attr.aria-invalid]="problem() ? 'true' : null"
+						(input)="typeName(field.value)"
+						(keydown.enter)="enterName($event)"
+					/>
+					<button type="button" class="btn change" (click)="askName()">Change name</button>
+				</div>
+				<p id="settings-name-note" class="error">{{ problem() ?? error() }}</p>
+			}
+		</div>
+	}
+</rq-sheet>

@@ -5,12 +5,13 @@ import { ownError } from "./api-error";
 import { bearer, request } from "./api-request";
 import type {
 	CreateLobbyRequest,
+	Health,
 	Leaderboard,
 	LobbyCreated,
 	LobbyInfo,
 	TurnSeconds,
 } from "./protocol";
-import { isLeaderboard, isLobbyCreated, isLobbyInfo } from "./protocol-guards";
+import { isHealth, isLeaderboard,isLobbyCreated, isLobbyInfo } from "./protocol-guards";
 import { SessionService } from "./session.service";
 
 /** The HTTP calls about lobbies and the leaderboard. Every one rejects with `ApiError`. */
@@ -39,6 +40,11 @@ export class LobbyApi {
 	lobbyInfo(code: string): Promise<LobbyInfo> {
 		const url = `${this.base}/lobbies/${encodeURIComponent(code)}`;
 		return request(this.http.get<unknown>(url), isLobbyInfo);
+	}
+
+	/** Asks whether the server is there. */
+	health(): Promise<Health> {
+		return request(this.http.get<unknown>(`${this.base}/health`), isHealth);
 	}
 
 	/** Gets the best players. */

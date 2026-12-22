@@ -1,0 +1,57 @@
+.row {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+}
+
+.label {
+	font-weight: 600;
+}
+
+.note {
+	color: var(--text-2);
+	font-size: var(--fs-13);
+}
+
+/* One line high also without a text, so nothing moves when one comes. */
+.tips + .note,
+.error {
+	min-height: calc(1em * var(--lh-text));
+	margin-top: var(--space-4);
+}
+
+.error {
+	color: var(--bad);
+	font-size: var(--fs-13);
+}
+
+.name {
+	display: grid;
+	gap: var(--space-8);
+	padding-top: var(--space-16);
+	border-top: var(--line-w) solid var(--line);
+}
+
+.current {
+	overflow-wrap: anywhere;
+}
+
+.field,
+.answers {
+	display: flex;
+	gap: var(--space-8);
+}
+
+.answers {
+	flex-wrap: wrap;
+	justify-content: flex-end;
+}
+
+.input {
+	flex: 1;
+	min-width: 0;
+}
+
+.change {
+	flex-shrink: 0;
+}

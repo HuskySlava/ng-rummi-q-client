@@ -1,0 +1,38 @@
+:host {
+	display: block;
+}
+
+.group {
+	min-width: 0;
+	margin: 0;
+	padding: 0;
+	border: 0;
+}
+
+.legend {
+	padding: 0;
+	font-weight: 600;
+}
+
+.options {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0 var(--space-24);
+}
+
+.option {
+	display: inline-flex;
+	align-items: center;
+	gap: var(--space-8);
+	min-width: var(--touch);
+	min-height: var(--touch);
+	cursor: pointer;
+}
+
+.radio {
+	width: var(--space-16);
+	height: var(--space-16);
+	margin: 0;
+	accent-color: var(--accent);
+	cursor: inherit;
+}

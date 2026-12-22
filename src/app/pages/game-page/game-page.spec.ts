@@ -16,6 +16,7 @@ import { FakeConfettiCanvas } from "../../shared/testing/fake-confetti-canvas";
 import { fakeDialog } from "../../shared/testing/fake-dialog";
 import { FakeFrames } from "../../shared/testing/fake-frames";
 import { FakeWait, liveRegions } from "../../shared/testing/fake-wait";
+import { fakeStorage } from "../../shared/testing/fake-storage";
 import { readText } from "../../shared/testing/files";
 import {
 	FakeGameSocket,
@@ -50,7 +51,10 @@ describe("GamePage", () => {
 	let speech: FakeWait;
 	/** Holds the live region while no dialog is open, as in the app. */
 	let home: HTMLElement;
+	/** What the browser remembers. */
+	let values: Map<string, string>;
 	const motion = signal<MotionSetting>("on");
+	const tileSize = signal("auto");
 	const compact = signal(false);
 	const orientation = signal<Orientation>("landscape");
 
@@ -70,9 +74,15 @@ describe("GamePage", () => {
 		lobbyInfo = vi.fn(() => Promise.resolve());
 		speech = new FakeWait();
 		fakeDialog();
+		// My first game is over, so there are no tips.
+		values = new Map([["rq-coach", JSON.stringify({ code: null, done: [], over: true })]]);
+		vi.stubGlobal("localStorage", fakeStorage(values));
 	});
 
-	afterEach(() => home.remove());
+	afterEach(() => {
+		home.remove();
+		vi.unstubAllGlobals();
+	});
 
 	/** Opens the page through the router, as the app does. */
 	async function open(url = `/game/${CODE}`): Promise<void> {
@@ -89,10 +99,10 @@ describe("GamePage", () => {
 				),
 				{ provide: GameSocket, useValue: socket },
 				{ provide: LobbyApi, useValue: { lobbyInfo } },
-				{ provide: SessionService, useValue: { forget: () => undefined } },
+				{ provide: SessionService, useValue: { forget: () => undefined, player: signal(null) } },
 				{ provide: RACK_STORAGE, useValue: () => storage },
 				{ provide: ThemeService, useValue: { theme: signal("system") } },
-				{ provide: SettingsService, useValue: { motion, sound: signal(false) } },
+				{ provide: SettingsService, useValue: { motion, sound: signal(false), tileSize } },
 				{ provide: ConfettiCanvas, useValue: canvas },
 				{ provide: FRAMES, useValue: frames.source },
 				{ provide: LayoutService, useValue: { compact, orientation } },
@@ -200,10 +210,112 @@ describe("GamePage", () => {
 		it("says when there is no such game", async () => {
 			lobbyInfo.mockRejectedValue(new ApiError("not_found", "Lobby not found."));
 			await open();
-			expect(text("h1")).toBe("No game with this code.");
-			expect(announced()).toBe("Connecting… No game with this code.");
-			await click(button("Back home"));
+			expect(text("h1")).toBe("There is no game at K7QM2P.");
+			expect(announced()).toBe("Connecting… There is no game at K7QM2P.");
+			await click(button("Back to start"));
 			expect(url()).toBe("/");
+		});
+
+		it("says that my game ended when its lobby is gone", async () => {
+			values.set("rq-last-game", JSON.stringify({ code: CODE, status: "playing" }));
+			lobbyInfo.mockRejectedValue(new ApiError("not_found", "Lobby not found."));
+			await open();
+			expect(text("h1")).toBe("This game ended while you were away.");
+			expect(text("rq-empty-state .text")).toBeUndefined();
+		});
+	});
+
+	describe("the tips of my first game", () => {
+		const TILES = ["k01a", "k02a", "k03a", "r10a"];
+		const DRAG = "Drag tiles to the table to make a meld.";
+		const THIRTY = "Your first play needs 30 points. Add more or draw.";
+		const END = "Looks good. End your turn.";
+		const tip = () => text("app-coach-tip p");
+		const saved = () => JSON.parse(values.get("rq-coach") ?? "null") as { over: boolean } | null;
+
+		beforeEach(() => values.delete("rq-coach"));
+
+		async function openFirst(melded = false): Promise<void> {
+			await openGame(undefined, { you: { ...playing.you, rack: TILES, melded } });
+		}
+
+		/** Puts three tiles down as a new meld, worth 6. */
+		async function meld(): Promise<void> {
+			await click(tile("k01a"));
+			await click(button("New meld"));
+			await click(tile("k02a"));
+			await click(tile("k03a"), true);
+			await click(tile("k01a"));
+		}
+
+		it("shows each one when it helps, and says it", async () => {
+			await openFirst();
+			expect(tip()).toBe(DRAG);
+			expect(announced()).toContain(DRAG);
+			await meld();
+			expect(tip()).toBe(THIRTY);
+			expect(announced()).toContain(THIRTY);
+			await click(button("Got it"));
+			expect(tip()).toBeUndefined();
+			expect(saved()?.over).toBe(false);
+		});
+
+		it("shows the last one when the turn can end", async () => {
+			await openFirst(true);
+			await click(tile("r10a"));
+			await click(tile("r09b"));
+			expect(tip()).toBe(END);
+			await click(button("Got it"));
+			expect(tip()).toBeUndefined();
+		});
+
+		it("ends all of them with Skip tips, and gives the focus to the rack", async () => {
+			await openFirst();
+			button("Skip tips").focus();
+			await click(button("Skip tips"));
+			expect(tip()).toBeUndefined();
+			expect(document.activeElement?.closest("app-tile-rack")).not.toBeNull();
+			expect(saved()?.over).toBe(true);
+			await meld();
+			expect(tip()).toBeUndefined();
+		});
+
+		it("hides while a tile is dragged, and isn't said again", async () => {
+			await openFirst();
+			announced();
+			const init = { pointerType: "mouse", isPrimary: true, bubbles: true, buttons: 1 };
+			tile("r10a").dispatchEvent(new PointerEvent("pointerdown", init));
+			window.dispatchEvent(new PointerEvent("pointermove", { ...init, clientX: 50 }));
+			await settle();
+			expect(element.querySelector("rq-drag-layer rq-tile")).not.toBeNull();
+			expect(tip()).toBeUndefined();
+			window.dispatchEvent(new PointerEvent("pointerup", { ...init, buttons: 0, clientX: 50 }));
+			await settle();
+			expect(tip()).toBe(DRAG);
+			expect(announced()).not.toContain(DRAG);
+		});
+
+		it("hides under a dialog, without a connection and when it isn't my turn", async () => {
+			await openFirst();
+			await click(button("Menu"));
+			expect(tip()).toBeUndefined();
+			await click(button("Close menu"));
+			expect(tip()).toBe(DRAG);
+			socket.drop();
+			await settle();
+			expect(tip()).toBeUndefined();
+			await receive({ ...playing, version: 98, game: { ...playing.game!, turn_seat: 0 } });
+			expect(tip()).toBeUndefined();
+		});
+
+		it("starts again from the settings", async () => {
+			await openFirst();
+			await click(button("Skip tips"));
+			await click(button("Menu"));
+			await click(button("Settings"));
+			await click(button("Show first-game tips again"));
+			await click(button("Close"));
+			expect(tip()).toBe(DRAG);
 		});
 	});
 
@@ -863,6 +975,25 @@ describe("GamePage", () => {
 			expect(melds()).toEqual([RUN]);
 		});
 
+		it("ends when the lobby is gone, also with the menu open", async () => {
+			await openGame();
+			await click(button("Menu"));
+			announced();
+			lobbyInfo.mockRejectedValue(new ApiError("not_found", "Lobby not found."));
+			socket.drop();
+			await settle();
+			await settle();
+			expect(text("h1")).toBe("This game ended while you were away.");
+			expect(announced()).toMatch(/This game ended while you were away\.$/);
+			expect(document.activeElement).toBe(element.querySelector("h1"));
+			expect(element.querySelector("dialog")).toBeNull();
+			expect(element.querySelector("app-game-table")).toBeNull();
+			expect(text(".banner")).toBeUndefined();
+			expect(socket.status()).toBe("closed");
+			await click(button("Back to start"));
+			expect(url()).toBe("/");
+		});
+
 		it("ends with a message instead of the game, and a way home", async () => {
 			await openGame();
 			announced();
@@ -969,6 +1100,17 @@ describe("GamePage", () => {
 			expect(points()).toEqual(["58", "-21", "-37"]);
 			expect(canvas.calls).toEqual([]);
 			expect(pulsing()).toEqual([]);
+			expect(text("app-game-over .away")).toBeUndefined();
+		});
+
+		it("says when it ended while I was away, without confetti", async () => {
+			await openGame();
+			socket.drop();
+			await settle();
+			await receive({ ...finished, version: 98 });
+			expect(text("app-game-over .away")).toBe("This game ended while you were away.");
+			expect(canvas.calls).toEqual([]);
+			expect(points()).toEqual(["58", "-21", "-37"]);
 		});
 
 		it("has no confetti with reduced motion, but a glow", async () => {

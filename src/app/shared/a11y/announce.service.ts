@@ -1,4 +1,4 @@
-import { DestroyRef, DOCUMENT, inject, Injectable, InjectionToken } from "@angular/core";
+import { DestroyRef, DOCUMENT, inject, Injectable, InjectionToken, signal } from "@angular/core";
 
 /** How long messages are collected before they are read out together. */
 export const ANNOUNCE_MS = 100;
@@ -28,6 +28,9 @@ export class AnnounceService {
 	private home: HTMLElement | null = null;
 	/** The open dialogs, the top one last. */
 	private readonly dialogs: HTMLElement[] = [];
+	private readonly anyDialog = signal(false);
+	/** Whether a dialog is open, so what is around it can't be used. */
+	readonly dialogOpen = this.anyDialog.asReadonly();
 	private readonly queue: string[] = [];
 	private cancelWait: (() => void) | null = null;
 
@@ -58,6 +61,7 @@ export class AnnounceService {
 	/** A dialog opened on top of everything. */
 	enter(dialog: HTMLElement): void {
 		this.dialogs.push(dialog);
+		this.anyDialog.set(true);
 		this.place();
 	}
 
@@ -66,6 +70,7 @@ export class AnnounceService {
 		const index = this.dialogs.indexOf(dialog);
 		if (index >= 0) {
 			this.dialogs.splice(index, 1);
+			this.anyDialog.set(this.dialogs.length > 0);
 			this.place();
 		}
 	}

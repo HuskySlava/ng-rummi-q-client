@@ -1,0 +1,36 @@
+<div
+	#card
+	class="stage"
+	(pointerdown)="pointerDown($event, card)"
+	(pointerup)="pointerUp($event)"
+	(pointercancel)="pointerCancel()"
+>
+	@for (index of [at()]; track index) {
+		<div class="step" [class.back]="backwards()">
+			<rq-how-illustration [card]="cards[index]" />
+			<p class="text">{{ cards[index].text }}</p>
+		</div>
+	}
+</div>
+<!-- At the ends the buttons stay enabled, or they would lose the focus. -->
+<div class="steps">
+	<button
+		type="button"
+		class="btn"
+		aria-label="Previous"
+		[attr.aria-disabled]="isFirst() ? 'true' : null"
+		(click)="step(-1)"
+	>
+		<rq-icon name="back" />
+	</button>
+	<p class="place">{{ place() }}</p>
+	<button
+		type="button"
+		class="btn"
+		aria-label="Next"
+		[attr.aria-disabled]="isLast() ? 'true' : null"
+		(click)="step(1)"
+	>
+		<rq-icon name="next" />
+	</button>
+</div>

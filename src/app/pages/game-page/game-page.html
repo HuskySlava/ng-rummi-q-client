@@ -10,7 +10,17 @@
 
 @switch (view()) {
 	@case ("failed") {
-		<app-final-error [text]="failure() ?? ''" (home)="goHome()" />
+		@if (gone()) {
+			<rq-empty-state
+				takeFocus
+				actionLabel="Back to start"
+				[heading]="failure() ?? ''"
+				[text]="goneHelp()"
+				(action)="goHome()"
+			/>
+		} @else {
+			<app-final-error [text]="failure() ?? ''" (home)="goHome()" />
+		}
 	}
 	@case ("connecting") {
 		<div class="message">
@@ -86,6 +96,15 @@
 			(gapPress)="store.pressGap($event.meld, $event.index)"
 			(newMeld)="store.pressNewMeld()"
 		/>
+		@if (tip(); as shown) {
+			<app-coach-tip
+				[tip]="shown"
+				[table]="store.table()"
+				[meld]="newMeld()"
+				(gotIt)="closeTip('gotIt')"
+				(skip)="closeTip('skip')"
+			/>
+		}
 
 		<div
 			class="shelf"
@@ -144,6 +163,7 @@
 				animate.leave="closing"
 				[result]="result"
 				[isHost]="store.isHost()"
+				[endedAway]="endedAway()"
 				[animateScores]="finish.live()"
 				[reducedMotion]="reducedMotion()"
 				[rematchPending]="store.rematchPending()"

@@ -2,7 +2,9 @@
 	rqModal
 	class="sheet"
 	aria-labelledby="game-over-title"
-	aria-describedby="game-over-reason game-over-error"
+	[attr.aria-describedby]="
+		(endedAway() ? 'game-over-away ' : '') + 'game-over-reason game-over-error'
+	"
 	(opened)="start()"
 	(dismiss)="dismiss.emit()"
 >
@@ -15,6 +17,9 @@
 	>
 		{{ result().title }}
 	</h2>
+	@if (endedAway()) {
+		<p id="game-over-away" class="away">{{ endedAwayText }}</p>
+	}
 	<ol class="scores" role="list">
 		@for (one of result().scores; track one.seat) {
 			<li class="score">

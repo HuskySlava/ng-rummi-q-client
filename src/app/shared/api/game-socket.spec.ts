@@ -1,8 +1,9 @@
 import { signal } from "@angular/core";
 import { TestBed } from "@angular/core/testing";
+import { FakeClock, FakeWebSocket } from "../testing/fake-web-socket";
 import { protocolExamples } from "../testing/protocol-examples";
 import { ApiConfig } from "./api-config";
-import { GameSocket, SOCKET_CLOCK, type SocketClock, WEB_SOCKET_FACTORY } from "./game-socket";
+import { GameSocket, SOCKET_CLOCK, WEB_SOCKET_FACTORY } from "./game-socket";
 import type { PlayerCreated } from "./protocol";
 import { SessionService } from "./session.service";
 
@@ -10,84 +11,10 @@ const ADA: PlayerCreated = { player_id: "p_1", name: "Ada", token: "tok_1" };
 const HELLO = { type: "hello", token: "tok_1" };
 const PING = { type: "ping" };
 
-class FakeSocket {
-	onopen: (() => void) | null = null;
-	onmessage: ((event: { data: unknown }) => void) | null = null;
-	onclose: (() => void) | null = null;
-	readonly sent: unknown[] = [];
-	closed = false;
-
-	constructor(readonly url: string) {}
-
-	send(text: string): void {
-		this.sent.push(JSON.parse(text));
-	}
-
-	close(): void {
-		this.closed = true;
-	}
-
-	receive(message: unknown): void {
-		this.onmessage?.({ data: JSON.stringify(message) });
-	}
-}
-
-class FakeClock implements SocketClock {
-	now = 0;
-	randomValue = 0.5;
-	private nextId = 1;
-	private readonly timers = new Map<number, { at: number; every?: number; run: () => void }>();
-
-	get pending(): number {
-		return this.timers.size;
-	}
-
-	setTimeout(run: () => void, ms: number): number {
-		this.timers.set(this.nextId, { at: this.now + ms, run });
-		return this.nextId++;
-	}
-
-	setInterval(run: () => void, ms: number): number {
-		this.timers.set(this.nextId, { at: this.now + ms, every: ms, run });
-		return this.nextId++;
-	}
-
-	clearTimeout(id: number): void {
-		this.timers.delete(id);
-	}
-
-	clearInterval(id: number): void {
-		this.timers.delete(id);
-	}
-
-	random(): number {
-		return this.randomValue;
-	}
-
-	advance(ms: number): void {
-		const end = this.now + ms;
-		for (;;) {
-			const [next] = [...this.timers].sort(([, a], [, b]) => a.at - b.at);
-			if (!next || next[1].at > end) {
-				break;
-			}
-			const [id, timer] = next;
-			this.now = timer.at;
-			if (timer.every === undefined) {
-				this.timers.delete(id);
-			} else {
-				timer.at += timer.every;
-			}
-			timer.run();
-		}
-		this.now = end;
-	}
-}
-
 describe("GameSocket", () => {
 	const player = signal<PlayerCreated | null>(null);
 	let example: object;
-	let sockets: FakeSocket[];
+	let sockets: FakeWebSocket[];
 	let clock: FakeClock;
 	let game: GameSocket;
 
@@ -96,7 +23,7 @@ describe("GameSocket", () => {
 	const error = (code: string) => ({ type: "error", error: { code, message: "No." } });
 
 	/** Connects and gets as far as `open`. */
-	function open(): FakeSocket {
+	function open(): FakeWebSocket {
 		game.connect("K7QM2P");
 		latest().onopen?.();
 		return latest();
@@ -127,7 +54,7 @@ describe("GameSocket", () => {
 				{
 					provide: WEB_SOCKET_FACTORY,
 					useValue: (url: string) => {
-						sockets.push(new FakeSocket(url));
+						sockets.push(new FakeWebSocket(url));
 						return latest();
 					},
 				},
@@ -298,6 +225,18 @@ describe("GameSocket", () => {
 			latest().onopen?.();
 			expect(game.status()).toBe("open");
 			expect(latest().sent).toEqual([HELLO]);
+		});
+
+		it("counts the drop and every try that fails", () => {
+			open();
+			expect(game.drops()).toBe(0);
+			for (const count of [1, 2, 3]) {
+				latest().onclose?.();
+				expect(game.drops()).toBe(count);
+				clock.advance(8000);
+			}
+			game.close();
+			expect(game.drops()).toBe(3);
 		});
 
 		it.each([

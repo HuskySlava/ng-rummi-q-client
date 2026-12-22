@@ -65,6 +65,37 @@ describe("SettingsService", () => {
 		expect(TestBed.inject(SettingsService).sound()).toBe(true);
 	});
 
+	describe("the tile size", () => {
+		const attribute = () => document.documentElement.getAttribute("data-tile-size");
+
+		afterEach(() => document.documentElement.removeAttribute("data-tile-size"));
+
+		it.each(["{}", "not json", '{"tileSize":"huge"}'])("is auto with a saved %s", (text) => {
+			values.set(KEY, text);
+			document.documentElement.setAttribute("data-tile-size", "larger");
+			expect(TestBed.inject(SettingsService).tileSize()).toBe("auto");
+			expect(attribute()).toBeNull();
+		});
+
+		it("applies a saved one", () => {
+			values.set(KEY, '{"tileSize":"larger"}');
+			expect(TestBed.inject(SettingsService).tileSize()).toBe("larger");
+			expect(attribute()).toBe("larger");
+		});
+
+		it("changes at once, and is saved next to the others", () => {
+			const settings = TestBed.inject(SettingsService);
+			settings.setMotion("off");
+			settings.setTileSize("larger");
+			expect(settings.tileSize()).toBe("larger");
+			expect(attribute()).toBe("larger");
+			expect(JSON.parse(values.get(KEY) ?? "")).toEqual({ motion: "off", tileSize: "larger" });
+			settings.setTileSize("auto");
+			expect(settings.tileSize()).toBe("auto");
+			expect(attribute()).toBeNull();
+		});
+	});
+
 	it("still changes when storage is blocked", () => {
 		const blocked = () => {
 			throw new Error("blocked");
@@ -77,5 +108,8 @@ describe("SettingsService", () => {
 		expect(settings.sound()).toBe(true);
 		settings.setSound(false);
 		expect(settings.sound()).toBe(false);
+		settings.setTileSize("larger");
+		expect(settings.tileSize()).toBe("larger");
+		settings.setTileSize("auto");
 	});
 });

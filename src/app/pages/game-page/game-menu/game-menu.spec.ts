@@ -1,14 +1,11 @@
-import { Component, signal } from "@angular/core";
+import { signal } from "@angular/core";
 import { ComponentFixture, TestBed } from "@angular/core/testing";
-import { provideRouter, type Routes } from "@angular/router";
+import { SessionService } from "../../../shared/api/session.service";
 import { SoundService } from "../../../shared/sound/sound.service";
 import { fakeDialog } from "../../../shared/testing/fake-dialog";
 import { ThemeService } from "../../../shared/theme/theme-service";
 import { type ShortcutAction, SHORTCUTS } from "../shortcuts.service";
 import { GameMenu } from "./game-menu";
-
-@Component({ template: "" })
-class Blank {}
 
 describe("GameMenu", () => {
 	let fixture: ComponentFixture<GameMenu>;
@@ -17,13 +14,13 @@ describe("GameMenu", () => {
 
 	beforeEach(() => fakeDialog());
 
-	async function render(canReset = true, routes: Routes = []): Promise<void> {
+	async function render(canReset = true): Promise<void> {
 		const theme = { theme: signal("system"), set: vi.fn() };
 		soundToggle = vi.fn();
 		TestBed.configureTestingModule({
 			providers: [
-				provideRouter(routes),
 				{ provide: ThemeService, useValue: theme },
+				{ provide: SessionService, useValue: { player: signal(null) } },
 				{ provide: SoundService, useValue: { on: signal(true), toggle: soundToggle } },
 			],
 		});
@@ -104,12 +101,12 @@ describe("GameMenu", () => {
 		expect(rows().map((row) => row.disabled)).toEqual([true, true, true, false, true, true]);
 	});
 
-	it("stays open for the theme and the sound", async () => {
+	it("has one quick button for the sound, and stays open for it", async () => {
 		await render();
 		await press(toggle());
-		await press(panel()?.querySelector<HTMLElement>("rq-theme-button button"));
-		expect(soundToggle).not.toHaveBeenCalled();
-		await press(panel()?.querySelector<HTMLElement>('[role="switch"][aria-label="Sound"]'));
+		const switches = panel()?.querySelectorAll<HTMLElement>('[role="switch"]');
+		expect(switches?.length).toBe(1);
+		await press(switches?.[0]);
 		expect(soundToggle).toHaveBeenCalledOnce();
 		expect(panel()).not.toBeNull();
 	});
@@ -139,13 +136,22 @@ describe("GameMenu", () => {
 		expect(leave).toHaveBeenCalledTimes(1);
 	});
 
-	it("links to How to play only when that page exists", async () => {
+	it.each([
+		["Settings", "rq-settings-sheet"],
+		["How to play", "rq-how-to-play"],
+	])("opens %s in its place, and gives the focus back to its button", async (label, content) => {
 		await render();
 		await press(toggle());
-		expect(item("How to play")).toBeUndefined();
-		TestBed.resetTestingModule();
-		await render(true, [{ path: "how", component: Blank }]);
-		await press(toggle());
-		expect(item("How to play")?.getAttribute("href")).toBe("/how");
+		await press(item(label));
+		const dialogs = [...element.querySelectorAll("dialog")];
+		expect(dialogs.length).toBe(1);
+		expect(dialogs[0].open).toBe(true);
+		expect(element.querySelector("dialog h2")?.textContent).toBe(label);
+		expect(element.querySelector(content)).not.toBeNull();
+		expect(dialogs[0].contains(document.activeElement)).toBe(true);
+
+		await press(element.querySelector<HTMLElement>('dialog [aria-label="Close"]'));
+		expect(element.querySelector("dialog")).toBeNull();
+		expect(document.activeElement).toBe(toggle());
 	});
 });

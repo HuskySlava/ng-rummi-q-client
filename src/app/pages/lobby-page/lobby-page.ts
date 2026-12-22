@@ -12,6 +12,7 @@ import { Router } from "@angular/router";
 import { AnnounceService } from "../../shared/a11y/announce.service";
 import { GameSocket, type SocketStatus } from "../../shared/api/game-socket";
 import type { GameAction, StateMessage } from "../../shared/api/protocol";
+import { EmptyState } from "../../shared/ui/empty-state/empty-state";
 import { Icon } from "../../shared/ui/icon/icon";
 import { RoomConnection } from "../room-shell/room-connection";
 import { Invite } from "./invite/invite";
@@ -29,7 +30,7 @@ type View = "failed" | "setup" | "opening" | "connecting" | "lobby";
 /** The waiting room at `/lobby/:code`: invite people, add bots, get ready and start. */
 @Component({
 	selector: "app-lobby-page",
-	imports: [Icon, Invite, SeatCard],
+	imports: [EmptyState, Icon, Invite, SeatCard],
 	templateUrl: "./lobby-page.html",
 	styleUrl: "./lobby-page.css",
 	changeDetection: ChangeDetectionStrategy.OnPush,
@@ -58,6 +59,8 @@ export class LobbyPage {
 	private leaving = false;
 
 	protected readonly failure = this.connection.failure;
+	protected readonly gone = this.connection.gone;
+	protected readonly goneHelp = this.connection.goneHelp;
 	/** Why the last action was refused. */
 	protected readonly notice = signal<string | null>(null);
 

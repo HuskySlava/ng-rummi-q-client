@@ -1,4 +1,5 @@
 import { TestBed } from "@angular/core/testing";
+import { SettingsService } from "../services/settings.service";
 import { readText } from "../testing/files";
 import { ThemeService } from "./theme-service";
 
@@ -96,6 +97,36 @@ describe("theme", () => {
 			storage.setItem(KEY, value);
 			await runScript();
 			expect(attribute()).toBeNull();
+		});
+
+		describe("with the other settings", () => {
+			const root = document.documentElement;
+			const others = () => ["data-motion", "data-tile-size"].map((name) => root.getAttribute(name));
+			const clear = () =>
+				["data-motion", "data-tile-size"].forEach((name) => root.removeAttribute(name));
+
+			beforeEach(clear);
+			afterEach(clear);
+
+			it("applies what the service saved", async () => {
+				const settings = TestBed.inject(SettingsService);
+				settings.setMotion("off");
+				settings.setTileSize("larger");
+				clear();
+				await runScript();
+				expect(others()).toEqual(["reduced", "larger"]);
+			});
+
+			it.each(["{}", "null", "not json", '{"motion":"on","tileSize":"auto"}'])(
+				"applies only the theme with a saved %s",
+				async (text) => {
+					storage.setItem(KEY, "dark");
+					storage.setItem("rummi-q.settings", text);
+					await runScript();
+					expect(attribute()).toBe("dark");
+					expect(others()).toEqual([null, null]);
+				},
+			);
 		});
 	});
 });

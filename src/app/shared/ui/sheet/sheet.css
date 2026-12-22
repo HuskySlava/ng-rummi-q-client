@@ -1,0 +1,70 @@
+:host {
+	display: contents;
+}
+
+.sheet {
+	position: fixed;
+	inset: auto 0 0;
+	width: 100%;
+	max-width: calc(var(--width-column) + var(--space-48));
+	max-height: calc(100dvh - var(--space-24) - var(--safe-top));
+	margin: 0 auto;
+	padding: 0;
+	border: 0;
+	border-radius: var(--radius-card) var(--radius-card) 0 0;
+	background-color: var(--surface);
+	box-shadow: var(--shadow-3);
+	color: var(--text);
+	overflow-y: auto;
+	overscroll-behavior: contain;
+	animation: sheet-in var(--t-base) var(--ease);
+}
+
+.sheet::backdrop {
+	background-color: var(--bg);
+	opacity: .7;
+	animation: sheet-fade-in var(--t-fade) var(--ease);
+}
+
+.content {
+	position: relative;
+	display: grid;
+	gap: var(--space-16);
+	padding: var(--space-16) calc(var(--space-24) + var(--safe-right))
+		calc(var(--space-24) + var(--safe-bottom)) calc(var(--space-24) + var(--safe-left));
+}
+
+.top {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: var(--space-8);
+}
+
+/* The icon ends where the content does. */
+.close {
+	margin-right: calc(var(--space-12) * -1);
+	padding: 0;
+}
+
+@keyframes sheet-in {
+	from {
+		transform: translateY(100%);
+	}
+}
+
+@keyframes sheet-fade-in {
+	from {
+		opacity: 0;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.sheet {
+		animation: sheet-fade-in var(--t-fade) var(--ease);
+	}
+}
+
+:host-context([data-motion="reduced"]) .sheet {
+	animation: sheet-fade-in var(--t-fade) var(--ease);
+}

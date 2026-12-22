@@ -34,10 +34,21 @@ export const routes: Routes = [
 		loadComponent: () =>
 			import("./pages/leaderboard-page/leaderboard-page").then((m) => m.LeaderboardPage),
 	},
+	{
+		path: "how",
+		title: "How to play",
+		loadComponent: () => import("./pages/how-page/how-page").then((m) => m.HowPage),
+	},
 	// For developers: nothing links to it.
 	{
 		path: "dev/tiles",
 		title: "Tiles",
 		loadComponent: () => import("./pages/dev-tiles-page/dev-tiles-page").then((m) => m.DevTilesPage),
+	},
+	// The last one: it takes every address that is left.
+	{
+		path: "**",
+		title: "Page not found",
+		loadComponent: () => import("./pages/not-found-page/not-found-page").then((m) => m.NotFoundPage),
 	},
 ];

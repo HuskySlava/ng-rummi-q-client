@@ -1,15 +1,19 @@
-import { ChangeDetectionStrategy, Component, inject, input, output, signal } from "@angular/core";
-import { Router, RouterLink } from "@angular/router";
+import { ChangeDetectionStrategy, Component, input, output, signal } from "@angular/core";
 import { Modal } from "../../../shared/a11y/modal";
+import { HowToPlay } from "../../../shared/how-to-play/how-to-play";
+import { SettingsSheet } from "../../../shared/settings/settings-sheet";
 import { SoundButton } from "../../../shared/sound/sound-button/sound-button";
-import { ThemeButton } from "../../../shared/theme/theme-button";
 import { Icon } from "../../../shared/ui/icon/icon";
+import { Sheet } from "../../../shared/ui/sheet/sheet";
 import { type ShortcutAction, SHORTCUTS } from "../shortcuts.service";
 
-/** The menu of the game: all actions with their keys, reset the turn, theme, sound, leave. */
+/**
+ * The menu of the game: all actions with their keys, reset the turn, sound, settings, how to play,
+ * leave.
+ */
 @Component({
 	selector: "app-game-menu",
-	imports: [Icon, Modal, RouterLink, SoundButton, ThemeButton],
+	imports: [HowToPlay, Icon, Modal, SettingsSheet, Sheet, SoundButton],
 	templateUrl: "./game-menu.html",
 	styleUrl: "./game-menu.css",
 	changeDetection: ChangeDetectionStrategy.OnPush,
@@ -30,11 +34,20 @@ export class GameMenu {
 	protected readonly shortcuts = SHORTCUTS;
 	protected readonly open = signal(false);
 
-	/** The page "How to play" comes later; its link shows as soon as the route exists. */
-	protected readonly hasHowToPlay = inject(Router).config.some((route) => route.path === "how");
+	/** What was opened from the menu, in its place. */
+	protected readonly sheet = signal<"settings" | "how" | null>(null);
 
 	protected close(): void {
 		this.open.set(false);
+	}
+
+	/**
+	 * The menu goes in the same render, and gives the focus back to its button. The sheet opens
+	 * after that, so it gives the focus back there too.
+	 */
+	protected openSheet(sheet: "settings" | "how"): void {
+		this.close();
+		this.sheet.set(sheet);
 	}
 
 	/** The list fills the dialog, so a click on the dialog itself is one beside it. */

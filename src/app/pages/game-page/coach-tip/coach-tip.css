@@ -1,0 +1,35 @@
+/* Over the table, but under a dragged tile. The component sets the place. */
+:host {
+	position: fixed;
+	z-index: 3;
+	top: 0;
+	left: 0;
+	display: grid;
+	gap: var(--space-8);
+	width: max-content;
+	max-width: min(var(--width-column), calc(100vw - var(--space-16)));
+	padding: var(--space-12) var(--space-16);
+	border: var(--line-w) solid var(--line);
+	border-radius: var(--radius-card);
+	background-color: var(--surface);
+	box-shadow: var(--shadow-2);
+	/* A tap goes to what is under it. */
+	pointer-events: none;
+	animation: coach-tip-in var(--t-fade) var(--ease);
+}
+
+.buttons {
+	display: flex;
+	flex-wrap: wrap;
+	gap: var(--space-8);
+}
+
+.btn {
+	pointer-events: auto;
+}
+
+@keyframes coach-tip-in {
+	from {
+		opacity: 0;
+	}
+}

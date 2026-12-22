@@ -1,4 +1,4 @@
-import { readText } from "../testing/files";
+import { listFiles, readText } from "../testing/files";
 import { EASE, EASE_SPRING, SHAKE_MS, SHAKE_TIMES, T_BASE, T_FAST, T_SLOW } from "./motion-tokens";
 
 describe("motion tokens", () => {
@@ -31,17 +31,15 @@ describe("the motion styles", () => {
 	});
 
 	it("follow the app's own setting wherever they follow the system", async () => {
-		for (const file of [
-			"src/styles/_base.css",
-			"src/styles/_controls.css",
-			"src/styles/_drag.css",
-			"src/app/pages/game-page/game-over/game-over.css",
-			"src/app/pages/game-page/game-table/game-table.css",
-			"src/app/pages/leaderboard-page/leaderboard-page.css",
-			"src/app/pages/lobby-page/seat-card/seat-card.css",
-			"src/app/pages/welcome-page/tile-drift/tile-drift.css",
-		]) {
-			expect(await readText(file), file).toContain('[data-motion="reduced"]');
+		const files = (await listFiles("src")).filter((file) => file.endsWith(".css"));
+		let followers = 0;
+		for (const file of files) {
+			const css = await readText(file);
+			if (css.includes("prefers-reduced-motion")) {
+				followers++;
+				expect(css, file).toContain('[data-motion="reduced"]');
+			}
 		}
+		expect(followers).toBeGreaterThan(8);
 	});
 });

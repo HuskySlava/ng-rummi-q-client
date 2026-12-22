@@ -12,10 +12,20 @@
 
 @switch (view()) {
 	@case ("failed") {
-		<div class="message">
-			<h1>{{ failure() }}</h1>
-			<button type="button" class="btn btn-accent btn-lg" (click)="goHome()">Back home</button>
-		</div>
+		@if (gone()) {
+			<rq-empty-state
+				takeFocus
+				actionLabel="Back to start"
+				[heading]="failure() ?? ''"
+				[text]="goneHelp()"
+				(action)="goHome()"
+			/>
+		} @else {
+			<div class="message">
+				<h1>{{ failure() }}</h1>
+				<button type="button" class="btn btn-accent btn-lg" (click)="goHome()">Back home</button>
+			</div>
+		}
 	}
 	@case ("setup") {
 		<div class="message">

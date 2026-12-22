@@ -37,18 +37,27 @@
 				Reset
 			</button>
 			<div class="setting">
-				<span>Theme</span>
-				<rq-theme-button />
-			</div>
-			<div class="setting">
 				<span>Sound</span>
 				<rq-sound-button />
 			</div>
-			@if (hasHowToPlay) {
-				<a class="btn btn-ghost item" routerLink="/how">How to play</a>
-			}
+			<button type="button" class="btn btn-ghost item" (click)="openSheet('settings')">
+				Settings
+			</button>
+			<button type="button" class="btn btn-ghost item" (click)="openSheet('how')">
+				How to play
+			</button>
 			<button type="button" class="btn btn-ghost item" (click)="leave.emit()">Leave game</button>
 			<button type="button" class="btn btn-ghost item" (click)="close()">Close menu</button>
 		</div>
 	</dialog>
+}
+@switch (sheet()) {
+	@case ("settings") {
+		<rq-settings-sheet inGame (dismiss)="sheet.set(null)" />
+	}
+	@case ("how") {
+		<rq-sheet heading="How to play" (dismiss)="sheet.set(null)">
+			<rq-how-to-play />
+		</rq-sheet>
+	}
 }
