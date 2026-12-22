@@ -1,24 +1,31 @@
 import {
+	afterNextRender,
 	afterRenderEffect,
 	ChangeDetectionStrategy,
 	Component,
 	computed,
+	DestroyRef,
 	effect,
 	ElementRef,
 	inject,
+	Injector,
 	input,
 	linkedSignal,
 	untracked,
 	viewChild,
 } from "@angular/core";
 import { Router } from "@angular/router";
+import { firstNewMeld } from "../../game/coach";
 import type { TileId } from "../../game/tiles";
 import { AnnounceService } from "../../shared/a11y/announce.service";
+import { Coach } from "../../shared/coach/coach-service";
 import { LayoutService } from "../../shared/layout/layout.service";
 import { MotionService } from "../../shared/motion/motion.service";
 import { ConfirmDialog } from "../../shared/ui/confirm-dialog/confirm-dialog";
+import { EmptyState } from "../../shared/ui/empty-state/empty-state";
 import { TileStack } from "../../shared/ui/tile-stack/tile-stack";
 import { RoomConnection } from "../room-shell/room-connection";
+import { CoachTip } from "./coach-tip/coach-tip";
 import { ConnectionNotice } from "./connection-banner/connection-notice.service";
 import { DragLayer } from "./drag/drag-layer/drag-layer";
 import { DragService } from "./drag/drag.service";
@@ -51,9 +58,11 @@ const NO_TILES: readonly TileId[] = [];
 @Component({
 	selector: "app-game-page",
 	imports: [
+		CoachTip,
 		ConfirmDialog,
 		DragLayer,
 		DropZone,
+		EmptyState,
 		FinalError,
 		GameMenu,
 		GameOver,
@@ -90,6 +99,8 @@ const NO_TILES: readonly TileId[] = [];
 })
 export class GamePage {
 	private readonly announce = inject(AnnounceService);
+	private readonly coach = inject(Coach);
+	private readonly injector = inject(Injector);
 	private readonly connection = inject(RoomConnection);
 	private readonly drag = inject(DragService);
 	private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
@@ -124,6 +135,20 @@ export class GamePage {
 	private leaving = false;
 
 	protected readonly failure = this.connection.failure;
+	protected readonly gone = this.connection.gone;
+	protected readonly goneHelp = this.connection.goneHelp;
+	protected readonly endedAway = this.connection.endedAway;
+
+	/** The tip of my first game to show now. Not while tiles are held, and not under a dialog. */
+	protected readonly tip = computed(() => {
+		const free = this.store.editable() && !this.dragging() && !this.announce.dialogOpen();
+		return free ? this.coach.tip() : null;
+	});
+	/** The meld that the tip about points is about. */
+	protected readonly newMeld = computed(() => {
+		const draft = this.store.draft();
+		return draft && firstNewMeld(draft);
+	});
 
 	/** After the end nobody's tiles are shown, also not mine. */
 	protected readonly rack = computed(() => (this.store.result() ? NO_TILES : this.store.rack()));
@@ -228,6 +253,12 @@ export class GamePage {
 				untracked(() => this.drag.cancel());
 			}
 		});
+		effect(() => {
+			const state = this.connection.state();
+			const draft = this.store.draft();
+			untracked(() => this.coach.follow(state, draft));
+		});
+		inject(DestroyRef).onDestroy(() => this.coach.follow(null, null));
 		// A moved tile is a new element, so the focus that was on the old one is lost.
 		afterRenderEffect(() => {
 			const moved = this.store.moved();
@@ -243,6 +274,25 @@ export class GamePage {
 	protected skipToRack(event: Event): void {
 		event.preventDefault();
 		this.tileRack()?.focusTile();
+	}
+
+	/** A button of the tip was pressed. The focus goes on to the rack if the tip had it. */
+	protected closeTip(how: "gotIt" | "skip"): void {
+		const element = this.host.nativeElement;
+		const hadFocus = element.querySelector("app-coach-tip :focus") !== null;
+		this.coach[how]();
+		if (!hadFocus) {
+			return;
+		}
+		afterNextRender(
+			() => {
+				// Another tip can be there now, and its buttons keep the focus.
+				if (!element.querySelector("app-coach-tip")) {
+					this.tileRack()?.focusTile();
+				}
+			},
+			{ injector: this.injector },
+		);
 	}
 
 	protected resultOpened(): void {

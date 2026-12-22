@@ -11,8 +11,16 @@ import { Router } from "@angular/router";
 import { toApiError } from "../../shared/api/api-error";
 import { GameSocket, type SocketError } from "../../shared/api/game-socket";
 import { LobbyApi } from "../../shared/api/lobby-api";
+import type { StateMessage } from "../../shared/api/protocol";
 import { SessionService } from "../../shared/api/session.service";
+import { LastGame } from "../../shared/services/last-game.service";
 import { finalErrorText } from "../lobby-page/lobby-view";
+
+/** What to say when I missed the end of my game. */
+export const ENDED_AWAY_TEXT = "This game ended while you were away.";
+
+/** Why there is no such lobby: it never was, or my game there ended and the server removed it. */
+export type Gone = "missing" | "ended";
 
 /**
  * Opens the connection to one lobby for the lobby and the game screen, and says when it can't work.
@@ -22,6 +30,7 @@ import { finalErrorText } from "../lobby-page/lobby-view";
 export class RoomConnection {
 	private readonly api = inject(LobbyApi);
 	private readonly destroyRef = inject(DestroyRef);
+	private readonly lastGame = inject(LastGame);
 	private readonly router = inject(Router);
 	private readonly session = inject(SessionService);
 	private readonly socket = inject(GameSocket);
@@ -35,6 +44,10 @@ export class RoomConnection {
 	private seenErrors = 0;
 	private readonly currentFailure = signal<string | null>(null);
 	private readonly currentRefusal = signal<SocketError | null>(null);
+	private readonly currentGone = signal<Gone | null>(null);
+	private readonly missedEnd = signal(false);
+	/** The connection is new, so the next state can tell what I missed. */
+	private fresh = false;
 
 	/** The latest state of this lobby. The socket may still hold one of another lobby. */
 	readonly state = computed(() => {
@@ -43,6 +56,14 @@ export class RoomConnection {
 	});
 	/** Why this lobby can't be opened, or `null`. Nothing helps but going back. */
 	readonly failure = this.currentFailure.asReadonly();
+	/** Set next to `failure` when the server doesn't know the lobby. */
+	readonly gone = this.currentGone.asReadonly();
+	/** What helps then, or an empty text. */
+	readonly goneHelp = computed(() =>
+		this.gone() === "missing" ? "Check the code, or start a new game." : "",
+	);
+	/** Whether the game in `state` ended while I was away. */
+	readonly endedAway = this.missedEnd.asReadonly();
 	/** The latest error since `enter` that left the connection open. */
 	readonly refusal = this.currentRefusal.asReadonly();
 	/** Whether actions reach the server. */
@@ -62,9 +83,16 @@ export class RoomConnection {
 		});
 		effect(() => {
 			const visit = this.visit();
+			// Also after every try that failed: the lobby can go at any time.
+			this.socket.drops();
 			if (this.reconnecting()) {
+				this.fresh = true;
 				untracked(() => void this.checkStillThere(visit));
 			}
+		});
+		effect(() => {
+			const state = this.state();
+			untracked(() => this.remember(state));
 		});
 	}
 
@@ -76,12 +104,15 @@ export class RoomConnection {
 		this.seenErrors = this.socket.lastError()?.count ?? 0;
 		this.currentFailure.set(null);
 		this.currentRefusal.set(null);
+		this.currentGone.set(null);
 		this.code.set(code);
 
 		if (this.state() && this.socket.status() !== "closed") {
 			return;
 		}
 		this.socket.close();
+		this.fresh = true;
+		this.missedEnd.set(false);
 		// A browser can't tell an unknown code from a broken connection, so ask first.
 		const missing = await this.isMissing(code);
 		if (!this.isCurrent(visit)) {
@@ -112,10 +143,30 @@ export class RoomConnection {
 		if (!this.isCurrent(visit)) {
 			return;
 		}
+		const before = this.socket.state();
 		const missing = await this.isMissing(this.code());
-		if (missing && this.isCurrent(visit) && this.reconnecting()) {
+		// With another state I was connected since then, so the answer is too old.
+		const stillLost = this.reconnecting() && this.socket.state() === before;
+		if (missing && this.isCurrent(visit) && stillLost) {
 			this.failNotFound();
 		}
+	}
+
+	/** Compares a state with how I last saw this lobby, before it takes the place of that. */
+	private remember(state: StateMessage | null): void {
+		// A closed socket still holds its last state, and that is no news.
+		if (!state || !this.online()) {
+			return;
+		}
+		const { code, status } = state.lobby;
+		const before = this.lastGame.statusOf(code);
+		if (status !== "finished") {
+			this.missedEnd.set(false);
+		} else if (this.fresh && before !== "finished") {
+			this.missedEnd.set(before !== null);
+		}
+		this.fresh = false;
+		this.lastGame.save(code, status);
 	}
 
 	/** Any other answer or error says nothing: I may have a seat in a full or running game. */
@@ -133,7 +184,10 @@ export class RoomConnection {
 	}
 
 	private failNotFound(): void {
-		this.fail(finalErrorText("not_found") ?? "");
+		const code = this.code();
+		const ended = this.lastGame.statusOf(code) === "playing";
+		this.currentGone.set(ended ? "ended" : "missing");
+		this.fail(ended ? ENDED_AWAY_TEXT : `There is no game at ${code}.`);
 	}
 
 	private fail(text: string): void {
@@ -148,6 +202,10 @@ export class RoomConnection {
 			this.socket.close();
 			this.session.forget();
 			void this.router.navigate(["/"], { queryParams: { join: this.code() } });
+			return;
+		}
+		if (code === "not_found") {
+			this.failNotFound();
 			return;
 		}
 		// The socket closes itself after an error that no retry can fix.

@@ -40,6 +40,8 @@
 	--t-fade: 220ms;
 	/* One turn of the spinner. Reduced motion keeps it: there the spinner fades instead. */
 	--t-spin: 840ms;
+	/* One round of an illustration in "How to play". Reduced motion shows the finished picture. */
+	--t-loop: 4000ms;
 	--ease: cubic-bezier(.2, .8, .2, 1);
 	--ease-spring: cubic-bezier(.34, 1.56, .64, 1);
 
@@ -47,10 +49,11 @@
 	--ring-w: 2px;
 	--touch: 44px;
 
-	/* The width of a tile, and its three fixed sizes. */
+	/* The width of a tile, its three fixed sizes, and the one that only the larger tiles reach. */
 	--tile-w-s: 36px;
 	--tile-w-m: 44px;
 	--tile-w-l: 56px;
+	--tile-w-xl: 68px;
 	/* The rack makes its tiles smaller to fit, but never smaller than this. As in tile-width.ts. */
 	--tile-min: 30px;
 	--tile-gap: 4px;
@@ -72,9 +75,18 @@
 	--z-confetti: 5;
 }
 
+/* The setting "Larger": one step up on every screen. `SettingsService` sets the attribute. */
+html[data-tile-size="larger"] {
+	--tile-max: var(--tile-w-m);
+}
+
 @media (min-width: 600px) {
 	:root {
 		--tile-max: var(--tile-w-m);
+	}
+
+	html[data-tile-size="larger"] {
+		--tile-max: var(--tile-w-l);
 	}
 }
 
@@ -82,12 +94,20 @@
 	:root {
 		--tile-max: var(--tile-w-l);
 	}
+
+	html[data-tile-size="larger"] {
+		--tile-max: var(--tile-w-xl);
+	}
 }
 
 /* A phone on its side is wide, but low. */
 @media (orientation: landscape) and (max-height: 500px) {
 	:root {
 		--tile-max: var(--tile-w-s);
+	}
+
+	html[data-tile-size="larger"] {
+		--tile-max: var(--tile-w-m);
 	}
 }
 

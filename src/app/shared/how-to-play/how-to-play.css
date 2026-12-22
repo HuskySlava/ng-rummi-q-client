@@ -1,0 +1,72 @@
+:host {
+	display: grid;
+	gap: var(--space-16);
+}
+
+/* A finger that goes sideways swipes, and one that goes up or down scrolls. */
+.stage {
+	padding: var(--space-24) var(--space-12);
+	border-radius: var(--radius-card);
+	background-color: var(--table);
+	overflow: hidden;
+	touch-action: pan-y;
+	-webkit-user-select: none;
+	user-select: none;
+}
+
+.step {
+	--from-x: var(--space-24);
+
+	display: grid;
+	gap: var(--space-16);
+	animation: how-step-in var(--t-base) var(--ease);
+}
+
+.step.back {
+	--from-x: calc(var(--space-24) * -1);
+}
+
+/* Two lines, so a longer text moves nothing. */
+.text {
+	min-height: calc(2em * var(--lh-text));
+	font-size: var(--fs-17);
+	font-weight: 600;
+	text-align: center;
+}
+
+.steps {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	gap: var(--space-24);
+}
+
+.place {
+	min-width: var(--space-48);
+	color: var(--text-2);
+	font-variant-numeric: tabular-nums;
+	text-align: center;
+}
+
+@keyframes how-step-in {
+	from {
+		opacity: 0;
+		transform: translateX(var(--from-x));
+	}
+}
+
+@keyframes how-step-fade-in {
+	from {
+		opacity: 0;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.step {
+		animation: how-step-fade-in var(--t-fade) var(--ease);
+	}
+}
+
+:host-context([data-motion="reduced"]) .step {
+	animation: how-step-fade-in var(--t-fade) var(--ease);
+}

@@ -85,6 +85,15 @@ describe("GameOver", () => {
 		expect(ids).toEqual([".reason", ".error"].map((one) => element.querySelector(one)?.id));
 	});
 
+	it("says when I missed the end", async () => {
+		await render();
+		expect(text(".away")).toBeUndefined();
+		await set({ endedAway: true });
+		expect(text(".away")).toBe("This game ended while you were away.");
+		const ids = element.querySelector("dialog")?.getAttribute("aria-describedby")?.split(" ");
+		expect(ids?.[0]).toBe(element.querySelector(".away")?.id);
+	});
+
 	it("counts the scores up to exactly the end, and tells a screen reader only that", async () => {
 		await render({ animateScores: true });
 		expect(texts(".points")).toEqual(["0", "0"]);

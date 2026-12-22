@@ -4,7 +4,9 @@ import { IconName, ICONS } from "./icons";
 
 const NAMES: IconName[] = [
 	"back",
+	"next",
 	"menu",
+	"settings",
 	"copy",
 	"check",
 	"close",

@@ -78,6 +78,17 @@ describe("AnnounceService", () => {
 		expect(liveRegions().length).toBe(1);
 	});
 
+	it("knows whether any dialog is open", () => {
+		const [first, second] = [document.createElement("dialog"), document.createElement("dialog")];
+		expect(service.dialogOpen()).toBe(false);
+		service.enter(first);
+		service.enter(second);
+		service.leave(second);
+		expect(service.dialogOpen()).toBe(true);
+		service.leave(first);
+		expect(service.dialogOpen()).toBe(false);
+	});
+
 	it("goes with the app, and leaves no timer", () => {
 		service.say("One.");
 		TestBed.resetTestingModule();

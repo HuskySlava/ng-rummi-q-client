@@ -49,16 +49,29 @@ export class SessionService {
 		if (player) {
 			return player;
 		}
-		this.creating ??= this.create(name).finally(() => {
-			this.creating = null;
-		});
-		return this.creating;
+		return this.createOnce(name);
+	}
+
+	/**
+	 * Creates a new player with another name, and then takes them instead of the old one. The old
+	 * one can't come back, so they stay until the new one is there. Rejects with `ApiError`.
+	 */
+	replacePlayer(name: string): Promise<PlayerCreated> {
+		return this.createOnce(name);
 	}
 
 	/** Forgets my player here. The server is not told. */
 	forget(): void {
 		this.current.set(null);
 		this.removeSaved();
+	}
+
+	/** Calls at the same time share one request. */
+	private createOnce(name: string): Promise<PlayerCreated> {
+		this.creating ??= this.create(name).finally(() => {
+			this.creating = null;
+		});
+		return this.creating;
 	}
 
 	private async create(name: string): Promise<PlayerCreated> {

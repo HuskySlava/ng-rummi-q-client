@@ -1,5 +1,15 @@
 import { HttpErrorResponse } from "@angular/common/http";
-import { ApiError, toApiError } from "./api-error";
+import { ApiError, isUnreachable, ownError, toApiError } from "./api-error";
+
+describe("isUnreachable", () => {
+	it("is true only when the server doesn't answer or is broken", () => {
+		expect(isUnreachable(ownError("network"))).toBe(true);
+		expect(isUnreachable(toApiError(new HttpErrorResponse({ status: 503 })))).toBe(true);
+		for (const code of ["not_found", "unauthorized", "rate_limited", "bad_request"] as const) {
+			expect(isUnreachable(ownError(code))).toBe(false);
+		}
+	});
+});
 
 describe("toApiError", () => {
 	it("returns an ApiError as it is", () => {

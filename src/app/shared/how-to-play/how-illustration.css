@@ -1,0 +1,366 @@
+/*
+ * Without any animation this is the finished picture, and the keyframes only say where things come
+ * from. So reduced motion just takes the animations away.
+ */
+:host {
+	--meld-gap: var(--space-16);
+
+	display: flex;
+	flex-wrap: wrap;
+	align-content: center;
+	align-items: flex-start;
+	justify-content: center;
+	gap: var(--space-24) var(--meld-gap);
+	/* As high as the last card, so the buttons under it stay where they are. */
+	min-height: calc(var(--tile-w-s) * 5);
+	/* A press here is one on the card. */
+	pointer-events: none;
+}
+
+.meld {
+	display: grid;
+	justify-items: center;
+	gap: var(--space-8);
+}
+
+.tiles {
+	display: flex;
+	gap: var(--tile-gap);
+}
+
+.tile {
+	--from-x: 0px;
+	--from-y: 0px;
+
+	display: block;
+}
+
+.caption {
+	color: var(--text-2);
+	font-size: var(--fs-13);
+}
+
+.settle,
+.slide,
+.gather-1,
+.gather-2,
+.gather-3,
+.gather-4 {
+	animation: how-arrive var(--t-loop) var(--ease) calc(var(--n) * var(--t-fast)) infinite both;
+}
+
+.settle {
+	--from-y: calc(var(--space-16) * -1);
+}
+
+.slide {
+	--from-x: calc(var(--tile-w-s) * (var(--n) + 1));
+}
+
+.gather-1 {
+	--from-x: calc(var(--tile-w-s) * -1);
+	--from-y: calc(var(--tile-w-s) * -1);
+}
+
+.gather-2 {
+	--from-x: calc(var(--tile-w-s) * -1);
+	--from-y: var(--tile-w-s);
+}
+
+.gather-3 {
+	--from-x: var(--tile-w-s);
+	--from-y: calc(var(--tile-w-s) * -1);
+}
+
+.gather-4 {
+	--from-x: var(--tile-w-s);
+	--from-y: var(--tile-w-s);
+}
+
+@keyframes how-arrive {
+	0%,
+	6% {
+		opacity: 0;
+		transform: translate(var(--from-x), var(--from-y));
+	}
+
+	26%,
+	94% {
+		opacity: 1;
+		transform: none;
+	}
+
+	100% {
+		opacity: 0;
+		transform: none;
+	}
+}
+
+/* The tiles of the first play share one clock with the meter, so none of them has a delay. */
+.land-1 {
+	animation: how-land-1 var(--t-loop) var(--ease) infinite;
+}
+
+.land-2 {
+	animation: how-land-2 var(--t-loop) var(--ease) infinite;
+}
+
+.land-3 {
+	animation: how-land-3 var(--t-loop) var(--ease) infinite;
+}
+
+@keyframes how-land-1 {
+	0%,
+	5% {
+		opacity: 0;
+		transform: translateY(calc(var(--tile-w-s) * -1));
+	}
+
+	15%,
+	94% {
+		opacity: 1;
+		transform: none;
+	}
+
+	100% {
+		opacity: 0;
+		transform: none;
+	}
+}
+
+@keyframes how-land-2 {
+	0%,
+	20% {
+		opacity: 0;
+		transform: translateY(calc(var(--tile-w-s) * -1));
+	}
+
+	30%,
+	94% {
+		opacity: 1;
+		transform: none;
+	}
+
+	100% {
+		opacity: 0;
+		transform: none;
+	}
+}
+
+@keyframes how-land-3 {
+	0%,
+	35% {
+		opacity: 0;
+		transform: translateY(calc(var(--tile-w-s) * -1));
+	}
+
+	45%,
+	94% {
+		opacity: 1;
+		transform: none;
+	}
+
+	100% {
+		opacity: 0;
+		transform: none;
+	}
+}
+
+.meter {
+	display: flex;
+	flex-basis: 100%;
+	align-items: center;
+	justify-content: center;
+	gap: var(--space-12);
+}
+
+.track {
+	width: calc(var(--tile-w-s) * 4);
+	height: var(--space-8);
+	border-radius: var(--radius-pill);
+	background-color: var(--surface-2);
+	overflow: hidden;
+}
+
+.fill {
+	display: block;
+	height: 100%;
+	background-color: var(--good);
+	transform-origin: left;
+	animation: how-fill var(--t-loop) var(--ease) infinite;
+}
+
+/* The numbers lie on each other, and only the last one stays. */
+.points {
+	display: grid;
+	min-width: 2ch;
+	font-weight: 600;
+	font-variant-numeric: tabular-nums;
+	text-align: right;
+}
+
+.sum {
+	grid-area: 1 / 1;
+	opacity: 0;
+}
+
+.sum-1 {
+	animation: how-sum-1 var(--t-loop) infinite;
+}
+
+.sum-2 {
+	animation: how-sum-2 var(--t-loop) infinite;
+}
+
+.sum-3 {
+	opacity: 1;
+	animation: how-sum-3 var(--t-loop) infinite;
+}
+
+/* 9, 19 and 30 of 30. */
+@keyframes how-fill {
+	0%,
+	12% {
+		opacity: 1;
+		transform: scaleX(0);
+	}
+
+	18%,
+	27% {
+		transform: scaleX(.3);
+	}
+
+	33%,
+	42% {
+		transform: scaleX(.633);
+	}
+
+	48%,
+	94% {
+		opacity: 1;
+		transform: none;
+	}
+
+	100% {
+		opacity: 0;
+		transform: none;
+	}
+}
+
+@keyframes how-sum-1 {
+	0%,
+	12% {
+		opacity: 0;
+	}
+
+	18%,
+	27% {
+		opacity: 1;
+	}
+
+	30%,
+	100% {
+		opacity: 0;
+	}
+}
+
+@keyframes how-sum-2 {
+	0%,
+	30% {
+		opacity: 0;
+	}
+
+	33%,
+	42% {
+		opacity: 1;
+	}
+
+	45%,
+	100% {
+		opacity: 0;
+	}
+}
+
+@keyframes how-sum-3 {
+	0%,
+	45% {
+		opacity: 0;
+	}
+
+	48%,
+	94% {
+		opacity: 1;
+	}
+
+	100% {
+		opacity: 0;
+	}
+}
+
+/* Before the split, the two parts share the space of the new tile and of the gap between them. */
+.part-left {
+	--from-x: calc((var(--tile-w-s) + var(--meld-gap)) / 2);
+}
+
+.part-right {
+	--from-x: calc((var(--tile-w-s) + var(--meld-gap)) / -2);
+}
+
+.part-left,
+.part-right {
+	animation: how-part var(--t-loop) var(--ease) infinite;
+}
+
+@keyframes how-part {
+	0%,
+	15% {
+		transform: translateX(var(--from-x));
+	}
+
+	35%,
+	88% {
+		transform: none;
+	}
+
+	100% {
+		transform: translateX(var(--from-x));
+	}
+}
+
+.join {
+	animation: how-join var(--t-loop) var(--ease) infinite;
+}
+
+@keyframes how-join {
+	0%,
+	32% {
+		opacity: 0;
+		transform: translateY(var(--space-32));
+	}
+
+	52%,
+	84% {
+		opacity: 1;
+		transform: none;
+	}
+
+	88%,
+	100% {
+		opacity: 0;
+		transform: none;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.tile,
+	.fill,
+	.sum {
+		animation: none;
+	}
+}
+
+:host-context([data-motion="reduced"]) .tile,
+:host-context([data-motion="reduced"]) .fill,
+:host-context([data-motion="reduced"]) .sum {
+	animation: none;
+}

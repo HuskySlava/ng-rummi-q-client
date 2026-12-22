@@ -81,7 +81,6 @@ describe("lobby view", () => {
 	it("has a text for each final error, and none for others", () => {
 		expect(finalErrorText("lobby_full")).toBe("This game is full.");
 		expect(finalErrorText("game_in_progress")).toBe("This game has already started.");
-		expect(finalErrorText("not_found")).toBe("No game with this code.");
 		expect(finalErrorText("not_ready")).toBeNull();
 	});
 });

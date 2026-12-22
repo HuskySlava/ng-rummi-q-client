@@ -48,7 +48,7 @@ The theme follows the system (`prefers-color-scheme`). A setting can force light
 - Shadows: `--shadow-1: 0 1px 2px rgb(0 0 0 / .12)`, `--shadow-2: 0 6px 16px rgb(0 0 0 / .16)`, `--shadow-3: 0 18px 40px rgb(0 0 0 / .28)` (a lifted tile, dialogs).
 
 ## The tile
-- Ratio 3:4. Width from `--tile-w` (default 44 px; 36 px on small screens; 56 px on large ones). Radius 18% of the width.
+- Ratio 3:4. Width from `--tile-w` (default 44 px; 36 px on small screens; 56 px on large ones). The setting "Larger" takes the next size up: 56 px, 44 px and 68 px. Radius 18% of the width.
 - Face `--tile-face`, 1 px `--tile-edge` border, `--shadow-1`. A 2 px lighter inner line at the top gives it thickness.
 - The number is centred in the upper two thirds, in the tile's colour, at 52% of the tile's width.
 - Below the number is the colour mark, 16% of the width, in the same colour: **red = circle, blue = square, black = triangle, purple = diamond.**
@@ -60,6 +60,7 @@ The theme follows the system (`prefers-color-scheme`). A setting can force light
 - Middle: the table. Melds wrap in rows with 16 px between melds. An empty table says "Drag tiles here to start a meld".
 - Bottom: my rack, two rows, on a `--surface` shelf. Right of it: the main button, which is **Draw** until I have moved a tile and **End turn** after, plus **Undo** and **Sort**.
 - The main button is `--accent`. Only one accent button is ever on a screen.
+- A tip of the first game is a small `--surface` card with `--shadow-2`, next to what it is about and never over it. One at a time, with "Got it" and "Skip tips". It takes no focus, lets taps through, and hides while a tile is held or a dialog is open.
 
 ## Motion
 - Durations: `--t-fast: 120ms` (hover, press), `--t-base: 220ms` (a tile settling, panels), `--t-slow: 420ms` (deal, screen changes).
@@ -70,7 +71,8 @@ The theme follows the system (`prefers-color-scheme`). A setting can force light
 - Another player's move: their tiles fly from their pill to the table, 60 ms apart.
 - An invalid meld shakes 6 px, three times, in 300 ms.
 - A win: confetti from the top for 2.5 s, made with a canvas, in the four tile colours.
-- With `prefers-reduced-motion: reduce`, or the setting off: no travel, no shake, no confetti. Use a 120 ms fade.
+- An illustration in "How to play" repeats every `--t-loop: 4000ms`.
+- With `prefers-reduced-motion: reduce`, or the setting off: no travel, no shake, no confetti, no loops. Use a 120 ms fade. The setting puts `data-motion="reduced"` on `<html>`, so styles need a rule for both.
 
 ## Sound
 - Made with the Web Audio API. No audio files.

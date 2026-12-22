@@ -8,6 +8,7 @@ import { LobbyApi } from "../../shared/api/lobby-api";
 import type { LobbyInfo, LobbyStatus, SeatState, StateMessage } from "../../shared/api/protocol";
 import { SessionService } from "../../shared/api/session.service";
 import { FakeGameSocket, seat, waitingExample } from "../../shared/testing/fake-game-socket";
+import { fakeStorage } from "../../shared/testing/fake-storage";
 import { FakeWait, liveRegions } from "../../shared/testing/fake-wait";
 import { LobbyPage } from "./lobby-page";
 
@@ -50,7 +51,10 @@ describe("LobbyPage", () => {
 		socket = new FakeGameSocket();
 		lobbyInfo = vi.fn(() => Promise.resolve(INFO));
 		forget = vi.fn();
+		vi.stubGlobal("localStorage", fakeStorage());
 	});
+
+	afterEach(() => vi.unstubAllGlobals());
 
 	/** Opens the page through the router, as the app does. */
 	async function open(url = `/lobby/${CODE}`): Promise<void> {
@@ -407,21 +411,41 @@ describe("LobbyPage", () => {
 			// The question was asked during the last render, so its answer needs another round.
 			await settle();
 			expect(lobbyInfo).toHaveBeenCalledTimes(1);
-			expect(text("h1")).toBe("No game with this code.");
+			expect(text("h1")).toBe("There is no game at K7QM2P.");
+			expect(announced()).toMatch(/There is no game at K7QM2P\.$/);
+			expect(element.querySelector(".banner")).toBeNull();
+			expect(element.querySelector("app-seat-card")).toBeNull();
 			expect(socket.status()).toBe("closed");
+		});
+
+		it("notices it also after a later try", async () => {
+			await open();
+			await receive(0, [ADA]);
+			lobbyInfo.mockRejectedValue(ownError("network"));
+			socket.drop();
+			await settle();
+			await settle();
+			expect(text(".banner")).toBe("Reconnecting…");
+			lobbyInfo.mockRejectedValue(NOT_FOUND);
+			socket.drop();
+			await settle();
+			await settle();
+			expect(text("h1")).toBe("There is no game at K7QM2P.");
 		});
 
 		it("never connects to an unknown code", async () => {
 			lobbyInfo.mockRejectedValue(NOT_FOUND);
 			await open(`/lobby/${CODE}?bots=2`);
-			expect(text("h1")).toBe("No game with this code.");
+			expect(text("h1")).toBe("There is no game at K7QM2P.");
+			expect(text("rq-empty-state .text")).toBe("Check the code, or start a new game.");
 			expect(socket.calls).not.toContain(`connect ${CODE}`);
+			await press("Back to start");
+			expect(url()).toBe("/");
 		});
 
 		it.each([
 			["lobby_full", "This game is full."],
 			["game_in_progress", "This game has already started."],
-			["not_found", "No game with this code."],
 			["not_host", "The connection was lost."],
 		] as const)("ends with a message after %s", async (code, message) => {
 			await open();

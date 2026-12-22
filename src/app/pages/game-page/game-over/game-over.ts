@@ -12,6 +12,7 @@ import {
 import { Modal } from "../../../shared/a11y/modal";
 import { FRAMES } from "../../../shared/motion/frames";
 import { Avatar } from "../../../shared/ui/avatar/avatar";
+import { ENDED_AWAY_TEXT } from "../../room-shell/room-connection";
 import type { GameOverView } from "../game-view";
 import { CountUp } from "./count-up";
 
@@ -31,6 +32,8 @@ export class GameOver implements OnInit {
 	readonly result = input.required<GameOverView>();
 	/** Whether I may start the next game. */
 	readonly isHost = input(false);
+	/** Whether I missed the end. */
+	readonly endedAway = input(false);
 	/** Whether the scores count up when the sheet opens. */
 	readonly animateScores = input(false);
 	/** Whether nothing may move. A win then glows, because there is no confetti. */
@@ -51,7 +54,8 @@ export class GameOver implements OnInit {
 	/** Leave the game. */
 	readonly leave = output<void>();
 
-	private readonly title = viewChild.required<ElementRef<HTMLElement>>("title");
+	protected readonly endedAwayText = ENDED_AWAY_TEXT;
+	private readonly title =viewChild.required<ElementRef<HTMLElement>>("title");
 	private readonly count = new CountUp(inject(FRAMES));
 
 	constructor() {

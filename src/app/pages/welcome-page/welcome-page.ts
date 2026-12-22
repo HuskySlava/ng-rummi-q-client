@@ -16,13 +16,14 @@ import {
 } from "@angular/core";
 import { type Params, Router, RouterLink } from "@angular/router";
 import { AnnounceService } from "../../shared/a11y/announce.service";
-import { ApiError, toApiError } from "../../shared/api/api-error";
+import { ApiError, isUnreachable, toApiError } from "../../shared/api/api-error";
 import { LobbyApi } from "../../shared/api/lobby-api";
 import type { ErrorCode, TurnSeconds } from "../../shared/api/protocol";
 import { SessionService } from "../../shared/api/session.service";
 import { cleanLobbyCode, LOBBY_CODE_LENGTH } from "../../shared/lobby-code";
-import { SoundButton } from "../../shared/sound/sound-button/sound-button";
-import { ThemeButton } from "../../shared/theme/theme-button";
+import { SettingsSheet } from "../../shared/settings/settings-sheet";
+import { EmptyState } from "../../shared/ui/empty-state/empty-state";
+import { Icon } from "../../shared/ui/icon/icon";
 import { Logo } from "../../shared/ui/logo/logo";
 import { CodeField } from "./code-field/code-field";
 import { nameProblem } from "./player-name";
@@ -32,6 +33,7 @@ type Action = "bots" | "create" | "join";
 
 const TURN_SECONDS: TurnSeconds = 60;
 const BOTS = 2;
+const UNREACHABLE_TEXT = "Can't reach the game server.";
 
 /** What is wrong with a code, in our own words. */
 const CODE_ERRORS: Partial<Record<ApiError["code"], string>> = {
@@ -47,7 +49,7 @@ function codeError(code: ErrorCode): ApiError {
 /** The first screen: enter a name, then play with bots, create a game or join one. */
 @Component({
 	selector: "app-welcome-page",
-	imports: [CodeField, Logo, RouterLink, SoundButton, ThemeButton, TileDrift],
+	imports: [CodeField, EmptyState, Icon, Logo, RouterLink, SettingsSheet, TileDrift],
 	templateUrl: "./welcome-page.html",
 	styleUrl: "./welcome-page.css",
 	changeDetection: ChangeDetectionStrategy.OnPush,
@@ -66,7 +68,7 @@ export class WelcomePage {
 		transform: (value: unknown) => (typeof value === "string" ? cleanLobbyCode(value) : ""),
 	});
 
-	private readonly nameField = viewChild.required<ElementRef<HTMLInputElement>>("nameField");
+	private readonly nameField = viewChild<ElementRef<HTMLInputElement>>("nameField");
 
 	/** What the player typed. Until then the field follows the session. */
 	protected readonly draft = signal<string | null>(null);
@@ -80,15 +82,66 @@ export class WelcomePage {
 	protected readonly blocked = computed(() => this.busy() !== null || this.problem() !== null);
 	protected readonly error = signal<{ message: string; wrongCode: boolean } | null>(null);
 
-	/** The page "How to play" comes later; its link shows as soon as the route exists. */
-	protected readonly hasHowToPlay = this.router.config.some((route) => route.path === "how");
+	protected readonly settingsOpen = signal(false);
+
+	/** Set while the server can't be reached. It takes the place of the form. */
+	protected readonly unreachable = signal<{ readonly takeFocus: boolean } | null>(null);
+	protected readonly unreachableText = UNREACHABLE_TEXT;
+	/** Whether the server is being asked if it is there. */
+	private checking = false;
 
 	constructor() {
 		afterRenderEffect(() => {
 			if (this.join() !== "") {
-				this.nameField().nativeElement.focus();
+				this.nameField()?.nativeElement.focus();
 			}
 		});
+		// The form is there meanwhile: most of the time all is well.
+		void this.check().then((there) => {
+			// An action that runs finds out by itself.
+			if (!there && !this.destroyRef.destroyed && this.busy() === null) {
+				this.showUnreachable(this.formHasFocus());
+			}
+		});
+	}
+
+	/** Asks the server again, and brings the form back when it answers. */
+	protected async tryAgain(): Promise<void> {
+		if (this.checking) {
+			return;
+		}
+		const there = await this.check();
+		if (this.destroyRef.destroyed) {
+			return;
+		}
+		if (!there) {
+			this.announce.say(UNREACHABLE_TEXT);
+			return;
+		}
+		this.unreachable.set(null);
+		afterNextRender(() => this.nameField()?.nativeElement.focus(), { injector: this.injector });
+	}
+
+	/** Any answer at all means that the server is there. */
+	private async check(): Promise<boolean> {
+		this.checking = true;
+		try {
+			await this.api.health();
+			return true;
+		} catch (thrown) {
+			return !isUnreachable(toApiError(thrown));
+		} finally {
+			this.checking = false;
+		}
+	}
+
+	private showUnreachable(takeFocus: boolean): void {
+		this.unreachable.set({ takeFocus });
+		this.announce.say(UNREACHABLE_TEXT);
+	}
+
+	private formHasFocus(): boolean {
+		return this.document.activeElement?.closest(".actions") != null;
 	}
 
 	protected playWithBots(event: Event): Promise<void> {
@@ -147,7 +200,16 @@ export class WelcomePage {
 		try {
 			await work();
 		} catch (thrown) {
-			this.fail(action, toApiError(thrown));
+			const error = toApiError(thrown);
+			if (isUnreachable(error)) {
+				if (!this.destroyRef.destroyed) {
+					const active = this.document.activeElement;
+					// The pressed button lost the focus when it was disabled.
+					this.showUnreachable(this.formHasFocus() || active === this.document.body);
+				}
+				return;
+			}
+			this.fail(action, error);
 			if (pressed instanceof HTMLButtonElement) {
 				this.returnFocus(pressed);
 			}
@@ -197,9 +259,11 @@ export class WelcomePage {
 		const name = this.name().trim();
 		const player = this.session.player();
 		if (player && player.name !== name) {
-			this.session.forget();
+			// Keeps the old player when this fails.
+			await this.session.replacePlayer(name);
+		} else {
+			await this.session.ensurePlayer(name);
 		}
-		await this.session.ensurePlayer(name);
 	}
 
 	/** Goes to the lobby, unless the player has left this page in the meantime. */

@@ -64,7 +64,6 @@ export function botCount(raw: unknown): number {
 const FINAL_ERRORS: Partial<Record<ErrorCode, string>> = {
 	lobby_full: "This game is full.",
 	game_in_progress: "This game has already started.",
-	not_found: "No game with this code.",
 };
 
 /** Our own words for an error that ends the visit, or `null` when we have none. */

@@ -75,4 +75,31 @@ describe("the tile sizes in the styles", () => {
 		);
 		expect(sizes).toEqual(TILE_MAX.map(([, tile]) => tile));
 	});
+
+	it("are one step up with the setting for larger tiles, on every screen", async () => {
+		const css = await readText("src/styles/_tokens.css");
+		const steps = [36, 44, 56, 68];
+		const px = (step: string) =>
+			Number(new RegExp(`\\t--tile-w-${step}: (\\d+)px;`).exec(css)?.[1]);
+		const larger = [
+			...css.matchAll(/^\t?html\[data-tile-size="larger"\] \{\s*--tile-max: var\(--tile-w-(\w+)\);/gm),
+		].map((match) => px(match[1]));
+		const auto = [...css.matchAll(/^\t:root \{\s*--tile-max: var\(--tile-w-(\w+)\);/gm)].map((match) =>
+			px(match[1]),
+		);
+		expect(larger).toEqual([36, ...auto].map((size) => steps[steps.indexOf(size) + 1]));
+		expect(larger).toEqual([44, 56, 68, 44]);
+	});
+
+	it.each([
+		[14, 44],
+		[21, 44],
+		[24, 39],
+		[30, 30],
+	])("still fit on the smallest screen when they are larger: %i tiles", (tiles, expected) => {
+		const tile = tileWidth(344, tiles, 3, 44);
+		expect(tile).toBe(expected);
+		const columns = rackColumns(tiles, 3);
+		expect(columns * (tile + TILE_GAP) - TILE_GAP).toBeLessThanOrEqual(344);
+	});
 });

@@ -69,6 +69,7 @@ export class GameSocket implements OnDestroy {
 	private readonly currentStatus = signal<SocketStatus>("closed");
 	private readonly currentState = signal<StateMessage | null>(null);
 	private readonly currentError = signal<SocketError | null>(null);
+	private readonly currentDrops = signal(0);
 
 	/** The socket in use. Events from any other socket are ignored. */
 	private socket: WebSocket | null = null;
@@ -84,6 +85,8 @@ export class GameSocket implements OnDestroy {
 	readonly state = this.currentState.asReadonly();
 	/** The latest `error` message. */
 	readonly lastError = this.currentError.asReadonly();
+	/** Goes up when the connection is lost, and with every try to open it again that fails. */
+	readonly drops = this.currentDrops.asReadonly();
 
 	/** Connects to a lobby, instead of the current one if there is one. Needs a player. */
 	connect(code: string): void {
@@ -168,6 +171,7 @@ export class GameSocket implements OnDestroy {
 		this.stopTimers();
 		this.socket = null;
 		this.currentStatus.set("reconnecting");
+		this.currentDrops.update((count) => count + 1);
 		const base = RETRY_MS[Math.min(this.retries, RETRY_MS.length - 1)];
 		this.retries++;
 		const delay = Math.round(base * (0.8 + 0.4 * this.clock.random()));

@@ -39,6 +39,15 @@ const CALLS: readonly Call[] = [
 		answer: { code: "K7QM2P", status: "waiting", seats_taken: 2, seats_total: 4 },
 	},
 	{
+		name: "health",
+		run: (api) => api.health(),
+		method: "GET",
+		url: "/api/health",
+		body: null,
+		authorization: null,
+		answer: { ok: true },
+	},
+	{
 		name: "leaderboard",
 		run: (api) => api.leaderboard(),
 		method: "GET",

@@ -37,6 +37,11 @@ export function ownError(code: keyof typeof OWN_MESSAGES): ApiError {
 	return new ApiError(code, OWN_MESSAGES[code]);
 }
 
+/** Whether the server didn't answer, or is broken. Then only trying again later helps. */
+export function isUnreachable(error: ApiError): boolean {
+	return error.code === "network" || error.code === "internal";
+}
+
 /** Turns anything a server call can throw into an `ApiError`. */
 export function toApiError(error: unknown): ApiError {
 	if (error instanceof ApiError) {

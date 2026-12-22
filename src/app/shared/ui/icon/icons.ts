@@ -3,7 +3,10 @@ const SPEAKER = "M4 9.5v5h3.5l4.5 4v-13l-4.5 4z";
 /** Our own icons: one SVG path each, drawn as strokes on a 24 px grid. */
 export const ICONS = {
 	back: "M19 12H5M11 6l-6 6 6 6",
+	next: "M5 12h14M13 6l6 6-6 6",
 	menu: "M4 7h16M4 12h16M4 17h16",
+	settings:
+		"M4 7.5h8M18 7.5h2M4 16.5h2M12 16.5h8M18 7.5a3 3 0 0 1-6 0a3 3 0 0 1 6 0zM12 16.5a3 3 0 0 1-6 0a3 3 0 0 1 6 0z",
 	copy: "M10 8h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-8a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2zM16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2",
 	check: "M5 12.5l4.5 4.5L19 7.5",
 	close: "M6 6l12 12M18 6L6 18",

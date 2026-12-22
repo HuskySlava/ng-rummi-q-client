@@ -165,6 +165,30 @@ describe("SessionService", () => {
 			expect(savedPlayer()).toEqual(LINUS);
 		});
 
+		it("replaces it only once the new one is there", async () => {
+			const session = start();
+			expectCheck().flush({ player_id: "p_1", name: "Ada" });
+			const results = Promise.all([session.replacePlayer(" Linus "), session.replacePlayer("Linus")]);
+			const call = expectCreate();
+			expect(call.request.body).toEqual({ name: "Linus" });
+			expect(session.player()).toEqual(ADA);
+			expect(savedPlayer()).toEqual(ADA);
+			call.flush(LINUS);
+			expect(await results).toEqual([LINUS, LINUS]);
+			expect(session.player()).toEqual(LINUS);
+			expect(savedPlayer()).toEqual(LINUS);
+		});
+
+		it("keeps it when the new one can't be created", async () => {
+			const session = start();
+			expectCheck().flush({ player_id: "p_1", name: "Ada" });
+			const result = session.replacePlayer("Linus");
+			expectCreate().error(new ProgressEvent("error"));
+			await expect(result).rejects.toMatchObject({ code: "network" });
+			expect(session.player()).toEqual(ADA);
+			expect(savedPlayer()).toEqual(ADA);
+		});
+
 		it("does not bring back a player forgotten during the check", async () => {
 			const session = start();
 			session.forget();

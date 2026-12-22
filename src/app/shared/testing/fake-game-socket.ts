@@ -8,8 +8,9 @@ import { protocolExamples } from "./protocol-examples";
 /** For specs only: a `GameSocket` without a network. The spec plays the server. */
 export class FakeGameSocket implements Pick<
 	GameSocket,
-	"status" | "state" | "lastError" | "connect" | "send" | "close"
+	"status" | "state" | "lastError" | "drops" | "connect" | "send" | "close"
 > {
+	readonly drops = signal(0);
 	readonly status = signal<SocketStatus>("closed");
 	readonly state = signal<StateMessage | null>(null);
 	readonly lastError = signal<SocketError | null>(null);
@@ -46,6 +47,12 @@ export class FakeGameSocket implements Pick<
 	receive(state: StateMessage): void {
 		this.status.set("open");
 		this.state.set(state);
+	}
+
+	/** The connection is lost, or a try to open it again fails. */
+	drop(): void {
+		this.status.set("reconnecting");
+		this.drops.update((count) => count + 1);
 	}
 
 	/** The server refuses something. A final error also ends the connection. */

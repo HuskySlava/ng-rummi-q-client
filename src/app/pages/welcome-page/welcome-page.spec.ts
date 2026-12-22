@@ -1,11 +1,13 @@
 import { Component, signal } from "@angular/core";
 import { ComponentFixture, TestBed } from "@angular/core/testing";
-import { provideRouter, Router, type Routes, withComponentInputBinding } from "@angular/router";
+import { provideRouter, Router, withComponentInputBinding } from "@angular/router";
 import { RouterTestingHarness } from "@angular/router/testing";
 import { ApiError, ownError } from "../../shared/api/api-error";
 import { LobbyApi } from "../../shared/api/lobby-api";
 import type { LobbyCreated, LobbyInfo, PlayerCreated } from "../../shared/api/protocol";
 import { SessionService } from "../../shared/api/session.service";
+import { fakeDialog } from "../../shared/testing/fake-dialog";
+import { fakeStorage } from "../../shared/testing/fake-storage";
 import { FakeWait } from "../../shared/testing/fake-wait";
 import { ThemeService } from "../../shared/theme/theme-service";
 import { WelcomePage } from "./welcome-page";
@@ -32,7 +34,8 @@ describe("WelcomePage", () => {
 	const player = signal<PlayerCreated | null>(null);
 	/** Every call that matters, in order. */
 	let calls: string[];
-	let session: { ensurePlayer: ReturnType<typeof vi.fn>; forget: ReturnType<typeof vi.fn> };
+	let session: Record<"ensurePlayer" | "replacePlayer" | "forget", ReturnType<typeof vi.fn>>;
+	let health: ReturnType<typeof vi.fn<() => Promise<unknown>>>;
 	let createLobby: ReturnType<typeof vi.fn<(seconds: number) => Promise<LobbyCreated>>>;
 	let lobbyInfo: ReturnType<typeof vi.fn<(code: string) => Promise<LobbyInfo>>>;
 	let fixture: ComponentFixture<unknown>;
@@ -50,11 +53,19 @@ describe("WelcomePage", () => {
 				player.update((current) => current ?? { ...ADA, name });
 				return player();
 			}),
+			replacePlayer: vi.fn(async (name: string) => {
+				calls.push(`replace ${name}`);
+				player.set({ ...ADA, name });
+				return player();
+			}),
 			forget: vi.fn(() => {
 				calls.push("forget");
 				player.set(null);
 			}),
 		};
+		health = vi.fn(async () => ({ status: "ok" }));
+		fakeDialog();
+		vi.stubGlobal("localStorage", fakeStorage());
 		createLobby = vi.fn(async (seconds: number) => {
 			calls.push(`create ${seconds}`);
 			return { code: CODE };
@@ -65,8 +76,10 @@ describe("WelcomePage", () => {
 		});
 	});
 
+	afterEach(() => vi.unstubAllGlobals());
+
 	/** Opens the page through the router, as the app does. */
-	async function open(url = "/", more: Routes = []): Promise<void> {
+	async function open(url = "/"): Promise<void> {
 		TestBed.configureTestingModule({
 			providers: [
 				provideRouter(
@@ -74,12 +87,11 @@ describe("WelcomePage", () => {
 						{ path: "", component: WelcomePage },
 						{ path: "lobby/:code", component: Blank },
 						{ path: "leaderboard", component: Blank },
-						...more,
 					],
 					withComponentInputBinding(),
 				),
 				{ provide: SessionService, useValue: { ...session, player } },
-				{ provide: LobbyApi, useValue: { createLobby, lobbyInfo } },
+				{ provide: LobbyApi, useValue: { createLobby, health, lobbyInfo } },
 				{ provide: ThemeService, useValue: { theme: signal("system"), set: vi.fn() } },
 				speech.provider,
 			],
@@ -139,23 +151,84 @@ describe("WelcomePage", () => {
 			expectOneAccent();
 		});
 
-		it("has buttons for the sound and the theme", async () => {
+		it("has one button for the settings, which opens the sheet", async () => {
 			await open();
 			const labels = [...element.querySelectorAll(".settings button")].map((one) =>
 				one.getAttribute("aria-label"),
 			);
-			expect(labels).toEqual(["Sound", "Theme: system"]);
+			expect(labels).toEqual(["Settings"]);
+			expect(element.querySelector("dialog")).toBeNull();
+			element.querySelector<HTMLButtonElement>(".settings button")?.click();
+			await settle();
+			expect(element.querySelector("rq-settings-sheet dialog h2")?.textContent).toBe("Settings");
+			element.querySelector<HTMLButtonElement>('dialog [aria-label="Close"]')?.click();
+			await settle();
+			expect(element.querySelector("dialog")).toBeNull();
 		});
 
-		it("links to the leaderboard, and to How to play only when the page exists", async () => {
-			const links = () =>
-				[...element.querySelectorAll("nav a")].map((link) => link.getAttribute("href"));
+		it("links to the leaderboard and to How to play", async () => {
 			await open();
-			expect(links()).toEqual(["/leaderboard"]);
+			const links = [...element.querySelectorAll("nav a")];
+			expect(links.map((link) => link.getAttribute("href"))).toEqual(["/leaderboard", "/how"]);
+		});
+	});
 
-			TestBed.resetTestingModule();
-			await open("/", [{ path: "how", component: Blank }]);
-			expect(links()).toEqual(["/leaderboard", "/how"]);
+	describe("without a server", () => {
+		const TEXT = "Can't reach the game server.";
+		const lost = () => element.querySelector("rq-empty-state h2")?.textContent;
+		const retry = async () => {
+			element.querySelector<HTMLButtonElement>("rq-empty-state button")?.click();
+			await settle();
+		};
+
+		it("shows the form while it asks", async () => {
+			health.mockReturnValue(deferred<unknown>().promise);
+			await open();
+			expect(lost()).toBeUndefined();
+			expect(enabled()).toEqual(["Play with bots", "Create a game"]);
+		});
+
+		it.each(["network", "internal"] as const)("says so after a %s error", async (code) => {
+			health.mockRejectedValue(ownError(code));
+			await open();
+			expect(lost()).toBe(TEXT);
+			expect(speech.heard()).toBe(TEXT);
+			expect(element.querySelector(".card")).toBeNull();
+			expect(element.querySelectorAll("nav a").length).toBe(2);
+			expect(element.querySelector(".settings button")).not.toBeNull();
+			expect(element.querySelectorAll(".btn-accent").length).toBe(1);
+		});
+
+		it("tries again, and brings the form back with the focus on the name", async () => {
+			health.mockRejectedValue(ownError("network"));
+			await open(`/?join=${CODE}`);
+			speech.heard();
+			await retry();
+			expect(health).toHaveBeenCalledTimes(2);
+			expect(lost()).toBe(TEXT);
+			expect(speech.heard()).toBe(TEXT);
+
+			health.mockResolvedValue({ status: "ok" });
+			await retry();
+			expect(lost()).toBeUndefined();
+			expect(document.activeElement).toBe(nameField());
+			expect(codeField().value).toBe(CODE);
+			expect(enabled()).toEqual(["Play with bots", "Create a game", "Join"]);
+		});
+
+		it("asks once at a time", async () => {
+			health.mockRejectedValue(ownError("network"));
+			await open();
+			health.mockReturnValue(deferred<unknown>().promise);
+			await retry();
+			await retry();
+			expect(health).toHaveBeenCalledTimes(2);
+		});
+
+		it("takes any other answer for a server that is there", async () => {
+			health.mockRejectedValue(ownError("rate_limited"));
+			await open();
+			expect(lost()).toBeUndefined();
 		});
 	});
 
@@ -218,7 +291,7 @@ describe("WelcomePage", () => {
 			await open();
 			await type(nameField(), " Linus ");
 			await press("Create a game");
-			expect(calls).toEqual(["forget", "ensure Linus", "create 60"]);
+			expect(calls).toEqual(["replace Linus", "create 60"]);
 		});
 
 		it("keeps the player when only spaces were added", async () => {
@@ -277,11 +350,11 @@ describe("WelcomePage", () => {
 			expect(codeField().hasAttribute("aria-invalid")).toBe(false);
 		});
 
-		it("shows a network error without blaming the code, and can try again", async () => {
-			lobbyInfo.mockRejectedValueOnce(ownError("network"));
+		it("shows another error without blaming the code, and can try again", async () => {
+			lobbyInfo.mockRejectedValueOnce(ownError("rate_limited"));
 			await open();
 			await type(codeField(), CODE);
-			expect(alert()).toBe(ownError("network").message);
+			expect(alert()).toBe(ownError("rate_limited").message);
 			expect(codeField().hasAttribute("aria-invalid")).toBe(false);
 
 			await press("Join");
@@ -373,10 +446,10 @@ describe("WelcomePage", () => {
 			await press("Create a game");
 			// A browser takes the focus from a disabled button; jsdom doesn't.
 			button("Create a game").blur();
-			answer.reject(ownError("network"));
+			answer.reject(ownError("rate_limited"));
 			await settle();
 
-			expect(alert()).toBe(ownError("network").message);
+			expect(alert()).toBe(ownError("rate_limited").message);
 			expect(element.querySelector(".spinner")).toBeNull();
 			expect(document.activeElement).toBe(button("Create a game"));
 
@@ -390,9 +463,26 @@ describe("WelcomePage", () => {
 			await open();
 			await press("Create a game");
 			nameField().focus();
-			answer.reject(ownError("network"));
+			answer.reject(ownError("rate_limited"));
 			await settle();
 			expect(document.activeElement).toBe(nameField());
+		});
+
+		it("says when the server is gone, with the focus, and keeps the name", async () => {
+			createLobby.mockRejectedValueOnce(ownError("network"));
+			await open();
+			await type(nameField(), "Linus");
+			button("Create a game").focus();
+			await press("Create a game");
+			const heading = element.querySelector("rq-empty-state h2");
+			expect(heading?.textContent).toBe("Can't reach the game server.");
+			expect(document.activeElement).toBe(heading);
+			expect(alert()).toBe("");
+			element.querySelector<HTMLButtonElement>("rq-empty-state button")?.click();
+			await settle();
+			expect(nameField().value).toBe("Linus");
+			await press("Create a game");
+			expect(url()).toBe("/lobby/K7QM2P");
 		});
 
 		it("forgets a player the server doesn't know, but keeps the name", async () => {

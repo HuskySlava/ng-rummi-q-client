@@ -1,0 +1,5 @@
+:host {
+	display: flex;
+	min-height: 100dvh;
+	padding-top: var(--safe-top);
+}

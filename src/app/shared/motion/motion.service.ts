@@ -87,7 +87,9 @@ export class MotionService {
 	private readonly injector = inject(Injector);
 	private readonly settings = inject(SettingsService);
 
-	private readonly systemReduced = signal(false);
+	private readonly systemAsks = signal(false);
+	/** Whether the device asks for reduced motion. The setting can't turn that off. */
+	readonly systemReduced = this.systemAsks.asReadonly();
 	/** Whether to fade instead of travel: the system or the player asks for it. */
 	readonly reduced = computed(() => this.systemReduced() || this.settings.motion() === "off");
 
@@ -103,7 +105,7 @@ export class MotionService {
 		// `matchMedia` is missing where nothing is drawn, such as in specs.
 		const query = this.document.defaultView?.matchMedia?.("(prefers-reduced-motion: reduce)");
 		if (query) {
-			const update = () => this.systemReduced.set(query.matches);
+			const update = () => this.systemAsks.set(query.matches);
 			update();
 			query.addEventListener("change", update);
 			destroyRef.onDestroy(() => query.removeEventListener("change", update));
