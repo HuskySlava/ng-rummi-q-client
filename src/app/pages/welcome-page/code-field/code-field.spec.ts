@@ -1,4 +1,8 @@
 import { ComponentFixture, TestBed } from "@angular/core/testing";
+import { ANIMATOR } from "../../../shared/motion/animator";
+import { SettingsService } from "../../../shared/services/settings.service";
+import { FakeAnimator } from "../../../shared/testing/fake-animator";
+import { fakeStorage } from "../../../shared/testing/fake-storage";
 import { CodeField } from "./code-field";
 
 describe("CodeField", () => {
@@ -6,8 +10,11 @@ describe("CodeField", () => {
 	let element: HTMLElement;
 	let field: HTMLInputElement;
 	let completed: string[];
+	let animator: FakeAnimator;
 
 	beforeEach(async () => {
+		animator = new FakeAnimator();
+		TestBed.configureTestingModule({ providers: [{ provide: ANIMATOR, useValue: animator }] });
 		fixture = TestBed.createComponent(CodeField);
 		completed = [];
 		fixture.componentInstance.completed.subscribe((code) => completed.push(code));
@@ -125,6 +132,45 @@ describe("CodeField", () => {
 		expect(field.readOnly).toBe(true);
 		await paste("K7QM2P");
 		expect(field.value).toBe("");
+	});
+
+	describe("bounces", () => {
+		const bounced = () => animator.all.map((one) => boxes().indexOf(one.element));
+
+		it("each box that is filled by typing", async () => {
+			await type("K");
+			await type("K7");
+			expect(bounced()).toEqual([0, 1]);
+			expect(animator.all[0].frames.map((frame) => frame["transform"])).toEqual([
+				"none",
+				"translateY(-2px)",
+				"none",
+			]);
+			await type("K");
+			expect(bounced()).toEqual([0, 1]);
+		});
+
+		it("only the new boxes of a paste", async () => {
+			await type("K7");
+			animator.clear();
+			await paste("K7QM2P");
+			expect(bounced()).toEqual([2, 3, 4, 5]);
+		});
+
+		it("nothing when the parent sets the code", async () => {
+			fixture.componentRef.setInput("value", "K7QM2P");
+			await fixture.whenStable();
+			expect(bounced()).toEqual([]);
+		});
+
+		it("nothing under reduced motion", async () => {
+			vi.stubGlobal("localStorage", fakeStorage());
+			TestBed.inject(SettingsService).setMotion("off");
+			await type("K7");
+			expect(bounced()).toEqual([]);
+			document.documentElement.removeAttribute("data-motion");
+			vi.unstubAllGlobals();
+		});
 	});
 
 	it("marks a wrong code", async () => {

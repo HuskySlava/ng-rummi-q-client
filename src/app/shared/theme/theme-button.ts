@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from "@angular/core";
+import { TEXT } from "../text";
 import { Icon } from "../ui/icon/icon";
 import type { IconName } from "../ui/icon/icons";
 import { type Theme, ThemeService } from "./theme-service";
@@ -17,7 +18,7 @@ const THEMES: Record<Theme, { readonly icon: IconName; readonly next: Theme }> =
 		<button
 			type="button"
 			class="btn btn-ghost"
-			[attr.aria-label]="'Theme: ' + theme()"
+			[attr.aria-label]="label + ': ' + theme()"
 			(click)="change()"
 		>
 			<rq-icon [name]="icon()" />
@@ -28,6 +29,7 @@ const THEMES: Record<Theme, { readonly icon: IconName; readonly next: Theme }> =
 export class ThemeButton {
 	private readonly service = inject(ThemeService);
 
+	protected readonly label = TEXT.settings.theme;
 	protected readonly theme = this.service.theme;
 	protected readonly icon = computed(() => THEMES[this.theme()].icon);
 

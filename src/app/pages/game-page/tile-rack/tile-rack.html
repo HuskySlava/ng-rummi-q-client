@@ -1,5 +1,10 @@
 <!-- An application, or a screen reader would keep the arrow keys for itself. -->
-<div role="application" aria-label="Your tiles" aria-describedby="keys-help" rqRovingFocus="">
+<div
+	role="application"
+	[attr.aria-label]="words.yourTiles"
+	aria-describedby="keys-help"
+	rqRovingFocus=""
+>
 	<ul
 		class="rows"
 		role="list"
@@ -47,7 +52,7 @@
 	<app-tile-gap
 		class="end"
 		[rqDropZone]="{ kind: 'rack', index: tiles().length }"
-		label="Put at the end of the rack"
+		[label]="words.rackEnd"
 		[tiles]="[last()]"
 		(insert)="rackPress.emit(null)"
 		(extend)="extend($event, last(), null)"

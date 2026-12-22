@@ -13,6 +13,7 @@ import {
 	viewChild,
 } from "@angular/core";
 import { inviteLink } from "../../../shared/lobby-code";
+import { TEXT } from "../../../shared/text";
 import { Icon } from "../../../shared/ui/icon/icon";
 
 const COPIED_MS = 2000;
@@ -36,6 +37,7 @@ export class Invite {
 	private readonly linkField = viewChild<ElementRef<HTMLInputElement>>("linkField");
 	private timer: ReturnType<typeof setTimeout> | undefined;
 
+	protected readonly words = TEXT.lobby;
 	/** `null` when the code isn't valid. Then there is nothing to share. */
 	protected readonly link = computed(() =>
 		inviteLink(this.document.location.origin, this.code()),
@@ -73,7 +75,7 @@ export class Invite {
 
 	protected async share(link: string): Promise<void> {
 		try {
-			await navigator.share({ title: "Rummi Q", url: link });
+			await navigator.share({ title: TEXT.appName, url: link });
 		} catch (error) {
 			// Closing the share sheet is a choice, not a failure.
 			if (!(error instanceof DOMException && error.name === "AbortError")) {

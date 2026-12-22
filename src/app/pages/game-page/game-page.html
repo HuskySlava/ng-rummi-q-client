@@ -1,11 +1,11 @@
 @if (view() === "game") {
-	<a class="skip-link" href="#rack" (click)="skipToRack($event)">Skip to your rack</a>
+	<a class="skip-link" href="#rack" (click)="skipToRack($event)">{{ words.skipToRack }}</a>
 }
 @if (notice.text(); as text) {
 	<p class="banner">{{ text }}</p>
 }
 @if (news.banner()) {
-	<p class="rq-turn-banner" animate.leave="leaving">Your turn</p>
+	<p class="rq-turn-banner" animate.leave="leaving">{{ yourTurn }}</p>
 }
 
 @switch (view()) {
@@ -13,7 +13,7 @@
 		@if (gone()) {
 			<rq-empty-state
 				takeFocus
-				actionLabel="Back to start"
+				[actionLabel]="common.backToStart"
 				[heading]="failure() ?? ''"
 				[text]="goneHelp()"
 				(action)="goHome()"
@@ -23,18 +23,18 @@
 		}
 	}
 	@case ("connecting") {
-		<div class="message">
-			<h1>Connecting…</h1>
-			<button type="button" class="btn" (click)="leave()">Leave</button>
+		<div class="message wait">
+			<h1>{{ common.connecting }}</h1>
+			<button type="button" class="btn" (click)="leave()">{{ common.leave }}</button>
 		</div>
 	}
 	@case ("lobby") {
-		<div class="message"><h1>Opening the lobby…</h1></div>
+		<div class="message wait"><h1>{{ words.opening }}</h1></div>
 	}
 	@case ("game") {
-		<header class="bar" role="region" aria-label="Top bar" data-motion-zone="bar">
-			<h1 class="visually-hidden">Rummi Q</h1>
-			<ul class="players" role="list" aria-label="Other players">
+		<header class="bar" role="region" [attr.aria-label]="words.topBar" data-motion-zone="bar">
+			<h1 class="visually-hidden">{{ appName }}</h1>
+			<ul class="players" role="list" [attr.aria-label]="words.otherPlayers">
 				@for (player of store.opponents(); track player.seat) {
 					<li class="player" [attr.data-motion-place]="'seat-' + player.seat">
 						<app-player-pill
@@ -47,8 +47,8 @@
 				}
 			</ul>
 			<p class="pool">
-				<span class="visually-hidden">Pool</span>
-				<rq-tile-stack data-motion-place="pool" [count]="store.pool()" />
+				<span class="visually-hidden">{{ words.pool }}</span>
+				<rq-tile-stack dips data-motion-place="pool" [count]="store.pool()" />
 			</p>
 			<app-game-menu
 				[canReset]="store.canUndo()"
@@ -68,16 +68,12 @@
 		</p>
 
 		<!-- The table and the rack are described by it. -->
-		<p id="keys-help" hidden>
-			Arrow keys move between tiles. Space picks a tile up: then the arrow keys choose a place, Space
-			drops the tile and Escape cancels. Shift and Space select more tiles. Shift and Enter split a
-			meld before a tile.
-		</p>
+		<p id="keys-help" hidden>{{ keysHelp }}</p>
 
 		<app-game-table
 			class="table"
 			role="region"
-			aria-label="Table"
+			[attr.aria-label]="words.table"
 			data-motion-zone="table"
 			[class.dimmed]="shownResult()"
 			[attr.inert]="shownResult() ? '' : null"
@@ -121,7 +117,7 @@
 				id="rack"
 				class="rack"
 				role="region"
-				aria-label="Rack"
+				[attr.aria-label]="words.rack"
 				data-motion-zone="rack"
 				[rqDropZone]="{ kind: 'rack' }"
 				[tiles]="rack()"
@@ -134,7 +130,7 @@
 			@if (!store.result()) {
 				<app-turn-controls
 					role="region"
-					aria-label="Actions"
+					[attr.aria-label]="words.actions"
 					[action]="store.mainAction()"
 					[firstMeld]="store.firstMeld()"
 					[canUndo]="store.canUndo()"
@@ -150,9 +146,9 @@
 					(hint)="run('hint')"
 				/>
 			} @else if (resultClosed()) {
-				<div class="result" role="region" aria-label="Actions">
+				<div class="result" role="region" [attr.aria-label]="words.actions">
 					<button type="button" class="btn btn-accent btn-lg" (click)="resultClosed.set(false)">
-						Show result
+						{{ words.showResult }}
 					</button>
 				</div>
 			}
@@ -180,9 +176,9 @@
 
 @if (store.drawQuestion()) {
 	<rq-confirm-dialog
-		question="Take your tiles back and draw?"
-		yesLabel="Take back and draw"
-		noLabel="Keep playing"
+		[question]="words.drawQuestion"
+		[yesLabel]="words.drawYes"
+		[noLabel]="words.drawNo"
 		(answer)="store.answerDraw($event)"
 	/>
 }

@@ -147,7 +147,7 @@
 
 @keyframes game-over-wait {
 	to {
-		visibility: visible;
+		opacity: 1;
 	}
 }
 

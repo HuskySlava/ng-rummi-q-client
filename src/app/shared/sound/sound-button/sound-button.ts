@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, inject } from "@angular/core";
+import { TEXT } from "../../text";
 import { Icon } from "../../ui/icon/icon";
 import { SoundService } from "../sound.service";
 
@@ -11,7 +12,7 @@ import { SoundService } from "../sound.service";
 			type="button"
 			role="switch"
 			class="btn btn-ghost"
-			aria-label="Sound"
+			[attr.aria-label]="label"
 			[attr.aria-checked]="on()"
 			(click)="toggle()"
 		>
@@ -23,6 +24,7 @@ import { SoundService } from "../sound.service";
 export class SoundButton {
 	private readonly service = inject(SoundService);
 
+	protected readonly label = TEXT.common.sound;
 	protected readonly on = this.service.on;
 
 	protected toggle(): void {

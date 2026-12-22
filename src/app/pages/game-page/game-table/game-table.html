@@ -1,5 +1,5 @@
 @if (melds().length === 0) {
-	<p class="empty" data-motion-key="empty">Drag tiles here to start a meld</p>
+	<p class="empty" data-motion-key="empty">{{ words.empty }}</p>
 }
 <div class="melds">
 	@if (melds().length > 0) {
@@ -7,12 +7,12 @@
 		<div
 			class="list"
 			role="application"
-			aria-label="Melds"
+			[attr.aria-label]="words.melds"
 			aria-describedby="keys-help"
 			rqRovingFocus=".meld"
 		>
-			<ul class="list" role="list" aria-label="Melds on the table">
-				@for (meld of melds(); track meld.index) {
+			<ul class="list" role="list" [attr.aria-label]="words.meldsOnTable">
+				@for (meld of melds(); track meld.key) {
 					<li class="item">
 						<app-table-meld
 							[tiles]="meld.tiles"
@@ -45,7 +45,7 @@
 			data-motion-key="new-meld"
 			[rqDropZone]="{ kind: 'newMeld' }"
 			(click)="newMeld.emit()"
-			>New meld</button
+			>{{ words.newMeld }}</button
 		>
 	}
 </div>

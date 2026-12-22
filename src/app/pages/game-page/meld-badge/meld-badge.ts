@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, input } from "@angular/core";
 import type { MeldBadge as Badge } from "../../../game/badges";
+import { TEXT } from "../../../shared/text";
 import { Icon } from "../../../shared/ui/icon/icon";
 
 /**
@@ -30,6 +31,6 @@ export class MeldBadge {
 
 	protected readonly label = computed(() => {
 		const badge = this.badge();
-		return badge.kind === "value" ? `Worth ${badge.value}` : badge.label;
+		return badge.kind === "value" ? TEXT.table.worth(badge.value) : badge.label;
 	});
 }

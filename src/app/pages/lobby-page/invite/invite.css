@@ -5,6 +5,11 @@
 	gap: var(--space-8);
 }
 
+/* Wide enough for both of its labels, so nothing moves when they change. */
+.copy {
+	min-width: calc(var(--space-48) * 4);
+}
+
 .link {
 	flex-basis: 100%;
 }

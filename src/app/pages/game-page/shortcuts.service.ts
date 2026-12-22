@@ -1,4 +1,5 @@
 import { DestroyRef, DOCUMENT, inject, Injectable } from "@angular/core";
+import { TEXT } from "../../shared/text";
 import { DragService } from "./drag/drag.service";
 
 /** What a key does in the game. */
@@ -16,13 +17,17 @@ export interface Shortcut {
 
 /** All keys of the game, in the order of the menu. */
 export const SHORTCUTS: readonly Shortcut[] = [
-	{ action: "draw", key: "d", keyLabel: "D", label: "Draw" },
-	{ action: "end", key: "Enter", keyLabel: "Enter", label: "End turn" },
-	{ action: "undo", key: "z", keyLabel: "Z", label: "Undo" },
-	{ action: "sort", key: "s", keyLabel: "S", label: "Sort" },
-	{ action: "hint", key: "h", keyLabel: "H", label: "Hint" },
-	{ action: "clear", key: "Escape", keyLabel: "Esc", label: "Clear selection" },
+	shortcut("draw", "d"),
+	shortcut("end", "Enter"),
+	shortcut("undo", "z"),
+	shortcut("sort", "s"),
+	shortcut("hint", "h"),
+	shortcut("clear", "Escape"),
 ];
+
+function shortcut(action: ShortcutAction, key: string): Shortcut {
+	return { action, key, keyLabel: TEXT.keys[action], label: TEXT.actions[action] };
+}
 
 const TEXT_FIELDS = 'input, textarea, select, [contenteditable]:not([contenteditable="false"])';
 const CONTROLS = 'button, a[href], summary, [role="button"]';

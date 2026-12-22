@@ -2,14 +2,13 @@ import { computed, DestroyRef, inject, Injectable, linkedSignal, signal } from "
 import { findHint, type Hint } from "../../game/hint";
 import { meldNumber, tileNames } from "../../game/spoken";
 import type { TileId } from "../../game/tiles";
+import { TEXT } from "../../shared/text";
 import { GameStore } from "./game-store";
 
 /** How long a hint is shown. */
 export const HINT_SHOWN_MS = 3000;
 /** How long after a hint the next one can come. */
 export const HINT_COOLDOWN_MS = 5000;
-
-const NO_MOVE = "No move found. Draw a tile.";
 
 /** Suggests a move for a moment, and moves nothing. For one game screen. */
 @Injectable()
@@ -35,7 +34,7 @@ export class HintService {
 	/** What to say when there is no suggestion, or an empty text. */
 	readonly message = computed(() => {
 		const result = this.result();
-		return result && !result.hint ? NO_MOVE : "";
+		return result && !result.hint ? TEXT.hints.none : "";
 	});
 	/** The same for a screen reader: the suggestion in words, or that there is none. */
 	readonly announcement = computed(() => {
@@ -45,8 +44,8 @@ export class HintService {
 		}
 		const names = tileNames(suggested(hint));
 		return hint.kind === "extend"
-			? `Hint: ${names} fits meld ${meldNumber(this.store.draft()?.melds ?? [], hint.meld)}`
-			: `Hint: ${names}`;
+			? TEXT.hints.extend(names, meldNumber(this.store.draft()?.melds ?? [], hint.meld))
+			: TEXT.hints.meld(names);
 	});
 	/** Whether the last hint was so recent that there is no new one yet. */
 	readonly coolingDown = this.cooling.asReadonly();

@@ -73,7 +73,7 @@
 							(click)="splitHere(i)"
 							(keydown.escape)="cancelSplit(i, $event)"
 						>
-							Split here
+							{{ words.splitHere }}
 						</button>
 					}
 				</li>
@@ -85,7 +85,7 @@
 				type="button"
 				class="line"
 				tabindex="-1"
-				aria-label="Move this meld"
+				[attr.aria-label]="words.moveMeld"
 				(pointerdown)="drag?.pressMeld(index(), tiles(), line, $event)"
 				(click)="linePress.emit()"
 			></button>

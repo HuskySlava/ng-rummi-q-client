@@ -139,6 +139,15 @@ describe("moveTile", () => {
 		expect(moveTile(start, tile, to)).toBe(start);
 	});
 
+	it("keeps the lists of the melds that it doesn't change", () => {
+		const table = draftOf("k01a", [RUN, GROUP, "b11a k11a p11a"]);
+		const next = play(table, ["r05b", at(0, 0)]);
+		expect(next.melds[2]).toBe(table.melds[2]);
+		expect(next.melds[0]).not.toBe(table.melds[0]);
+		const added = play(table, ["k01a", NEW_MELD]);
+		expect(added.melds.slice(0, 3).every((meld, i) => meld === table.melds[i])).toBe(true);
+	});
+
 	it("does nothing for a lone tile to a new meld", () => {
 		const draft = play(start, ["r08a", NEW_MELD]);
 		expect(moveTile(draft, "r08a", NEW_MELD)).toBe(draft);

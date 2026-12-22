@@ -6,12 +6,15 @@ import {
 	ElementRef,
 	inject,
 	input,
+	linkedSignal,
 	output,
 } from "@angular/core";
 import type { MeldBadge } from "../../../game/badges";
 import type { Table } from "../../../game/draft";
+import { type KeyedTable, keyMelds, NO_KEYS } from "../../../game/meld-keys";
 import type { TileId } from "../../../game/tiles";
 import { RovingFocus } from "../../../shared/a11y/roving-focus";
+import { TEXT } from "../../../shared/text";
 import { DragService } from "../drag/drag.service";
 import { DropZone } from "../drag/drop-zone";
 import type { MeldEnd } from "../game-view";
@@ -56,9 +59,16 @@ export class GameTable {
 	/** The place for a new meld was pressed. */
 	readonly newMeld = output<void>();
 
+	protected readonly words = TEXT.table;
+
+	/** Keeps an element for each meld, also when the melds before it go or it gets another index. */
+	private readonly keyed = linkedSignal<Table, KeyedTable>({
+		source: this.table,
+		computation: (table, previous) => keyMelds(previous?.value ?? NO_KEYS, table),
+	});
 	protected readonly melds = computed(() =>
-		this.table()
-			.map((tiles, index) => ({ tiles, index }))
+		this.keyed()
+			.melds.map((meld, index) => ({ ...meld, index }))
 			.filter((meld) => meld.tiles.length > 0)
 			.map((meld, shown) => ({ ...meld, number: shown + 1 })),
 	);

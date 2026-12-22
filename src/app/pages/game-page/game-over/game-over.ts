@@ -11,10 +11,10 @@ import {
 } from "@angular/core";
 import { Modal } from "../../../shared/a11y/modal";
 import { FRAMES } from "../../../shared/motion/frames";
+import { TEXT } from "../../../shared/text";
 import { Avatar } from "../../../shared/ui/avatar/avatar";
 import { MessageText } from "../../../shared/ui/message/message";
 import { PlayerName } from "../../../shared/ui/player-name/player-name";
-import { ENDED_AWAY_TEXT } from "../../room-shell/room-connection";
 import type { GameOverView } from "../game-view";
 import { CountUp } from "./count-up";
 
@@ -56,8 +56,10 @@ export class GameOver implements OnInit {
 	/** Leave the game. */
 	readonly leave = output<void>();
 
-	protected readonly endedAwayText = ENDED_AWAY_TEXT;
-	private readonly title =viewChild.required<ElementRef<HTMLElement>>("title");
+	protected readonly words = TEXT.result;
+	protected readonly common = TEXT.common;
+	protected readonly endedAwayText = TEXT.lobbyErrors.endedAway;
+	private readonly title = viewChild.required<ElementRef<HTMLElement>>("title");
 	private readonly count = new CountUp(inject(FRAMES));
 
 	constructor() {

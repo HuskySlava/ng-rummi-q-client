@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, inject } from "@angular/core";
+import { TEXT } from "../../text";
 import { MessageText } from "../message/message";
 import { ToastService } from "./toast.service";
 
@@ -10,7 +11,12 @@ import { ToastService } from "./toast.service";
 		@if (toasts.toast(); as toast) {
 			<!-- A new message is a new element, so it fades in again. -->
 			@for (one of [toast]; track one.id) {
-				<button type="button" class="toast" title="Dismiss" (click)="toasts.dismiss()">
+				<button
+					type="button"
+					class="toast press"
+					[title]="dismissText"
+					(click)="toasts.dismiss()"
+				>
 					<rq-message [message]="one.text" />
 				</button>
 			}
@@ -21,4 +27,5 @@ import { ToastService } from "./toast.service";
 })
 export class Toast {
 	protected readonly toasts = inject(ToastService);
+	protected readonly dismissText = TEXT.common.dismiss;
 }

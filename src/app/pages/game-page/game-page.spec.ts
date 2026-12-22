@@ -390,8 +390,8 @@ describe("GamePage", () => {
 		await click(tile("k01a"));
 		await click(button("New meld"));
 		expect(mainButton()?.getAttribute("aria-disabled")).toBe("true");
-		expect(text("#turn-reason")).toBe("A meld needs 3 tiles.");
-		expect(text(".meld .problem")).toBe("A meld needs 3 tiles.");
+		expect(text("#turn-reason")).toBe("This meld needs 3 tiles.");
+		expect(text(".meld .problem")).toBe("This meld needs 3 tiles.");
 		await click(mainButton()!);
 		expect(socket.sent).toEqual([]);
 
@@ -591,7 +591,7 @@ describe("GamePage", () => {
 			expect(announced()).toBe("No move found. Draw a tile.");
 			await click(tile("k01a"));
 			await click(button("New meld"));
-			expect(text("#turn-reason")).toBe("A meld needs 3 tiles.");
+			expect(text("#turn-reason")).toBe("This meld needs 3 tiles.");
 		});
 
 		it("does everything with keys", async () => {
@@ -689,8 +689,8 @@ describe("GamePage", () => {
 			expect(selected()).toBe(0);
 			const badges = [...element.querySelectorAll("app-meld-badge")];
 			expect(badges.map((one) => one.getAttribute("aria-label"))).toEqual([
-				"A meld needs 3 tiles.",
-				"A meld needs 3 tiles.",
+				"This meld needs 3 tiles.",
+				"This meld needs 3 tiles.",
 			]);
 
 			await click(element.querySelectorAll<HTMLElement>(".meld .line")[2]);
@@ -1005,7 +1005,7 @@ describe("GamePage", () => {
 			expect(text(".banner")).toBeUndefined();
 			expect(element.querySelector("app-game-table")).toBeNull();
 			expect(element.querySelectorAll(".btn-accent").length).toBe(1);
-			await click(button("Back home"));
+			await click(button("Back to start"));
 			expect(url()).toBe("/");
 		});
 

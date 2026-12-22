@@ -12,6 +12,7 @@ import { Router } from "@angular/router";
 import { AnnounceService } from "../../shared/a11y/announce.service";
 import { GameSocket, type SocketStatus } from "../../shared/api/game-socket";
 import type { GameAction, StateMessage } from "../../shared/api/protocol";
+import { TEXT } from "../../shared/text";
 import { EmptyState } from "../../shared/ui/empty-state/empty-state";
 import { Icon } from "../../shared/ui/icon/icon";
 import { MessageText } from "../../shared/ui/message/message";
@@ -59,8 +60,9 @@ export class LobbyPage {
 	/** The page is on its way to another screen and must do nothing more. */
 	private leaving = false;
 
+	protected readonly words = TEXT.lobby;
+	protected readonly common = TEXT.common;
 	protected readonly failure = this.connection.failure;
-	protected readonly gone = this.connection.gone;
 	protected readonly goneHelp = this.connection.goneHelp;
 	/** Why the last action was refused. */
 	protected readonly notice = signal<string | null>(null);
@@ -107,19 +109,19 @@ export class LobbyPage {
 			return this.failure() ?? "";
 		}
 		if (this.reconnecting()) {
-			return "Reconnecting…";
+			return TEXT.common.reconnecting;
 		}
 		switch (view) {
 			case "setup":
-				return "Setting up your game…";
+				return TEXT.lobby.settingUp;
 			case "opening":
-				return "Opening the game…";
+				return TEXT.lobby.opening;
 			case "connecting":
-				return "Connecting…";
+				return TEXT.common.connecting;
 			case "lobby": {
 				const taken = this.slots().filter((slot) => slot.taken);
 				const ready = taken.filter((slot) => slot.ready);
-				return `${taken.length} of ${SEATS_TOTAL} players, ${ready.length} ready`;
+				return TEXT.lobby.players(taken.length, SEATS_TOTAL, ready.length);
 			}
 		}
 	});

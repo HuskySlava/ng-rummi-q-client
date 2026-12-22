@@ -292,7 +292,7 @@ describe("RoomConnection", () => {
 		it.each([
 			["lobby_full", "This game is full."],
 			["game_in_progress", "This game has already started."],
-			["not_host", "The connection was lost."],
+			["not_host", "Connection lost. Go back and join again."],
 		] as const)("fails after a final %s", async (code, text) => {
 			await connection.enter(CODE);
 			socket.refuse(code, "Server text.", true);

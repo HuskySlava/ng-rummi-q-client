@@ -26,7 +26,7 @@
 				<rq-avatar [name]="one.name" [seat]="one.seat" />
 				<span class="name">
 					@if (one.isYou) {
-						You
+						{{ common.you }}
 					} @else {
 						<rq-player-name [name]="one.name" />
 					}
@@ -48,13 +48,13 @@
 				[disabled]="rematchPending() || !connected()"
 				(click)="rematch.emit()"
 			>
-				Play again
+				{{ words.playAgain }}
 			</button>
 		} @else {
-			<p class="waiting">Waiting for the host…</p>
+			<p class="waiting">{{ words.waitingForHost }}</p>
 		}
-		<button type="button" class="btn" (click)="dismiss.emit()">Show table</button>
-		<button type="button" class="btn" (click)="leave.emit()">Leave</button>
+		<button type="button" class="btn" (click)="dismiss.emit()">{{ words.showTable }}</button>
+		<button type="button" class="btn" (click)="leave.emit()">{{ common.leave }}</button>
 	</div>
 	<p id="game-over-error" class="error">{{ error() }}</p>
 </dialog>

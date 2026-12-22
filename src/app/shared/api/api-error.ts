@@ -1,16 +1,10 @@
 import { HttpErrorResponse } from "@angular/common/http";
+import { TEXT } from "../text";
 import type { ErrorCode } from "./protocol";
 import { isErrorBody } from "./protocol-guards";
 
 /** The messages for errors that come without one from the server. */
-export const OWN_MESSAGES = {
-	network: "Can't reach the server. Check your connection and try again.",
-	bad_request: "Check what you entered and try again.",
-	unauthorized: "Enter your name to play.",
-	not_found: "Nothing found. Check the code and try again.",
-	rate_limited: "Too many tries. Wait a moment and try again.",
-	internal: "Something went wrong. Try again.",
-} as const satisfies Partial<Record<ErrorCode | "network", string>>;
+export const OWN_MESSAGES = TEXT.errors satisfies Partial<Record<ErrorCode | "network", string>>;
 
 const CODE_BY_STATUS: ReadonlyMap<number, keyof typeof OWN_MESSAGES> = new Map([
 	[400, "bad_request"],

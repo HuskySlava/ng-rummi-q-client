@@ -771,8 +771,8 @@ describe("GameStore", () => {
 			start();
 			select("r08a");
 			store.pressNewMeld();
-			expect(action()).toEqual(blocked("A meld needs 3 tiles."));
-			expect([...store.meldProblems()]).toEqual([[2, "A meld needs 3 tiles."]]);
+			expect(action()).toEqual(blocked("This meld needs 3 tiles."));
+			expect([...store.meldProblems()]).toEqual([[2, "This meld needs 3 tiles."]]);
 		});
 
 		it("needs a tile from my rack", () => {

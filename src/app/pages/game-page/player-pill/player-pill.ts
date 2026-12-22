@@ -12,6 +12,7 @@ import {
 } from "@angular/core";
 import { playerName } from "../../../game/spoken";
 import { LayoutService } from "../../../shared/layout/layout.service";
+import { TEXT } from "../../../shared/text";
 import type { TurnTime } from "../../../shared/time/turn-timer";
 import { TimerRing } from "../../../shared/timer-ring/timer-ring";
 import { Avatar } from "../../../shared/ui/avatar/avatar";
@@ -32,7 +33,7 @@ import { RollingCount } from "../rolling-count/rolling-count";
 		@if (compact()) {
 			<button
 				type="button"
-				class="player compact"
+				class="player compact press"
 				[class.on-turn]="player().onTurn && !ring()"
 				[class.offline]="!player().connected"
 				[class.pulse]="pulsing()"
@@ -47,7 +48,7 @@ import { RollingCount } from "../rolling-count/rolling-count";
 						><rq-rolling-count [value]="player().tiles" [delay]="countDelay()"
 					/></span>
 					@if (!player().connected) {
-						<span class="away">away</span>
+						<span class="away">{{ words.away }}</span>
 					}
 				</span>
 				<ng-container [ngTemplateOutlet]="marker" />
@@ -70,10 +71,10 @@ import { RollingCount } from "../rolling-count/rolling-count";
 					/></span>
 					<span class="count"
 						><rq-rolling-count [value]="player().tiles" [delay]="countDelay()" />
-						{{ player().tiles === 1 ? "tile" : "tiles" }}</span
+						{{ words.tileWord(player().tiles) }}</span
 					>
 					@if (!player().connected) {
-						<span class="away">away</span>
+						<span class="away">{{ words.away }}</span>
 					}
 				</p>
 				<ng-container [ngTemplateOutlet]="marker" />
@@ -110,6 +111,7 @@ export class PlayerPill {
 	/** The player just won: the pill pulses once when this becomes true. */
 	readonly pulsing = input(false);
 
+	protected readonly words = TEXT.game;
 	/** Whether there is room only for the avatar and the count. */
 	protected readonly compact = inject(LayoutService).compact;
 	/** Whether the name shows under a compact pill. */

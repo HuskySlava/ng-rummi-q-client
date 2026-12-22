@@ -1,3 +1,4 @@
+import { TEXT } from "../shared/text";
 import { isJoker, MAX_NUMBER, tileColor, TileId, tileNumber } from "./tiles";
 
 /** What a list of tiles is. `reason` is a sentence for the player, only on invalid melds. */
@@ -16,7 +17,7 @@ const MAX_GROUP = 4;
 /** Says whether tiles, in the order given, are a run, a group or neither, and what they are worth. */
 export function classify(meld: readonly TileId[]): MeldResult {
 	if (meld.length < MIN_MELD) {
-		return invalid("A meld needs 3 tiles.");
+		return invalid(TEXT.problems.short);
 	}
 	const run = runValue(meld);
 	const group = groupValue(meld);
@@ -64,14 +65,12 @@ function groupValue(meld: readonly TileId[]): number {
 function invalidReason(meld: readonly TileId[]): string {
 	const plain = meld.filter((id) => !isJoker(id));
 	if (plain.length > 1 && sameNumber(plain)) {
-		return meld.length > MAX_GROUP
-			? "A group has at most 4 tiles."
-			: "A group needs different colours.";
+		return meld.length > MAX_GROUP ? TEXT.problems.bigGroup : TEXT.problems.groupColors;
 	}
 	if (new Set(plain.map(tileColor)).size > 1) {
-		return "A run is one colour.";
+		return TEXT.problems.runColors;
 	}
-	return "These numbers don't follow each other.";
+	return TEXT.problems.runNumbers;
 }
 
 function sameNumber(tiles: readonly TileId[]): boolean {

@@ -1,7 +1,7 @@
 <button
 	type="button"
 	class="btn btn-ghost toggle"
-	aria-label="Menu"
+	[attr.aria-label]="words.title"
 	aria-haspopup="dialog"
 	[attr.aria-controls]="open() ? 'game-menu' : null"
 	[attr.aria-expanded]="open()"
@@ -20,7 +20,7 @@
 		(click)="clickBeside($event, dialog)"
 	>
 		<div class="items">
-			<h2 id="game-menu-title" class="visually-hidden">Menu</h2>
+			<h2 id="game-menu-title" class="visually-hidden">{{ words.title }}</h2>
 			@for (shortcut of shortcuts; track shortcut.action) {
 				<button
 					type="button"
@@ -34,20 +34,22 @@
 				</button>
 			}
 			<button type="button" class="btn btn-ghost item" [disabled]="!canReset()" (click)="reset()">
-				Reset
+				{{ words.reset }}
 			</button>
 			<div class="setting">
-				<span>Sound</span>
+				<span>{{ common.sound }}</span>
 				<rq-sound-button />
 			</div>
 			<button type="button" class="btn btn-ghost item" (click)="openSheet('settings')">
-				Settings
+				{{ common.settings }}
 			</button>
 			<button type="button" class="btn btn-ghost item" (click)="openSheet('how')">
-				How to play
+				{{ common.how }}
 			</button>
-			<button type="button" class="btn btn-ghost item" (click)="leave.emit()">Leave game</button>
-			<button type="button" class="btn btn-ghost item" (click)="close()">Close menu</button>
+			<button type="button" class="btn btn-ghost item" (click)="leave.emit()">
+				{{ words.leave }}
+			</button>
+			<button type="button" class="btn btn-ghost item" (click)="close()">{{ words.close }}</button>
 		</div>
 	</dialog>
 }
@@ -56,7 +58,7 @@
 		<rq-settings-sheet inGame (dismiss)="sheet.set(null)" />
 	}
 	@case ("how") {
-		<rq-sheet heading="How to play" (dismiss)="sheet.set(null)">
+		<rq-sheet [heading]="common.how" (dismiss)="sheet.set(null)">
 			<rq-how-to-play />
 		</rq-sheet>
 	}

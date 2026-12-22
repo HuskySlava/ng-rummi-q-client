@@ -24,6 +24,7 @@ import type { ErrorCode, TurnSeconds } from "../../shared/api/protocol";
 import { SessionService } from "../../shared/api/session.service";
 import { LOBBY_CODE_LENGTH, parseLobbyCode } from "../../shared/lobby-code";
 import { SettingsSheet } from "../../shared/settings/settings-sheet";
+import { TEXT } from "../../shared/text";
 import { EmptyState } from "../../shared/ui/empty-state/empty-state";
 import { Icon } from "../../shared/ui/icon/icon";
 import { Logo } from "../../shared/ui/logo/logo";
@@ -35,13 +36,12 @@ type Action = "bots" | "create" | "join";
 
 const TURN_SECONDS: TurnSeconds = 60;
 const BOTS = 2;
-const UNREACHABLE_TEXT = "Can't reach the game server.";
 
 /** What is wrong with a code, in our own words. */
 const CODE_ERRORS: Partial<Record<ApiError["code"], string>> = {
-	not_found: "No game with this code.",
-	lobby_full: "This game is full.",
-	game_in_progress: "This game has already started.",
+	not_found: TEXT.lobbyErrors.wrongCode,
+	lobby_full: TEXT.lobbyErrors.full,
+	game_in_progress: TEXT.lobbyErrors.started,
 };
 
 function codeError(code: ErrorCode): ApiError {
@@ -75,6 +75,9 @@ export class WelcomePage {
 
 	private readonly nameField = viewChild<ElementRef<HTMLInputElement>>("nameField");
 
+	protected readonly words = TEXT.welcome;
+	protected readonly common = TEXT.common;
+
 	/** What the player typed. Until then the field follows the session. */
 	protected readonly draft = signal<string | null>(null);
 	protected readonly name = computed(() => this.draft() ?? this.session.player()?.name ?? "");
@@ -91,7 +94,6 @@ export class WelcomePage {
 
 	/** Set while the server can't be reached. It takes the place of the form. */
 	protected readonly unreachable = signal<{ readonly takeFocus: boolean } | null>(null);
-	protected readonly unreachableText = UNREACHABLE_TEXT;
 	/** Whether the server is being asked if it is there. */
 	private checking = false;
 
@@ -135,7 +137,7 @@ export class WelcomePage {
 			return;
 		}
 		if (!there) {
-			this.announce.say(UNREACHABLE_TEXT);
+			this.announce.say(TEXT.welcome.unreachable);
 			return;
 		}
 		this.unreachable.set(null);
@@ -157,7 +159,7 @@ export class WelcomePage {
 
 	private showUnreachable(takeFocus: boolean): void {
 		this.unreachable.set({ takeFocus });
-		this.announce.say(UNREACHABLE_TEXT);
+		this.announce.say(TEXT.welcome.unreachable);
 	}
 
 	private formHasFocus(): boolean {

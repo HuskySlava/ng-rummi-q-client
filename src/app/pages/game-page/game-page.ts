@@ -21,6 +21,7 @@ import { AnnounceService } from "../../shared/a11y/announce.service";
 import { Coach } from "../../shared/coach/coach-service";
 import { LayoutService } from "../../shared/layout/layout.service";
 import { MotionService } from "../../shared/motion/motion.service";
+import { TEXT } from "../../shared/text";
 import { ConfirmDialog } from "../../shared/ui/confirm-dialog/confirm-dialog";
 import { EmptyState } from "../../shared/ui/empty-state/empty-state";
 import { MessageText } from "../../shared/ui/message/message";
@@ -120,6 +121,12 @@ export class GamePage {
 	private readonly announcer = inject(GameAnnouncer);
 	private readonly tileRack = viewChild(TileRack);
 
+	protected readonly words = TEXT.game;
+	protected readonly common = TEXT.common;
+	protected readonly appName = TEXT.appName;
+	protected readonly yourTurn = TEXT.titles.yourTurn;
+	protected readonly keysHelp = TEXT.game.keysHelp.join(" ");
+
 	/** Tiles slide apart only while some are held. After it, `GameMotion` moves them. */
 	protected readonly dragging = computed(
 		() => this.drag.dragged().length > 0 || this.keyboard.holding(),
@@ -217,9 +224,9 @@ export class GamePage {
 			case "failed":
 				return this.failure() ?? "";
 			case "connecting":
-				return "Connecting…";
+				return TEXT.common.connecting;
 			case "lobby":
-				return "Opening the lobby…";
+				return TEXT.game.opening;
 			case "game":
 				return "";
 		}

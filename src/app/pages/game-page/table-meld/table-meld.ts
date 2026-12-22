@@ -15,6 +15,7 @@ import {
 import type { MeldBadge as Badge } from "../../../game/badges";
 import { meldName, tileName } from "../../../game/spoken";
 import type { TileId } from "../../../game/tiles";
+import { TEXT } from "../../../shared/text";
 import { Tile } from "../../../shared/ui/tile/tile";
 import { DragService } from "../drag/drag.service";
 import { Draggable } from "../drag/draggable";
@@ -78,7 +79,8 @@ export class TableMeld {
 
 	protected readonly name = computed(() => meldName(this.tiles(), this.number()));
 	protected readonly tileName = tileName;
-	protected readonly problemId =computed(() => `meld-problem-${this.index()}`);
+	protected readonly words = TEXT.table;
+	protected readonly problemId = computed(() => `meld-problem-${this.index()}`);
 	protected readonly showGaps = computed(() => this.editable() && this.selection().size > 0);
 
 	private readonly splitButton = viewChild<ElementRef<HTMLElement>>("splitButton");
@@ -113,7 +115,7 @@ export class TableMeld {
 
 	protected gapLabel(index: number): string {
 		const tiles = this.tiles();
-		return `Insert between ${tileName(tiles[index - 1])} and ${tileName(tiles[index])}`;
+		return TEXT.table.insertBetween(tileName(tiles[index - 1]), tileName(tiles[index]));
 	}
 
 	protected pressTile(id: TileId, index: number, { extend, half }: TilePress): void {

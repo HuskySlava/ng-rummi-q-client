@@ -1,3 +1,4 @@
+import { TEXT } from "../shared/text";
 import type { Draft } from "./draft";
 import { classify } from "./melds";
 
@@ -22,7 +23,7 @@ export function meldBadges(draft: Draft): (MeldBadge | null)[] {
 			return { kind: "value", value: meld.every((id) => mine.has(id)) ? value : 0 };
 		}
 		return kind === "invalid"
-			? { kind, label: reason ?? "This meld isn't valid." }
-			: { kind: "valid", label: "Valid meld" };
+			? { kind, label: reason ?? TEXT.table.invalidMeld }
+			: { kind: "valid", label: TEXT.table.validMeld };
 	});
 }

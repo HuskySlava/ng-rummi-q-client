@@ -7,13 +7,16 @@ import {
 	output,
 	viewChild,
 } from "@angular/core";
+import { TEXT } from "../../../shared/text";
 
 /** Takes the place of the whole game when the connection is given up. The only way is back home. */
 @Component({
 	selector: "app-final-error",
 	template: `
 		<h1 #title tabindex="-1">{{ text() }}</h1>
-		<button type="button" class="btn btn-accent btn-lg" (click)="home.emit()">Back home</button>
+		<button type="button" class="btn btn-accent btn-lg" (click)="home.emit()">
+			{{ words.backToStart }}
+		</button>
 	`,
 	styleUrl: "./final-error.css",
 	changeDetection: ChangeDetectionStrategy.OnPush,
@@ -25,6 +28,7 @@ export class FinalError {
 	/** Go to the first screen. */
 	readonly home = output<void>();
 
+	protected readonly words = TEXT.common;
 	private readonly title = viewChild.required<ElementRef<HTMLElement>>("title");
 
 	constructor() {

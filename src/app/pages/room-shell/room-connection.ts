@@ -14,10 +14,8 @@ import { LobbyApi } from "../../shared/api/lobby-api";
 import type { StateMessage } from "../../shared/api/protocol";
 import { SessionService } from "../../shared/api/session.service";
 import { LastGame } from "../../shared/services/last-game.service";
+import { TEXT } from "../../shared/text";
 import { finalErrorText } from "../lobby-page/lobby-view";
-
-/** What to say when I missed the end of my game. */
-export const ENDED_AWAY_TEXT = "This game ended while you were away.";
 
 /** Why there is no such lobby: it never was, or my game there ended and the server removed it. */
 export type Gone = "missing" | "ended";
@@ -60,7 +58,7 @@ export class RoomConnection {
 	readonly gone = this.currentGone.asReadonly();
 	/** What helps then, or an empty text. */
 	readonly goneHelp = computed(() =>
-		this.gone() === "missing" ? "Check the code, or start a new game." : "",
+		this.gone() === "missing" ? TEXT.lobbyErrors.missingHelp : "",
 	);
 	/** Whether the game in `state` ended while I was away. */
 	readonly endedAway = this.missedEnd.asReadonly();
@@ -187,7 +185,7 @@ export class RoomConnection {
 		const code = this.code();
 		const ended = this.lastGame.statusOf(code) === "playing";
 		this.currentGone.set(ended ? "ended" : "missing");
-		this.fail(ended ? ENDED_AWAY_TEXT : `There is no game at ${code}.`);
+		this.fail(ended ? TEXT.lobbyErrors.endedAway : TEXT.lobbyErrors.missing(code));
 	}
 
 	private fail(text: string): void {
@@ -210,7 +208,7 @@ export class RoomConnection {
 		}
 		// The socket closes itself after an error that no retry can fix.
 		if (this.socket.status() === "closed") {
-			this.fail(finalErrorText(code) ?? "The connection was lost.");
+			this.fail(finalErrorText(code) ?? TEXT.lobbyErrors.connectionLost);
 			return;
 		}
 		this.currentRefusal.set(latest);

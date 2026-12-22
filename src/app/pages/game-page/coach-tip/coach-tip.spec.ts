@@ -111,7 +111,7 @@ describe("CoachTip", () => {
 
 	it("tells which button was pressed", () => {
 		const buttons = [...tip().querySelectorAll("button")];
-		expect(buttons.map((one) => one.textContent)).toEqual(["Got it", "Skip tips"]);
+		expect(buttons.map((one) => one.textContent?.trim())).toEqual(["Got it", "Skip tips"]);
 		buttons.forEach((one) => one.click());
 		expect(fixture.componentInstance.heard).toEqual(["got it", "skip"]);
 	});

@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, inject } from "@angular/core";
 import { Router } from "@angular/router";
+import { TEXT } from "../../shared/text";
 import { EmptyState } from "../../shared/ui/empty-state/empty-state";
 
 /** Stands at every address that the app doesn't know. */
@@ -8,8 +9,8 @@ import { EmptyState } from "../../shared/ui/empty-state/empty-state";
 	imports: [EmptyState],
 	template: `
 		<rq-empty-state
-			heading="There is nothing at this address."
-			actionLabel="Back to start"
+			[heading]="heading"
+			[actionLabel]="backToStart"
 			(action)="goHome()"
 		/>
 	`,
@@ -18,6 +19,9 @@ import { EmptyState } from "../../shared/ui/empty-state/empty-state";
 })
 export class NotFoundPage {
 	private readonly router = inject(Router);
+
+	protected readonly heading = TEXT.notFound.heading;
+	protected readonly backToStart = TEXT.common.backToStart;
 
 	protected goHome(): void {
 		void this.router.navigate(["/"]);

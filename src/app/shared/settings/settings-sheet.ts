@@ -25,6 +25,7 @@ import {
 	type TileSizeSetting,
 } from "../services/settings.service";
 import { SoundButton } from "../sound/sound-button/sound-button";
+import { TEXT } from "../text";
 import { type Theme, ThemeService } from "../theme/theme-service";
 import { Choice, type ChoiceOption } from "../ui/choice/choice";
 import { PlayerName } from "../ui/player-name/player-name";
@@ -32,20 +33,18 @@ import { Sheet } from "../ui/sheet/sheet";
 import { ForgetDevice } from "./forget-device";
 
 const THEMES: readonly ChoiceOption<Theme>[] = [
-	{ value: "system", label: "System" },
-	{ value: "light", label: "Light" },
-	{ value: "dark", label: "Dark" },
+	{ value: "system", label: TEXT.settings.themes.system },
+	{ value: "light", label: TEXT.settings.themes.light },
+	{ value: "dark", label: TEXT.settings.themes.dark },
 ];
 const MOTIONS: readonly ChoiceOption<MotionSetting>[] = [
-	{ value: "on", label: "On" },
-	{ value: "off", label: "Reduced" },
+	{ value: "on", label: TEXT.settings.motions.on },
+	{ value: "off", label: TEXT.settings.motions.off },
 ];
 const TILE_SIZES: readonly ChoiceOption<TileSizeSetting>[] = [
-	{ value: "auto", label: "Auto" },
-	{ value: "larger", label: "Larger" },
+	{ value: "auto", label: TEXT.settings.tileSizes.auto },
+	{ value: "larger", label: TEXT.settings.tileSizes.larger },
 ];
-
-const TIPS_ON = "Tips are on again.";
 
 /**
  * All settings in one sheet. Each one works at once and is remembered. It is open as long as it is
@@ -80,6 +79,10 @@ export class SettingsSheet {
 	/** I am another player now, with another name. */
 	readonly renamed = output<void>();
 
+	protected readonly words = TEXT.settings;
+	protected readonly common = TEXT.common;
+	protected readonly newProfileNote = TEXT.settings.newProfileNote.join(" ");
+	protected readonly forgetNote = TEXT.settings.forgetNote.join(" ");
 	protected readonly themes = THEMES;
 	protected readonly motions = MOTIONS;
 	protected readonly tileSizes = TILE_SIZES;
@@ -99,8 +102,8 @@ export class SettingsSheet {
 
 	protected showTips(): void {
 		this.coach.restart();
-		this.tipsText.set(TIPS_ON);
-		this.announce.say(TIPS_ON);
+		this.tipsText.set(TEXT.settings.tipsOn);
+		this.announce.say(TEXT.settings.tipsOn);
 	}
 
 	protected typeName(name: string): void {
@@ -143,7 +146,7 @@ export class SettingsSheet {
 			if (!this.destroyRef.destroyed) {
 				this.draft.set(null);
 				this.renamed.emit();
-				this.announce.say(["Your name is ", { name: this.name() }, "."]);
+				this.announce.say(TEXT.settings.nameChanged(this.name()));
 			}
 		} catch (thrown) {
 			if (!this.destroyRef.destroyed) {

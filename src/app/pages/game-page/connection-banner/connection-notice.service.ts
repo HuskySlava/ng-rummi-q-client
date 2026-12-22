@@ -1,7 +1,7 @@
 import { computed, effect, inject, Injectable, signal, untracked } from "@angular/core";
 import { OnlineService } from "../../../shared/connection/online.service";
+import { TEXT } from "../../../shared/text";
 import { RoomConnection } from "../../room-shell/room-connection";
-import { OFFLINE_TEXT, RECONNECTING_TEXT } from "../game-view";
 
 /** How long "Back online" stays. */
 export const BACK_MS = 2000;
@@ -22,12 +22,12 @@ export class ConnectionNotice {
 			return null;
 		}
 		if (!this.network.online()) {
-			return OFFLINE_TEXT;
+			return TEXT.common.offline;
 		}
 		if (this.connection.reconnecting()) {
-			return RECONNECTING_TEXT;
+			return TEXT.common.reconnecting;
 		}
-		return this.back() ? "Back online" : null;
+		return this.back() ? TEXT.common.backOnline : null;
 	});
 
 	constructor() {

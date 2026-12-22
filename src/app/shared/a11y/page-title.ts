@@ -2,8 +2,7 @@ import { inject, Injectable } from "@angular/core";
 import { Title } from "@angular/platform-browser";
 import { type ResolveFn, type RouterStateSnapshot, TitleStrategy } from "@angular/router";
 import { AnnounceService } from "./announce.service";
-
-const APP_NAME = "Rummi Q";
+import { TEXT } from "../text";
 
 /** Titles the page after its route, such as "Leaderboard · Rummi Q", and reads a new title out. */
 @Injectable({ providedIn: "root" })
@@ -14,8 +13,8 @@ export class PageTitle extends TitleStrategy {
 	private last: string | null = null;
 
 	override updateTitle(snapshot: RouterStateSnapshot): void {
-		const name = this.buildTitle(snapshot) ?? APP_NAME;
-		this.title.setTitle(name === APP_NAME ? name : `${name} · ${APP_NAME}`);
+		const name = this.buildTitle(snapshot) ?? TEXT.appName;
+		this.title.setTitle(name === TEXT.appName ? name : TEXT.titles.page(name));
 		// A screen reader reads the first title by itself.
 		if (this.last !== null && this.last !== name) {
 			this.announce.say(name);

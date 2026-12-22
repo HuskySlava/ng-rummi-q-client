@@ -179,7 +179,10 @@ function relocate(draft: Draft, ids: readonly TileId[], to: MoveTarget, insert: 
 		return draft;
 	}
 	const tiles = [...moving];
-	const melds = draft.melds.map((meld) => meld.filter((id) => !moving.has(id)));
+	// A meld that nothing leaves stays the same list, so nothing of it is drawn again.
+	const melds = draft.melds.map((meld) =>
+		meld.some((id) => moving.has(id)) ? meld.filter((id) => !moving.has(id)) : meld,
+	);
 
 	switch (to.kind) {
 		case "rack":
@@ -328,7 +331,8 @@ function copyTable(table: Table): TileId[][] {
 	return table.map((meld) => [...meld]);
 }
 
-function sameTable(a: Table, b: Table): boolean {
+/** Whether two tables have the same melds in the same places. */
+export function sameTable(a: Table, b: Table): boolean {
 	return a.length === b.length && a.every((meld, index) => meldKey(meld) === meldKey(b[index]));
 }
 
