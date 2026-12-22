@@ -14,6 +14,7 @@ import { type MotionSetting, SettingsService } from "../../shared/services/setti
 import { FakeConfettiCanvas } from "../../shared/testing/fake-confetti-canvas";
 import { fakeDialog } from "../../shared/testing/fake-dialog";
 import { FakeFrames } from "../../shared/testing/fake-frames";
+import { readText } from "../../shared/testing/files";
 import {
 	FakeGameSocket,
 	finishedExample,
@@ -571,7 +572,7 @@ describe("GamePage", () => {
 			you: { ...playing.you, rack },
 			game: { ...playing.game!, ...game },
 		});
-		const banner = () => text(".turn-banner:not(.leaving)");
+		const banner = () => text(".rq-turn-banner:not(.leaving)");
 		const ringOffset = (place: string) =>
 			element.querySelector(`${place} rq-timer-ring .left`)?.getAttribute("stroke-dashoffset");
 
@@ -626,6 +627,31 @@ describe("GamePage", () => {
 			expect(banner()).toBeUndefined();
 			await receive(withGame({ turn_seat: 0 }));
 			expect(document.title).toBe(before);
+		});
+
+		it("slides the banner in and out, and only fades it with reduced motion", async () => {
+			// Global: Angular renames the keyframes of a component, but not every use of them.
+			expect(await readText("src/app/pages/game-page/game-page.css")).not.toContain("turn-banner");
+			const css = await readText("src/styles/_turn.css");
+			const start = css.indexOf("@media (prefers-reduced-motion: reduce)");
+			expect(start).toBeGreaterThan(-1);
+			const normal = css.slice(0, start);
+			const reduced = css.slice(start);
+			expect(normal).toMatch(/^\.rq-turn-banner \{[^}]*\sanimation: rq-turn-banner-in /m);
+			expect(normal).toMatch(/^\.rq-turn-banner\.leaving \{\s*animation: rq-turn-banner-out /m);
+			for (const place of [String.raw`\t`, String.raw`\[data-motion="reduced"\] `]) {
+				const selector = String.raw`^${place}\.rq-turn-banner`;
+				expect(reduced).toMatch(
+					new RegExp(String.raw`${selector} \{\s*animation: rq-turn-banner-fade-in `, "m"),
+				);
+				expect(reduced).toMatch(
+					new RegExp(String.raw`${selector}\.leaving \{\s*animation: rq-turn-banner-fade-out `, "m"),
+				);
+			}
+			for (const name of ["in", "out", "fade-in", "fade-out"]) {
+				expect(css).toContain(`@keyframes rq-turn-banner-${name} {`);
+			}
+			expect(css).not.toMatch(/^\s*--[\w-]+:/m);
 		});
 
 		it("says for 4 seconds what another player did", async () => {
