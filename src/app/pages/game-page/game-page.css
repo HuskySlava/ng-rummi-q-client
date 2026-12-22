@@ -41,6 +41,19 @@
 	flex-shrink: 0;
 }
 
+/* What another player just did. */
+.last {
+	flex-shrink: 0;
+	height: calc(var(--fs-13) * var(--lh-text));
+	padding: 0 var(--space-16);
+	overflow: hidden;
+	color: var(--text-2);
+	font-size: var(--fs-13);
+	text-align: center;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
 .table {
 	flex: 1;
 	min-height: 0;
@@ -95,6 +108,75 @@
 	gap: var(--space-24);
 	padding: var(--space-16);
 	text-align: center;
+}
+
+/* Slides in from the top when my turn starts, and out again. In nobody's way. */
+.turn-banner {
+	--banner-in: turn-banner-in var(--t-base) var(--ease);
+	--banner-out: turn-banner-out var(--t-base) var(--ease) forwards;
+
+	position: fixed;
+	z-index: 3;
+	top: var(--space-8);
+	left: 50%;
+	/* Not transform: the animation has that one. */
+	translate: -50% 0;
+	padding: var(--space-12) var(--space-24);
+	border-radius: var(--radius-pill);
+	background-color: var(--surface);
+	box-shadow: var(--shadow-2);
+	font-family: var(--font-round);
+	font-size: var(--fs-17);
+	font-weight: 700;
+	line-height: var(--lh-headline);
+	white-space: nowrap;
+	pointer-events: none;
+	animation: var(--banner-in);
+}
+
+.turn-banner.leaving {
+	animation: var(--banner-out);
+}
+
+.last-move {
+	animation: page-fade-in var(--t-fade) var(--ease);
+}
+
+@keyframes turn-banner-in {
+	from {
+		transform: translateY(calc(-100% - var(--space-48)));
+	}
+}
+
+@keyframes turn-banner-out {
+	to {
+		transform: translateY(calc(-100% - var(--space-48)));
+	}
+}
+
+@keyframes page-fade-in {
+	from {
+		opacity: 0;
+	}
+}
+
+@keyframes page-fade-out {
+	to {
+		opacity: 0;
+	}
+}
+
+/* Only a fade. */
+@media (prefers-reduced-motion: reduce) {
+	.turn-banner {
+		--banner-in: page-fade-in var(--t-fade) var(--ease);
+		--banner-out: page-fade-out var(--t-fade) var(--ease) forwards;
+	}
+}
+
+:host-context([data-motion="reduced"]) .turn-banner {
+	--banner-in: page-fade-in var(--t-fade) var(--ease);
+	--banner-out: page-fade-out var(--t-fade) var(--ease) forwards;
 }
 
 @media (max-width: 600px) {

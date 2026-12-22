@@ -1,34 +1,54 @@
 import { computed, effect, inject, Injectable, linkedSignal } from "@angular/core";
+import { ServerClock } from "../../shared/time/server-clock";
+import { sameTurnTime, turnTime } from "../../shared/time/turn-timer";
 import { RoomConnection } from "../room-shell/room-connection";
 
-/** Counts the seconds that are left in the turn, whoever's turn it is. For one game screen. */
+/** How often the ring moves on. */
+const REFRESH_MS = 100;
+
+/**
+ * Follows the time that is left in the turn, whoever's turn it is, by the server's clock. For one
+ * game screen.
+ */
 @Injectable()
 export class TurnClock {
+	private readonly clock = inject(ServerClock);
 	private readonly connection = inject(RoomConnection);
 
-	/** When the turn ends, in ms since 1970, or `null` without a timer. */
+	/** The server's time. Every state brings the latest offset, so it never jumps in between. */
+	private readonly now = linkedSignal({
+		source: this.connection.state,
+		computation: () => {
+			this.clock.sync();
+			return this.clock.now();
+		},
+	});
+
+	/** When the turn ends, as the server says it, or `null` when no game is running. */
 	readonly endsAt = computed(() => {
 		const state = this.connection.state();
-		const end = state?.lobby.status === "playing" ? state.game?.turn_ends_at : null;
-		return end ? Date.parse(end) : null;
+		return state?.lobby.status === "playing" ? (state.game?.turn_ends_at ?? null) : null;
 	});
-	private readonly now = linkedSignal({ source: this.endsAt, computation: () => Date.now() });
-
+	/** How much of the turn is left, or `null` without a timer. */
+	readonly time = computed(
+		() => turnTime(this.endsAt(), this.connection.state()?.lobby.turn_seconds ?? 0, this.now()),
+		{ equal: sameTurnTime },
+	);
 	/** Whole seconds that are left, rounded up, or `null` without a timer. */
-	readonly secondsLeft = computed(() => {
-		const end = this.endsAt();
-		return end === null ? null : Math.max(0, Math.ceil((end - this.now()) / 1000));
-	});
+	readonly secondsLeft = computed(() => this.time()?.secondsLeft ?? null);
 
 	constructor() {
+		const running = computed(() => (this.secondsLeft() ?? 0) > 0);
 		effect((onCleanup) => {
-			const end = this.endsAt();
-			const now = this.now();
-			if (end === null || end <= now) {
+			if (!running()) {
 				return;
 			}
-			// Until the number changes. After a timer that was a little early, another one follows.
-			const timer = setTimeout(() => this.now.set(Date.now()), (end - now) % 1000 || 1000);
+			// Always asks the clock and never counts, because a tab in the background is slow.
+			const refresh = () => {
+				this.now.set(this.clock.now());
+				timer = setTimeout(refresh, REFRESH_MS);
+			};
+			let timer = setTimeout(refresh, REFRESH_MS);
 			onCleanup(() => clearTimeout(timer));
 		});
 	}

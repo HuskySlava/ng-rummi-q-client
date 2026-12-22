@@ -24,8 +24,20 @@
 	gap: var(--space-8);
 }
 
-.main {
+.place,
+.waiting {
 	grid-column: 1 / -1;
+}
+
+/* As big as the button. The ring around it takes no space. */
+.place {
+	position: relative;
+	display: grid;
+}
+
+/* The focus goes around the ring, so both can be seen. */
+.timed > .main:focus-visible {
+	outline-offset: calc(var(--ring-w) * 3);
 }
 
 .tool {
@@ -54,7 +66,8 @@
 		align-items: center;
 	}
 
-	.main {
+	.place,
+	.waiting {
 		grid-column: auto;
 	}
 

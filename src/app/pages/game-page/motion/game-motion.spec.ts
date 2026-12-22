@@ -489,6 +489,41 @@ describe("GameMotion", () => {
 		});
 	});
 
+	describe("my timeout", () => {
+		const TIMED_OUT: Options = {
+			last: { seat: ME, action: "timeout", tiles: [] },
+			turn_seat: JUNO,
+			rack: [...RACK, "p01a"],
+		};
+
+		it("lets my tiles glide back, once, while the new one comes from the pool", async () => {
+			await open();
+			await click(tile("r08a"));
+			await click(tile("r07a"));
+			await expectClean();
+			animator.clear();
+			await receive(TIMED_OUT);
+			expect(flights()).toContainEqual({ key: "r08a", from: "120, -300", ...SETTLE });
+			expect(flights().filter((one) => one.key === "r08a").length).toBe(1);
+			expect(flights("back").map((one) => one.key)).toEqual(["p01a"]);
+			await receive(TIMED_OUT);
+			expect(flights("back").length).toBe(1);
+			await expectClean();
+		});
+
+		it("only fades them with reduced motion", async () => {
+			setting.set("off");
+			await open();
+			await click(tile("r08a"));
+			await click(tile("r07a"));
+			await expectClean();
+			animator.clear();
+			await receive(TIMED_OUT);
+			expect(animator.travels).toEqual([]);
+			expect(fades()).toContainEqual(["r08a", T_FAST]);
+		});
+	});
+
 	describe("a meld that isn't valid", () => {
 		const shaken = () =>
 			animator.all

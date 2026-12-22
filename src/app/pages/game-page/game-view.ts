@@ -4,6 +4,11 @@ import { tileName } from "../../shared/models/tile";
 
 const MAX_SEATS = 4;
 
+/** What to say while this device has no network. */
+export const OFFLINE_TEXT = "You're offline";
+/** What to say while the lost connection is being opened again. */
+export const RECONNECTING_TEXT = "Reconnecting…";
+
 /** Another player, as the top bar shows them. */
 export interface Opponent {
 	readonly seat: number;
@@ -102,10 +107,14 @@ export function gameOver(state: StateMessage): GameOverView | null {
 	};
 }
 
-/** What to say to a screen reader after a new state: the last move, then whose turn, or who won and why. */
+/**
+ * What to say to a screen reader after a new state: the last move, then whose turn, or who won and
+ * why. Not that my own time ran out: a toast says that.
+ */
 export function announcement(state: StateMessage): string {
 	const last = state.game?.last;
-	const sentences = last ? [lastMoveText(state, last)] : [];
+	const toasted = last?.action === "timeout" && last.seat === state.you.seat;
+	const sentences = last && !toasted ? [lastMoveText(state, last)] : [];
 	const over = gameOver(state);
 	if (over) {
 		sentences.push(over.iWon ? over.title : `${over.title}.`, over.reason);

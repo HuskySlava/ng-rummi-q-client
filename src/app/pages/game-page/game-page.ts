@@ -16,11 +16,13 @@ import type { TileId } from "../../game/tiles";
 import { MotionService } from "../../shared/motion/motion.service";
 import { ConfirmDialog } from "../../shared/ui/confirm-dialog/confirm-dialog";
 import { TileStack } from "../../shared/ui/tile-stack/tile-stack";
-import { Toast, type ToastMessage } from "../../shared/ui/toast/toast";
+import { ToastService } from "../../shared/ui/toast/toast.service";
 import { RoomConnection } from "../room-shell/room-connection";
+import { ConnectionNotice } from "./connection-banner/connection-notice.service";
 import { DragLayer } from "./drag/drag-layer/drag-layer";
 import { DragService } from "./drag/drag.service";
 import { DropZone } from "./drag/drop-zone";
+import { FinalError } from "./final-error/final-error";
 import { GameMenu } from "./game-menu/game-menu";
 import { GameFinish } from "./game-over/game-finish.service";
 import { GameOver } from "./game-over/game-over";
@@ -28,14 +30,28 @@ import { GameSounds } from "./game-sounds.service";
 import { GameStore } from "./game-store";
 import { GameTable } from "./game-table/game-table";
 import { HintService } from "./hint.service";
+import { LeaveGuard } from "./leave-guard.service";
 import { GameMotion } from "./motion/game-motion";
 import { PlayerPill } from "./player-pill/player-pill";
 import { type ShortcutAction, ShortcutsService } from "./shortcuts.service";
 import { TileRack } from "./tile-rack/tile-rack";
 import { TurnClock } from "./turn-clock.service";
 import { TurnControls } from "./turn-controls/turn-controls";
+import { TurnNews } from "./turn-news.service";
+import { TurnTitle } from "./turn-title.service";
 
 type View = "failed" | "connecting" | "lobby" | "game";
+
+/** Words for the live region. With a new id they are read, also when they are the same. */
+interface Announcement {
+	readonly id: number;
+	readonly text: string;
+}
+
+/** Something that can be news. Another object is another piece of news. */
+interface Spoken {
+	readonly text: string;
+}
 
 const NO_TILES: readonly TileId[] = [];
 
@@ -46,13 +62,13 @@ const NO_TILES: readonly TileId[] = [];
 		ConfirmDialog,
 		DragLayer,
 		DropZone,
+		FinalError,
 		GameMenu,
 		GameOver,
 		GameTable,
 		PlayerPill,
 		TileRack,
 		TileStack,
-		Toast,
 		TurnControls,
 	],
 	templateUrl: "./game-page.html",
@@ -66,6 +82,10 @@ const NO_TILES: readonly TileId[] = [];
 		ShortcutsService,
 		TurnClock,
 		GameSounds,
+		ConnectionNotice,
+		LeaveGuard,
+		TurnNews,
+		TurnTitle,
 	],
 	changeDetection: ChangeDetectionStrategy.OnPush,
 	host: { "[class.rq-dragging]": "dragging()" },
@@ -75,8 +95,12 @@ export class GamePage {
 	private readonly drag = inject(DragService);
 	private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
 	private readonly router = inject(Router);
+	private readonly toasts = inject(ToastService);
 	protected readonly motion = inject(GameMotion);
 	protected readonly store = inject(GameStore);
+	protected readonly clock = inject(TurnClock);
+	protected readonly news = inject(TurnNews);
+	protected readonly notice = inject(ConnectionNotice);
 	protected readonly hints = inject(HintService);
 	protected readonly finish = inject(GameFinish);
 	protected readonly reducedMotion = inject(MotionService).reduced;
@@ -92,8 +116,6 @@ export class GamePage {
 	private leaving = false;
 
 	protected readonly failure = this.connection.failure;
-	protected readonly reconnecting = this.connection.reconnecting;
-	protected readonly online = this.connection.online;
 
 	/** After the end nobody's tiles are shown, also not mine. */
 	protected readonly rack = computed(() => (this.store.result() ? NO_TILES : this.store.rack()));
@@ -109,12 +131,6 @@ export class GamePage {
 		return status === "waiting" ? "lobby" : "game";
 	});
 
-	/** Every refused action. The number is new each time, so the same text shows again. */
-	protected readonly toast = computed((): ToastMessage | null => {
-		const refusal = this.connection.refusal();
-		return refusal && { id: refusal.count, text: refusal.error.message };
-	});
-
 	/** What the buttons, the keys and the menu can do now. */
 	protected readonly available = computed((): ReadonlySet<ShortcutAction> => {
 		const { store } = this;
@@ -124,51 +140,58 @@ export class GamePage {
 			// Also while something is wrong: then the press shows what.
 			end: store.mainAction().kind === "end",
 			undo: store.canUndo(),
-			sort: true,
-			hint: store.isMyTurn() && !this.hints.coolingDown(),
+			sort: store.connected(),
+			hint: store.editable() && !this.hints.coolingDown(),
 			clear: store.selection().size > 0,
 		};
 		const actions = Object.keys(possible) as ShortcutAction[];
 		return new Set(playing ? actions.filter((action) => possible[action]) : []);
 	});
 
+	// Each is the same object for as long as its text is the same.
+	private readonly spokenNotice = computed(() => spoken(this.notice.text()));
+	private readonly spokenGame = computed(() => spoken(this.store.announcement()));
+	private readonly spokenHint = computed(() => spoken(this.hints.announcement()));
 	/**
-	 * The news of the game, or a hint when that is newer. A hint that goes leaves nothing behind, so
-	 * old news isn't read again.
+	 * All that is new: the connection, a toast, the game or a hint. What goes leaves nothing behind,
+	 * so old news isn't read again.
 	 */
-	private readonly news = linkedSignal<{ readonly game: string; readonly hint: string }, string>({
-		source: () => ({ game: this.store.announcement(), hint: this.hints.announcement() }),
-		computation: ({ game, hint }, previous) => {
-			if (!previous || previous.source.game !== game) {
-				return game;
+	private readonly latest = linkedSignal<readonly (Spoken | null)[], Announcement>({
+		source: () => [
+			this.spokenNotice(),
+			this.toasts.toast(),
+			this.spokenGame(),
+			this.spokenHint(),
+		],
+		computation: (now, previous) => {
+			const changed = now.filter((one, index) => !previous || one !== previous.source[index]);
+			if (previous && changed.length === 0) {
+				return previous.value;
 			}
-			return hint || (previous.source.hint ? "" : previous.value);
+			const text = joinTexts(changed.filter((one) => one !== null));
+			return { id: (previous?.value.id ?? 0) + 1, text };
 		},
 	});
 
 	/** What the one live region says. */
-	protected readonly announcement = computed(() => {
-		const view = this.view();
-		if (view === "failed") {
-			return this.failure();
-		}
-		if (this.reconnecting()) {
-			return "Reconnecting…";
-		}
-		switch (view) {
+	protected readonly announcement = computed((): Announcement => {
+		switch (this.view()) {
+			case "failed":
+				return { id: 0, text: this.failure() ?? "" };
 			case "connecting":
-				return "Connecting…";
+				return { id: 0, text: this.notice.text() ?? "Connecting…" };
 			case "lobby":
-				return "Opening the lobby…";
+				return { id: 0, text: this.notice.text() ?? "Opening the lobby…" };
 			case "game":
-				return this.news();
+				return this.latest();
 		}
 	});
 
 	constructor() {
 		inject(ShortcutsService).listen((action) => this.run(action));
-		// It listens to the game by itself.
+		// They follow the game by themselves.
 		inject(GameSounds);
+		inject(LeaveGuard);
 		// The order matters: a new code resets the page before anything else looks at it.
 		effect(() => {
 			const code = this.code();
@@ -183,6 +206,11 @@ export class GamePage {
 				// Replaces the game, so Back doesn't return to it.
 				const code = untracked(this.code);
 				void this.router.navigate(["/lobby", code], { replaceUrl: true });
+			}
+		});
+		effect(() => {
+			if (!this.store.connected()) {
+				untracked(() => this.drag.cancel());
 			}
 		});
 		// A moved tile is a new element, so the focus that was on the old one is lost.
@@ -257,4 +285,15 @@ export class GamePage {
 	protected goHome(): void {
 		this.connection.goHome();
 	}
+}
+
+function spoken(text: string | null): Spoken | null {
+	return text ? { text } : null;
+}
+
+/** Puts several texts in a row, with a full stop after those that end with a word. */
+function joinTexts(parts: readonly Spoken[]): string {
+	return parts
+		.map(({ text }, index) => (index < parts.length - 1 && /\w$/.test(text) ? `${text}.` : text))
+		.join(" ");
 }

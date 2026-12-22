@@ -1,9 +1,11 @@
+import { signal } from "@angular/core";
 import { TestBed } from "@angular/core/testing";
 import { provideRouter } from "@angular/router";
 import { GameSocket } from "../../shared/api/game-socket";
 import { LobbyApi } from "../../shared/api/lobby-api";
-import type { LobbyStatus, StateMessage } from "../../shared/api/protocol";
+import type { LastMove, LobbyStatus, StateMessage } from "../../shared/api/protocol";
 import { SessionService } from "../../shared/api/session.service";
+import { OnlineService } from "../../shared/connection/online.service";
 import {
 	FakeGameSocket,
 	finishedExample,
@@ -31,6 +33,7 @@ interface Options {
 	status?: LobbyStatus;
 	code?: string;
 	host?: number;
+	last?: LastMove;
 }
 
 describe("GameStore", () => {
@@ -41,6 +44,7 @@ describe("GameStore", () => {
 	let store: GameStore;
 	let saved: Map<string, string>;
 	let version: number;
+	const network = signal(true);
 
 	beforeAll(async () => {
 		example = await playingExample();
@@ -49,18 +53,19 @@ describe("GameStore", () => {
 
 	beforeEach(() => {
 		version = 0;
+		network.set(true);
 		saved = new Map();
 	});
 
 	function state(options: Options = {}): StateMessage {
 		const { rack = "r08a r04a k01a", table = [RUN, GROUP], turn = ME, melded = true } = options;
-		const { status = "playing", code = CODE, host = ADA } = options;
+		const { status = "playing", code = CODE, host = ADA, last = example.game!.last } = options;
 		return {
 			...example,
 			version: ++version,
 			lobby: { ...example.lobby, code, status, host_seat: host },
 			you: { seat: ME, rack: tiles(rack), melded },
-			game: { ...example.game!, table: table.map(tiles), turn_seat: turn },
+			game: { ...example.game!, table: table.map(tiles), turn_seat: turn, last },
 			result: status === "finished" ? finished.result : null,
 		};
 	}
@@ -81,6 +86,7 @@ describe("GameStore", () => {
 				{ provide: GameSocket, useValue: socket },
 				{ provide: LobbyApi, useValue: { lobbyInfo: () => Promise.resolve() } },
 				{ provide: SessionService, useValue: {} },
+				{ provide: OnlineService, useValue: { online: network } },
 				{ provide: RACK_STORAGE, useValue: storage ?? (() => memory) },
 			],
 		});
@@ -148,13 +154,30 @@ describe("GameStore", () => {
 			expect(table()).toEqual([RUN, GROUP]);
 		});
 
-		it("keeps the draft with a tile that I got in the meantime", () => {
+		it("starts again with a tile that I got in the meantime: that is another turn", () => {
 			start();
 			select("r08a");
 			store.pressMeld(0, "end");
 			receive({ rack: "b02a r08a r04a k01a" });
-			expect(table()).toEqual([`${RUN} r08a`, GROUP]);
-			expect(rack()).toBe("r04a k01a b02a");
+			expect(table()).toEqual([RUN, GROUP]);
+			expect(rack()).toBe("r08a r04a k01a b02a");
+			expect(store.canUndo()).toBe(false);
+		});
+
+		it.each([
+			["it is the turn of another player", ADA, "b02a r08a r04a k01a"],
+			["I passed, and it is my turn again", ME, "r08a r04a k01a"],
+		])("drops everything when my time ran out and %s", (_, turn, mine) => {
+			start();
+			select("r08a");
+			store.pressMeld(0, "end");
+			select("r04a");
+			socket.status.set("reconnecting");
+			receive({ turn, rack: mine, last: { seat: ME, action: "timeout", tiles: [] } });
+			expect(table()).toEqual([RUN, GROUP]);
+			expect(rack().startsWith("r08a r04a k01a")).toBe(true);
+			expect(selection()).toBe("");
+			expect(store.canUndo()).toBe(false);
 		});
 
 		it("starts again when the table has changed", () => {
@@ -795,18 +818,79 @@ describe("GameStore", () => {
 			expect(store.firstMeld()).toBeNull();
 		});
 
-		it("waits for the connection, but the moves don't", () => {
+		it.each([
+			["Reconnecting…", (on: boolean) => socket.status.set(on ? "open" : "reconnecting")],
+			["You're offline", (on: boolean) => network.set(on)],
+		])("waits for the connection: %s", (reason, connect) => {
 			start();
-			socket.status.set("reconnecting");
-			expect(action()).toEqual({ kind: "draw", blocked: true, reason: "Reconnecting…" });
-			store.draw();
+			connect(false);
+			expect(action()).toEqual({ kind: "draw", blocked: true, reason });
+			connect(true);
+			expect(action()).toEqual(DRAW);
 			select("r08a");
 			store.pressMeld(0, "end");
-			expect(action()).toEqual(blocked("Reconnecting…"));
-			expect(table()[0]).toBe(`${RUN} r08a`);
-			socket.status.set("open");
+			connect(false);
+			expect(action()).toEqual(blocked(reason));
+			connect(true);
 			expect(action()).toEqual(END);
 			expect(socket.sent).toEqual([]);
+		});
+	});
+
+	describe.each([
+		["reconnecting", (on: boolean) => socket.status.set(on ? "open" : "reconnecting")],
+		["offline", (on: boolean) => network.set(on)],
+	])("while %s", (_, connect) => {
+		const NOW = [`${RUN} r08a`, GROUP];
+
+		beforeEach(() => {
+			start();
+			select("r08a");
+			store.pressMeld(0, "end");
+			select("r04a");
+			connect(false);
+		});
+
+		it("does nothing, and keeps my moves", () => {
+			expect(store.connected()).toBe(false);
+			expect(store.isMyTurn()).toBe(true);
+			expect(store.editable()).toBe(false);
+			expect(store.canUndo()).toBe(false);
+			expect(store.canDraw()).toBe(false);
+			expect(store.canLift(["r04a"])).toBe(false);
+			expect(store.canPlace(["r04a"], "rack")).toBe(false);
+			expect(store.canPlace(["r04a"], "meld")).toBe(false);
+			expect(store.movableMelds().size).toBe(0);
+
+			store.pressMeld(0, "start");
+			store.pressNewMeld();
+			store.pressRack(null);
+			store.pressTile("k01a", false, "end");
+			store.selectMeld(1);
+			store.split(1, 1);
+			store.place(["r04a"], { kind: "newMeld" });
+			store.place(["r04a"], { kind: "rack", index: 2 });
+			store.undo();
+			store.reset();
+			store.toggleSort();
+			store.requestDraw();
+			store.draw();
+			store.endTurn();
+			expect(table()).toEqual(NOW);
+			expect(rack()).toBe("r04a k01a");
+			expect(selection()).toBe("r04a");
+			expect(store.sortBy()).toBe("color");
+			expect(store.drawQuestion()).toBe(false);
+			expect(socket.sent).toEqual([]);
+		});
+
+		it("goes on after it", () => {
+			connect(true);
+			store.pressMeld(0, "start");
+			expect(table()).toEqual([`r04a ${RUN} r08a`, GROUP]);
+			store.undo();
+			store.undo();
+			expect(table()).toEqual([RUN, GROUP]);
 		});
 	});
 

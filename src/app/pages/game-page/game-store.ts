@@ -31,6 +31,7 @@ import { groupRack, rackBreaks } from "../../game/rack-sets";
 import type { TileId } from "../../game/tiles";
 import { GameSocket } from "../../shared/api/game-socket";
 import type { GameAction, LobbyStatus, StateMessage } from "../../shared/api/protocol";
+import { OnlineService } from "../../shared/connection/online.service";
 import { RoomConnection } from "../room-shell/room-connection";
 import {
 	announcement,
@@ -38,9 +39,12 @@ import {
 	isMyTurn,
 	type MainAction,
 	type MeldEnd,
+	OFFLINE_TEXT,
 	opponents,
+	RECONNECTING_TEXT,
 	seatName,
 } from "./game-view";
+import { iRanOutOfTime } from "./turn-events";
 
 /** The part of `Storage` that the store uses. */
 export type RackStorage = Pick<Storage, "getItem" | "setItem" | "removeItem">;
@@ -102,14 +106,22 @@ const NEXT_SORT: Record<SortBy, SortBy> = { color: "number", number: "sets", set
 @Injectable()
 export class GameStore {
 	private readonly connection = inject(RoomConnection);
+	private readonly network = inject(OnlineService);
 	private readonly socket = inject(GameSocket);
 	private readonly storage = inject(RACK_STORAGE);
 
 	private readonly state = this.connection.state;
 
+	/**
+	 * Whether I can do anything now. Without a connection the table and my rack are read-only, and
+	 * my turn stays as it is.
+	 */
+	readonly connected = computed(() => this.connection.online() && this.network.online());
+
 	private readonly board = linkedSignal<StateMessage | null, Board>({
 		source: this.state,
-		computation: (state, previous) => this.nextBoard(state, previous?.value ?? NO_BOARD),
+		computation: (state, previous) =>
+			this.nextBoard(state, previous?.source ?? null, previous?.value ?? NO_BOARD),
 	});
 	/** My turn as it is now, or `null` when it isn't mine. A new object for every change. */
 	readonly draft = computed(() => this.board().draft);
@@ -125,7 +137,7 @@ export class GameStore {
 	});
 	/** Whether the server would take a draw now: with moved tiles, these go back first. */
 	readonly canDraw = computed(
-		() => this.draft() !== null && !this.pending() && this.connection.online(),
+		() => this.draft() !== null && !this.pending() && this.connected(),
 	);
 	/** I want to draw, but moved tiles. The question goes when I can't draw any more. */
 	private readonly askingDraw = linkedSignal({
@@ -147,8 +159,10 @@ export class GameStore {
 		const mine = new Set(draft?.startRack);
 		return new Set(draft?.melds.flat().filter((id) => mine.has(id)));
 	});
-	/** Whether I can change the table. */
+	/** Whether it is my turn. */
 	readonly isMyTurn = computed(() => this.draft() !== null);
+	/** Whether I can change the table. */
+	readonly editable = computed(() => this.isMyTurn() && this.connected());
 	/** The other players, in turn order after me. */
 	readonly opponents = computed(() => {
 		const state = this.state();
@@ -184,6 +198,12 @@ export class GameStore {
 		const draft = this.draft();
 		return this.askingDraw() && draft !== null && hasMoved(draft);
 	});
+	private readonly connectionProblem = computed(() => {
+		if (!this.network.online()) {
+			return OFFLINE_TEXT;
+		}
+		return this.connection.online() ? null : RECONNECTING_TEXT;
+	});
 	/** What the main button does now, or whom I wait for. */
 	readonly mainAction = computed((): MainAction => {
 		const state = this.state();
@@ -193,8 +213,7 @@ export class GameStore {
 		}
 		const kind = hasMoved(draft) ? "end" : "draw";
 		const problem = kind === "end" ? this.checked()?.problems[0] : undefined;
-		const offline = this.connection.online() ? null : "Reconnecting…";
-		const reason = offline ?? (problem ? problemText(problem, draft) : null);
+		const reason = this.connectionProblem() ?? (problem ? problemText(problem, draft) : null);
 		return { kind, reason, blocked: reason !== null || this.pending() };
 	});
 	/** What my first melds are worth so far, or `null` when that doesn't matter. */
@@ -203,7 +222,9 @@ export class GameStore {
 		return draft && !draft.melded ? (this.checked()?.firstMeldValue ?? 0) : null;
 	});
 	/** Whether there is a move to take back. */
-	readonly canUndo = computed(() => !this.pending() && (this.draft()?.history.length ?? 0) > 0);
+	readonly canUndo = computed(
+		() => this.connected() && !this.pending() && (this.draft()?.history.length ?? 0) > 0,
+	);
 	/** What the next `toggleSort` sorts by. */
 	readonly sortBy = this.nextSort.asReadonly();
 	/** The end of the game, or `null` before it. */
@@ -251,7 +272,7 @@ export class GameStore {
 	pressTile(id: TileId, extend: boolean, end: MeldEnd): void {
 		const { selection, order } = this.board();
 		const meld = this.table().findIndex((tiles) => tiles.includes(id));
-		if (meld >= 0 ? !this.isMyTurn() : !order.includes(id)) {
+		if (!this.connected() || (meld >= 0 ? !this.isMyTurn() : !order.includes(id))) {
 			return;
 		}
 		if (extend || selection.has(id)) {
@@ -295,7 +316,7 @@ export class GameStore {
 	/** Selects a whole meld, or nothing when it is selected already. */
 	selectMeld(meld: number): void {
 		const tiles = this.table()[meld] ?? [];
-		if (this.isMyTurn()) {
+		if (this.editable()) {
 			const { selection } = this.board();
 			const same = selection.size === tiles.length && tiles.every((id) => selection.has(id));
 			this.select(same ? [] : tiles);
@@ -348,7 +369,7 @@ export class GameStore {
 
 	/**
 	 * Whether I may pick these tiles up together: my rack at any time, on my turn also the tiles I
-	 * played in it, and all others on the table once I have melded.
+	 * played in it, and all others on the table once I have melded. Nothing without a connection.
 	 */
 	canLift(ids: readonly TileId[]): boolean {
 		const rack = this.rack();
@@ -356,6 +377,7 @@ export class GameStore {
 		const played = this.playedTiles();
 		const table = draft?.melded ? draft.melds.flat() : [];
 		return (
+			this.connected() &&
 			ids.length > 0 &&
 			ids.every(
 				(id) => rack.includes(id) || (draft !== null && played.has(id)) || table.includes(id),
@@ -366,10 +388,10 @@ export class GameStore {
 	/** Whether these tiles may be dropped on this kind of place now. */
 	canPlace(ids: readonly TileId[], kind: DropTarget["kind"]): boolean {
 		if (kind !== "rack") {
-			return this.isMyTurn() && !this.pending();
+			return this.editable() && !this.pending();
 		}
 		const { order } = this.board();
-		return ids.every((id) => order.includes(id));
+		return this.connected() && ids.every((id) => order.includes(id));
 	}
 
 	/** The tiles that go along when this one is dragged: the whole selection when it is in it. */
@@ -393,6 +415,9 @@ export class GameStore {
 
 	/** Sorts my rack: by colour, the next time by number, then into sets, and so on. */
 	toggleSort(): void {
+		if (!this.connected()) {
+			return;
+		}
 		const by = this.nextSort();
 		const rack = this.rack();
 		const sets = by === "sets" ? groupRack(rack).sets : [];
@@ -438,7 +463,7 @@ export class GameStore {
 
 	/** Asks for a new game with the same players, once. Only for the host, after the end. */
 	rematch(): void {
-		const possible = this.result() !== null && this.isHost() && this.connection.online();
+		const possible = this.result() !== null && this.isHost() && this.connected();
 		if (possible && !this.rematchPending()) {
 			this.socket.send({ type: "rematch" });
 			this.askedRematch.set(true);
@@ -453,7 +478,7 @@ export class GameStore {
 	/** Puts tiles of mine before a tile of my rack, or at its end. Returns whether that is allowed. */
 	private moveToRack(ids: readonly TileId[], before: TileId | null): boolean {
 		const { order } = this.board();
-		if (ids.length === 0 || ids.some((id) => !order.includes(id))) {
+		if (!this.connected() || ids.length === 0 || ids.some((id) => !order.includes(id))) {
 			return false;
 		}
 		const played = this.playedTiles();
@@ -471,7 +496,7 @@ export class GameStore {
 	/** Moves tiles in my turn. Returns whether anything changed. */
 	private move(ids: readonly TileId[], to: MoveTarget): boolean {
 		const draft = this.draft();
-		if (!draft || this.pending()) {
+		if (!draft || !this.connected() || this.pending()) {
 			return false;
 		}
 		const next = dropTiles(draft, ids, to);
@@ -524,7 +549,11 @@ export class GameStore {
 		this.commit(cause, update, tiles);
 	}
 
-	private nextBoard(state: StateMessage | null, last: Board): Board {
+	private nextBoard(
+		state: StateMessage | null,
+		before: StateMessage | null,
+		last: Board,
+	): Board {
 		if (!state) {
 			return NO_BOARD;
 		}
@@ -534,15 +563,18 @@ export class GameStore {
 		const rematch = same && last.status === "finished" && status === "playing";
 		const known = rematch ? [] : same ? last.order : this.loadOrder(code);
 		const order = mergeOrder(known, state.you.rack);
+		// Then nothing of that turn is left, also when I was away and it is my turn again.
+		const timedOut = iRanOutOfTime(before, state);
 
 		let draft: Draft | null = null;
 		if (isMyTurn(state)) {
 			const mine = { you: { ...state.you, rack: order }, game: state.game };
-			draft = same && last.draft ? refreshDraft(last.draft, mine) : startDraft(mine);
+			const goesOn = same && !timedOut && last.draft;
+			draft = goesOn ? refreshDraft(goesOn, mine) : startDraft(mine);
 		}
 		const usable = new Set([...order, ...(draft?.melds.flat() ?? [])]);
 		const kept = same && !rematch;
-		const selection = new Set(kept ? [...last.selection].filter((id) => usable.has(id)) : []);
+		const selection = new Set(kept && !timedOut ? [...last.selection].filter((id) => usable.has(id)) : []);
 		const sets = kept ? last.sets : [];
 		return { code, status, order, draft, selection, sets };
 	}

@@ -1,4 +1,4 @@
-import { provideHttpClient, withFetch } from "@angular/common/http";
+import { provideHttpClient, withFetch, withInterceptors } from "@angular/common/http";
 import {
 	ApplicationConfig,
 	inject,
@@ -11,6 +11,7 @@ import { routes } from "./app.routes";
 import { SessionService } from "./shared/api/session.service";
 import { MotionService } from "./shared/motion/motion.service";
 import { SoundService } from "./shared/sound/sound.service";
+import { serverTimeInterceptor } from "./shared/time/server-time.interceptor";
 
 export const appConfig: ApplicationConfig = {
 	providers: [
@@ -20,7 +21,7 @@ export const appConfig: ApplicationConfig = {
 			withComponentInputBinding(),
 			withViewTransitions({ skipInitialTransition: true }),
 		),
-		provideHttpClient(withFetch()),
+		provideHttpClient(withFetch(), withInterceptors([serverTimeInterceptor])),
 		// Starts the check of a saved player. It returns nothing, so a slow server can't delay the app.
 		provideAppInitializer(() => {
 			inject(SessionService);

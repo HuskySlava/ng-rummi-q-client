@@ -60,7 +60,9 @@ export class GameSounds {
 		effect(() => {
 			const left = this.clock.secondsLeft();
 			const turn = this.clock.endsAt();
-			if (this.store.isMyTurn() && left !== null && left > 0 && left <= TICKS_FROM) {
+			// Without a connection I couldn't do anything about it.
+			const counts = this.store.isMyTurn() && this.store.connected();
+			if (counts && left !== null && left > 0 && left <= TICKS_FROM) {
 				untracked(() => this.tick(`${turn} ${left}`));
 			}
 		});

@@ -411,7 +411,7 @@ describe("LobbyPage", () => {
 			["lobby_full", "This game is full."],
 			["game_in_progress", "This game has already started."],
 			["not_found", "No game with this code."],
-			["not_host", "Server text."],
+			["not_host", "The connection was lost."],
 		] as const)("ends with a message after %s", async (code, message) => {
 			await open();
 			await refuse(code, "Server text.", true);

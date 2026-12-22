@@ -5,30 +5,41 @@
 </p>
 <div class="buttons">
 	@if (turn(); as main) {
-		<button
-			type="button"
-			class="btn btn-accent btn-lg main"
-			data-motion-key="main"
-			aria-describedby="turn-reason"
-			[disabled]="main.blocked && main.kind === 'draw'"
-			[attr.aria-disabled]="main.blocked && main.kind === 'end' ? 'true' : null"
-			(click)="pressMain()"
-		>
-			{{ main.kind === "draw" ? "Draw" : "End turn" }}
-		</button>
+		<div class="place" [class.timed]="time() !== null">
+			<button
+				type="button"
+				class="btn btn-accent btn-lg main"
+				data-motion-key="main"
+				aria-describedby="turn-reason"
+				[disabled]="main.blocked && main.kind === 'draw'"
+				[attr.aria-disabled]="main.blocked && main.kind === 'end' ? 'true' : null"
+				(click)="pressMain()"
+			>
+				{{ main.kind === "draw" ? "Draw" : "End turn" }}
+			</button>
+			@if (time(); as left) {
+				<rq-timer-ring shape="button" [fraction]="left.fraction" [urgent]="left.urgent" />
+			}
+		</div>
 	} @else {
-		<p class="main waiting">Waiting for {{ waitingFor() }}</p>
+		<p class="waiting">Waiting for {{ waitingFor() }}</p>
 	}
 	<button type="button" class="btn tool" [disabled]="!canUndo()" (click)="undo.emit()">
 		<rq-icon name="undo" [size]="16" /><span class="tool-label">Undo</span>
 	</button>
-	<button type="button" class="btn tool" [attr.aria-label]="sortLabel()" (click)="sort.emit()">
+	<button
+		type="button"
+		class="btn tool"
+		[attr.aria-label]="sortLabel()"
+		[disabled]="locked()"
+		(click)="sort.emit()"
+	>
 		<rq-icon name="sort" [size]="16" /><span class="tool-label">Sort</span>
 	</button>
 	<button
 		type="button"
 		class="btn tool"
-		[disabled]="turn() === null"
+		[disabled]="turn() === null || locked()"
 		[attr.aria-disabled]="hintCooling() ? 'true' : null"
 		(click)="hint.emit()"
 	>

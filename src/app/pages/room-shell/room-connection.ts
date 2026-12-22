@@ -142,7 +142,7 @@ export class RoomConnection {
 	}
 
 	private refused(latest: SocketError): void {
-		const { code, message } = latest.error;
+		const { code } = latest.error;
 		if (code === "unauthorized") {
 			this.active = false;
 			this.socket.close();
@@ -152,7 +152,7 @@ export class RoomConnection {
 		}
 		// The socket closes itself after an error that no retry can fix.
 		if (this.socket.status() === "closed") {
-			this.fail(finalErrorText(code) ?? message);
+			this.fail(finalErrorText(code) ?? "The connection was lost.");
 			return;
 		}
 		this.currentRefusal.set(latest);

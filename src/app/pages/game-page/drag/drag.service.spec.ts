@@ -550,6 +550,18 @@ describe("DragService", () => {
 			expect(clickArrives()).toBe(false);
 		});
 
+		it("flies back when the page gives the drag up, and does nothing without one", () => {
+			drag.cancel();
+			expect(release).not.toHaveBeenCalled();
+			press("k01a");
+			move(260, 125);
+			frame();
+			drag.cancel();
+			expectFlight("k01a");
+			up(260, 125);
+			expect(place).not.toHaveBeenCalled();
+		});
+
 		it("leaves other keys alone, and Escape before the lift", () => {
 			press("k01a");
 			expect(key("Escape").defaultPrevented).toBe(false);

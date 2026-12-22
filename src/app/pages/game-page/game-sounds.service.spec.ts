@@ -525,6 +525,26 @@ describe("GameSounds", () => {
 			expect(pass(8)).toEqual(Array(8).fill(0));
 		});
 
+		it("doesn't catch up after a sleep", async () => {
+			await open({ turn_ends_at: inSeconds(30) });
+			vi.setSystemTime(Date.now() + 27_000);
+			vi.advanceTimersByTime(100);
+			TestBed.tick();
+			expect(heard()).toEqual(["tick"]);
+			expect(pass(1)).toEqual([1]);
+		});
+
+		it("is silent without a connection", async () => {
+			await open({ turn_ends_at: inSeconds(7) });
+			socket.status.set("reconnecting");
+			expect(pass(4)).toEqual([0, 0, 0, 0]);
+			socket.status.set("open");
+			expect(pass(1)).toEqual([1]);
+			vi.spyOn(navigator, "onLine", "get").mockReturnValue(false);
+			window.dispatchEvent(new Event("offline"));
+			expect(pass(1)).toEqual([0]);
+		});
+
 		it("stops when I end my turn", async () => {
 			await open({ turn_ends_at: inSeconds(6) });
 			expect(pass(2)).toEqual([1, 1]);
