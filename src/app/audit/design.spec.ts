@@ -64,7 +64,8 @@ const EXCEPTIONS = {
 		},
 		{
 			file: "src/app/shared/ui/logo/logo.ts",
-			value: "0.04em",			reason: "The dot of the wordmark grows with the word.",
+			value: "0.04em",
+			reason: "The dot of the wordmark grows with the word.",
 		},
 		{
 			file: "src/app/shared/ui/tile-stack/tile-stack.css",

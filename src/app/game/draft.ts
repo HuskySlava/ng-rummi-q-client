@@ -225,11 +225,6 @@ export function reset(draft: Draft): Draft {
 	return withMelds(draft, draft.startTable, []);
 }
 
-/** Sorts the rack, jokers last. This is not a move, so `undo` doesn't take it back. */
-export function sortRack(draft: Draft, by: SortBy): Draft {
-	return orderRack(draft, sortOrder(draft.startRack, draft.rack, by));
-}
-
 /**
  * Sorts all tiles of a rack. `here` are those that are in it now: only they make "sets", and then
  * the tiles that are on the table follow at the end.
