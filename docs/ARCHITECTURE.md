@@ -24,7 +24,7 @@ It is an Angular 21 app with standalone components, signals and `OnPush` everywh
 
 `src/app/game` may use the texts and types of `shared`, but nothing from Angular. `shared` never imports from `pages`.
 
-Components in `shared` have the prefix `rq-`, and those in `pages` have `app-`. The one exception is `rq-drag-layer`.
+Components in `shared` have the prefix `rq-`, and those in `pages` have `app-`. The exceptions are `rq-drag-layer` and `rq-rolling-count`.
 
 ## The flow of the data
 

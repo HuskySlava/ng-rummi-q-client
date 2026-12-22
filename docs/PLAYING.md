@@ -73,7 +73,7 @@ When you add tiles to a meld and there is only one place in it where they fit, t
 
 - **Move a tile:** drag it to a meld, to "New meld", or to another place in your rack. Esc cancels the drag.
 - **Move several tiles:** click the first one, and shift-click the others. Then drag one of them.
-- **Move without dragging:** click tiles to select them, then click a meld, a place between two tiles, "New meld" or your rack.
+- **Move without dragging:** click a tile to select it, and shift-click to add others. Then click a meld, a place between two tiles, "New meld" or your rack.
 - **Move a whole meld:** drag the line under it onto another meld. A click on the line selects the whole meld.
 - **Split a meld:** with nothing selected, double-click between two of its tiles.
 
@@ -81,7 +81,7 @@ When you add tiles to a meld and there is only one place in it where they fit, t
 
 - **Move a tile:** drag it. If your rack is wider than the screen, a swipe to the side scrolls it, so pull the tile up first.
 - **Move several tiles:** tap the first one, and hold a finger on each of the others. Then drag one of them.
-- **Move without dragging:** tap tiles to select them, then tap where they should go.
+- **Move without dragging:** tap a tile to select it, and hold a finger on others to add them. Then tap where they should go.
 - **Move a whole meld:** drag the line under it onto another meld.
 - **Split a meld:** with nothing selected, hold a finger between two of its tiles. Then tap "Split here".
 - **See a name:** on a narrow screen, tap a player at the top.
