@@ -1,0 +1,24 @@
+{
+	"id": "/",
+	"name": "Rummi Q",
+	"short_name": "Rummi Q",
+	"start_url": "/",
+	"scope": "/",
+	"display": "standalone",
+	"theme_color": "#F2F2F4",
+	"background_color": "#F2F2F4",
+	"icons": [
+		{
+			"src": "/icons/icon.svg",
+			"sizes": "any",
+			"type": "image/svg+xml",
+			"purpose": "any"
+		},
+		{
+			"src": "/icons/icon-maskable.svg",
+			"sizes": "any",
+			"type": "image/svg+xml",
+			"purpose": "maskable"
+		}
+	]
+}

@@ -50,26 +50,54 @@
 	--tile-w-s: 36px;
 	--tile-w-m: 44px;
 	--tile-w-l: 56px;
-	--tile-w: var(--tile-w-m);
+	/* The rack makes its tiles smaller to fit, but never smaller than this. As in tile-width.ts. */
+	--tile-min: 30px;
+	--tile-gap: 4px;
+	--tile-max: var(--tile-w-s);
+	--tile-w: var(--tile-max);
 
-	/* The widest a single column, and a page of content, may grow. */
+	/* The widest a single column, a page of content, and the table may grow. */
 	--width-column: 420px;
 	--width-page: 900px;
+	--table-max: 1100px;
+
+	/* What the notch, the round corners and the home bar cover. */
+	--safe-top: env(safe-area-inset-top, 0px);
+	--safe-right: env(safe-area-inset-right, 0px);
+	--safe-bottom: env(safe-area-inset-bottom, 0px);
+	--safe-left: env(safe-area-inset-left, 0px);
 
 	/* Above everything else. The dragged tiles are the next below, at 4. */
 	--z-confetti: 5;
 }
 
-@media (max-width: 600px) {
+@media (min-width: 600px) {
 	:root {
-		--tile-w: var(--tile-w-s);
+		--tile-max: var(--tile-w-m);
 	}
 }
 
 @media (min-width: 1200px) {
 	:root {
-		--tile-w: var(--tile-w-l);
+		--tile-max: var(--tile-w-l);
 	}
+}
+
+/* A phone on its side is wide, but low. */
+@media (orientation: landscape) and (max-height: 500px) {
+	:root {
+		--tile-max: var(--tile-w-s);
+	}
+}
+
+/*
+ * Inherits as a length. Otherwise a width that depends on a container would be worked out again,
+ * and differently, wherever it is used.
+ */
+@property --tile-w {
+	syntax: "<length>";
+	inherits: true;
+	initial-value: 44px;
 }
 
 /* Made from a themed colour, so it is worked out again wherever a theme starts. */

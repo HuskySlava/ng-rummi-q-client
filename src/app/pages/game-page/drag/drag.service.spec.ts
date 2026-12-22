@@ -635,6 +635,12 @@ describe("DragService", () => {
 			expect(overlay.style.transform).toContain("scale(1.08)");
 		});
 
+		it("is as big as the tile, which the rack makes smaller", () => {
+			const { x, y } = press("k01a");
+			move(x + 10, y);
+			expect(overlay.style.getPropertyValue("--tile-w")).toBe("40px");
+		});
+
 		it("tilts with the speed and comes to rest", () => {
 			const angle = () => Number(/rotate\((.+)deg\)/.exec(overlay.style.transform)?.[1]);
 			const { x, y } = press("k01a");
@@ -689,6 +695,35 @@ describe("DragService", () => {
 			zone(table, GAP, { kind: "meld", meld: 2, index: 1 });
 			frame(3);
 			expect(measures()).toBe(4);
+		});
+
+		it("aren't read while the pointer moves after the lift, only in the next frame", () => {
+			const { x, y } = press("k01a");
+			move(x + 10, y);
+			const reads = vi.fn();
+			for (const element of document.body.querySelectorAll("*")) {
+				const rect = element.getBoundingClientRect();
+				vi.spyOn(element, "getBoundingClientRect").mockImplementation(() => {
+					reads();
+					return rect;
+				});
+			}
+			vi.spyOn(window, "getComputedStyle").mockImplementation(reads);
+			const fromPoint = Object.getOwnPropertyDescriptor(document, "elementFromPoint");
+			Object.defineProperty(document, "elementFromPoint", { configurable: true, value: reads });
+			for (let i = 0; i < 5; i++) {
+				move(100 + i, 125);
+				table.dispatchEvent(new Event("scroll"));
+			}
+			expect(reads).not.toHaveBeenCalled();
+			frame();
+			expect(reads).toHaveBeenCalled();
+			expect(drag.target()).toEqual({ kind: "meld", meld: 2, index: 2 });
+			if (fromPoint) {
+				Object.defineProperty(document, "elementFromPoint", fromPoint);
+			} else {
+				Reflect.deleteProperty(document, "elementFromPoint");
+			}
 		});
 
 		it("leave out what is scrolled out of the table", () => {

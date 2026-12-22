@@ -1,11 +1,15 @@
-/* The padding leaves room for the rings and gaps at the edges, which scrolling would cut off. */
+/*
+ * The padding leaves room for the rings and gaps at the edges, which scrolling would cut off. The
+ * tiles take their size from the width inside of it.
+ */
 :host {
-	--tile-gap: var(--space-4);
-
+	container-type: inline-size;
+	isolation: isolate;
 	display: block;
 	min-width: 0;
 	padding: var(--space-12) var(--space-16);
 	overflow-x: auto;
+	overscroll-behavior: none;
 }
 
 /* Also shows an empty rack as a target, which has no place for a line. */
@@ -13,27 +17,65 @@
 	background-color: var(--surface-2);
 }
 
+/*
+ * As many tiles in a row as fit, but always room for --rack-cols of them, with their breaks. Only
+ * when the smallest tiles are too wide for that, the rows are wider than the rack and it scrolls.
+ * The formula is also in `tileWidth`, without the breaks: change both together.
+ */
 .rows {
-	display: grid;
-	gap: var(--space-8);
-	width: max-content;
-	min-width: 100%;
-}
+	--break-min: calc(var(--space-4) / 2);
+	--gaps: calc((var(--rack-cols) - 1) * var(--tile-gap));
+	--tile-w: clamp(
+		var(--tile-min),
+		round(
+			down,
+			(100cqi - var(--gaps) - var(--rack-breaks) * var(--break-min)) / var(--rack-cols),
+			1px
+		),
+		var(--tile-max)
+	);
+	/* The breaks share what the tiles leave. */
+	--break-gap: clamp(
+		var(--break-min),
+		(100cqi - var(--gaps) - var(--rack-cols) * var(--tile-w)) / max(var(--rack-breaks), 1),
+		var(--space-8)
+	);
 
-/* Keeps its height when it is empty, so the table above never moves. */
-.row {
 	display: flex;
-	gap: var(--tile-gap);
-	min-height: calc(var(--tile-w) * 4 / 3);
+	flex-wrap: wrap;
+	align-content: flex-start;
+	gap: var(--space-8) var(--tile-gap);
+	inline-size: max(
+		100%,
+		var(--rack-cols) * var(--tile-w) + var(--gaps) + var(--rack-breaks) * var(--break-gap)
+	);
+	/* Two rows, also when it is empty, so the table above doesn't move. */
+	min-height: calc(var(--tile-w) * 8 / 3 + var(--space-8));
 }
 
 .slot {
 	position: relative;
 }
 
-/* Between two sets. What is centred on the space before the tile needs to know its width. */
-.break {
-	--tile-gap: var(--space-12);
+/* Between two sets. The space is after the first one, so that no row begins with it. */
+.before-break {
+	margin-right: var(--break-gap);
+}
 
-	margin-left: var(--space-8);
+/* What is centred on the space before the tile needs to know its width. */
+.break {
+	--tile-gap: calc(var(--space-4) + var(--break-gap));
+}
+
+/* On the last edge, and narrow, or the rack would scroll to show it. */
+.end {
+	right: calc(var(--space-8) * -1);
+	left: auto;
+	width: var(--space-16);
+}
+
+@media (max-width: 599.98px) {
+	:host {
+		padding-inline: var(--space-8);
+	}
 }

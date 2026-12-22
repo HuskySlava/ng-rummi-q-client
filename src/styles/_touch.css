@@ -1,0 +1,29 @@
+/*
+ * Keeps the browser's own gestures out of the way. What a finger does to a tile that can be
+ * dragged is in _drag.css. The page can still be zoomed with two fingers.
+ */
+
+/* No pull to refresh and no bounce during a game. */
+html:has(app-game-page),
+body:has(app-game-page) {
+	overscroll-behavior: none;
+}
+
+rq-tile,
+.rq-draggable {
+	-webkit-user-select: none;
+	user-select: none;
+	-webkit-touch-callout: none;
+}
+
+/* Two quick taps are two presses, not a zoom. */
+button,
+.btn {
+	touch-action: manipulation;
+}
+
+/* The rack is wider than the screen, so a finger must be able to scroll it, also on its tiles. */
+.rq-rack-scrolls .rq-draggable,
+.rq-rack-scrolls app-tile-gap .button {
+	touch-action: pan-x;
+}

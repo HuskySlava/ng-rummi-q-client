@@ -1,10 +1,22 @@
+import { signal } from "@angular/core";
 import { ComponentFixture, TestBed } from "@angular/core/testing";
+import { LayoutService, type Orientation } from "../../../shared/layout/layout.service";
 import { ALL_TILE_IDS } from "../../../shared/models/tile";
+import { readText } from "../../../shared/testing/files";
 import { TileRack } from "./tile-rack";
 
 describe("TileRack", () => {
 	let element: HTMLElement;
 	let calls: unknown[];
+	const orientation = signal<Orientation>("landscape");
+
+	beforeEach(() => {
+		orientation.set("landscape");
+		const layout: Partial<LayoutService> = { orientation };
+		TestBed.configureTestingModule({
+			providers: [{ provide: LayoutService, useValue: layout }],
+		});
+	});
 
 	let fixture: ComponentFixture<TileRack>;
 
@@ -19,22 +31,45 @@ describe("TileRack", () => {
 		await fixture.whenStable();
 	}
 
-	const rows = () =>
-		[...element.querySelectorAll(".row")].map((row) => row.querySelectorAll("rq-tile").length);
+	const style = (name: string) =>
+		Number(element.querySelector<HTMLElement>(".rows")?.style.getPropertyValue(name));
 	const names = () =>
 		[...element.querySelectorAll("button")].map((one) => one.getAttribute("aria-label"));
 	const button = (name: string) =>
 		element.querySelector<HTMLButtonElement>(`button[aria-label="${name}"]`)!;
 
 	it.each([
-		[0, [0, 0]],
-		[6, [6, 0]],
-		[13, [7, 6]],
-		[14, [7, 7]],
-		[17, [9, 8]],
-	])("puts %i tiles in two rows", async (count, expected) => {
+		[0, 7, 7],
+		[14, 7, 7],
+		[17, 7, 9],
+		[21, 7, 11],
+		[30, 10, 15],
+		[35, 12, 18],
+	])("with %i tiles has room for %i in a row, or %i on its side", async (count, upright, side) => {
+		orientation.set("portrait");
 		await render(ALL_TILE_IDS.slice(0, count));
-		expect(rows()).toEqual(expected);
+		expect(element.querySelectorAll("rq-tile").length).toBe(count);
+		expect(style("--rack-cols")).toBe(upright);
+		orientation.set("landscape");
+		await fixture.whenStable();
+		expect(style("--rack-cols")).toBe(side);
+	});
+
+	it("lets a finger scroll on the tiles only while they don't fit", async () => {
+		await render(ALL_TILE_IDS.slice(0, 14));
+		expect(element.classList).not.toContain("rq-rack-scrolls");
+		const width = vi.spyOn(element, "scrollWidth", "get").mockReturnValue(404);
+		vi.spyOn(element, "clientWidth", "get").mockReturnValue(360);
+		fixture.componentRef.setInput("tiles", ALL_TILE_IDS.slice(0, 35));
+		await fixture.whenStable();
+		expect(element.classList).toContain("rq-rack-scrolls");
+		width.mockReturnValue(360);
+		window.dispatchEvent(new Event("resize"));
+		await fixture.whenStable();
+		expect(element.classList).not.toContain("rq-rack-scrolls");
+		expect(await readText("src/styles/_touch.css")).toMatch(
+			/\.rq-rack-scrolls \.rq-draggable,[^}]*touch-action: pan-x;/,
+		);
 	});
 
 	/** The tiles whose slot, or whose own class, has this class. */
@@ -43,13 +78,17 @@ describe("TileRack", () => {
 			one.closest(".slot")?.querySelector("[data-tile]")?.getAttribute("data-tile"),
 		);
 
-	it("has a small gap between sets, but not at the start of a row", async () => {
+	it("has a small gap after a set, so that no row begins with it", async () => {
 		const tiles = ALL_TILE_IDS.slice(0, 14);
 		await render(tiles);
 		expect(tilesWith(".break")).toEqual([]);
-		fixture.componentRef.setInput("breaks", new Set([tiles[3], tiles[7], tiles[9]]));
+		expect(style("--rack-breaks")).toBe(0);
+		fixture.componentRef.setInput("breaks", new Set([tiles[0], tiles[3], tiles[7], tiles[12]]));
 		await fixture.whenStable();
-		expect(tilesWith(".break")).toEqual([tiles[3], tiles[9]]);
+		expect(tilesWith(".break")).toEqual([tiles[3], tiles[7], tiles[12]]);
+		expect(tilesWith(".before-break")).toEqual([tiles[2], tiles[6], tiles[11]]);
+		// No row of seven has all three.
+		expect(style("--rack-breaks")).toBe(2);
 	});
 
 	it("lifts the tiles of a hint", async () => {
@@ -86,7 +125,7 @@ describe("TileRack", () => {
 		expect(calls).toEqual(["r01a", "j1", null]);
 	});
 
-	it("has one end, after the last tile of the second row", async () => {
+	it("has one end, after the last tile", async () => {
 		await render(ALL_TILE_IDS.slice(0, 9), "r01a");
 		expect(names().filter((name) => name === "Put at the end of the rack").length).toBe(1);
 		expect(names().at(-1)).toBe("Put at the end of the rack");

@@ -2,7 +2,8 @@
 	display: flex;
 	flex-direction: column;
 	align-items: center;
-	padding: var(--space-48) var(--space-16) var(--space-32);
+	padding: calc(var(--space-48) + var(--safe-top)) calc(var(--space-16) + var(--safe-right))
+		calc(var(--space-32) + var(--safe-bottom)) calc(var(--space-16) + var(--safe-left));
 }
 
 .back {
@@ -134,7 +135,7 @@
 	animation: none;
 }
 
-@media (max-width: 600px) {
+@media (max-width: 599.98px) {
 	.title {
 		font-size: var(--fs-28);
 	}

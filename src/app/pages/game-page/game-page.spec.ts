@@ -8,6 +8,7 @@ import { LobbyApi } from "../../shared/api/lobby-api";
 import type { GameState, LastMove, StateMessage } from "../../shared/api/protocol";
 import { SessionService } from "../../shared/api/session.service";
 import { ConfettiCanvas } from "../../shared/confetti/confetti-canvas";
+import { LayoutService, type Orientation } from "../../shared/layout/layout.service";
 import { LONG_PRESS_MS } from "../../shared/long-press";
 import { FRAMES } from "../../shared/motion/frames";
 import { type MotionSetting, SettingsService } from "../../shared/services/settings.service";
@@ -46,6 +47,8 @@ describe("GamePage", () => {
 	let canvas: FakeConfettiCanvas;
 	let frames: FakeFrames;
 	const motion = signal<MotionSetting>("on");
+	const compact = signal(false);
+	const orientation = signal<Orientation>("landscape");
 
 	beforeAll(async () => {
 		playing = await playingExample();
@@ -55,6 +58,8 @@ describe("GamePage", () => {
 
 	beforeEach(() => {
 		motion.set("on");
+		compact.set(false);
+		orientation.set("landscape");
 		canvas = new FakeConfettiCanvas();
 		frames = new FakeFrames();
 		socket = new FakeGameSocket();
@@ -82,6 +87,7 @@ describe("GamePage", () => {
 				{ provide: SettingsService, useValue: { motion, sound: signal(false) } },
 				{ provide: ConfettiCanvas, useValue: canvas },
 				{ provide: FRAMES, useValue: frames.source },
+				{ provide: LayoutService, useValue: { compact, orientation } },
 			],
 		});
 		const harness = await RouterTestingHarness.create(url);
@@ -184,6 +190,48 @@ describe("GamePage", () => {
 		expect(melds()).toEqual([RUN, GROUP]);
 		expect(element.querySelectorAll("app-tile-rack rq-tile").length).toBe(6);
 		expect(mainButton()?.textContent?.trim()).toBe("Draw");
+	});
+
+	describe("the shape of the screen", () => {
+		const page = () => element.querySelector("app-game-page") ?? expect.fail("No page");
+		const place = () => [...page().classList].filter((name) => name.startsWith("buttons-"));
+
+		it.each<[string, boolean, Orientation, string]>([
+			["an upright phone", true, "portrait", "buttons-below"],
+			["a small phone on its side", true, "landscape", "buttons-side"],
+			["an upright tablet", false, "portrait", "buttons-side"],
+			["a desktop", false, "landscape", "buttons-side"],
+		])("puts the buttons where they fit on %s", async (_, small, way, expected) => {
+			compact.set(small);
+			orientation.set(way);
+			await openGame();
+			expect(place()).toEqual([expected]);
+			// The words are always there, also when only the icon shows.
+			const labels = [...element.querySelectorAll("app-turn-controls button")].map((one) =>
+				one.textContent?.trim(),
+			);
+			expect(labels).toEqual(["Draw", "Undo", "Sort", "Hint"]);
+		});
+
+		it("keeps the same buttons, and the focus, when the phone is turned", async () => {
+			compact.set(true);
+			orientation.set("portrait");
+			await openGame();
+			const before = mainButton();
+			before?.focus();
+			orientation.set("landscape");
+			await settle();
+			expect(place()).toEqual(["buttons-side"]);
+			expect(mainButton()).toBe(before);
+			expect(document.activeElement).toBe(before);
+		});
+
+		it("follows the class with the styles of the buttons", async () => {
+			const css = await readText("src/app/pages/game-page/turn-controls/turn-controls.css");
+			expect(css).toMatch(
+				/:host-context\(\.buttons-below\) \.buttons \{\s*grid-template-columns: 1fr repeat\(3, auto\);/,
+			);
+		});
 	});
 
 	it("draws", async () => {

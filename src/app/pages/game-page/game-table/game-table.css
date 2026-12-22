@@ -1,6 +1,7 @@
 :host {
 	display: block;
-	padding: var(--space-16);
+	padding: var(--space-16) calc(var(--space-16) + var(--safe-right)) var(--space-16)
+		calc(var(--space-16) + var(--safe-left));
 	background-color: var(--table);
 }
 

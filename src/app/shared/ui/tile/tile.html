@@ -1,8 +1,10 @@
-@if (face(); as face) {
-	@if (face.number !== null) {
-		<span class="number">{{ face.number }}</span>
+<span class="face">
+	@if (face(); as face) {
+		@if (face.number !== null) {
+			<span class="number">{{ face.number }}</span>
+		}
+		<svg class="mark" viewBox="0 0 16 16" aria-hidden="true" [attr.data-mark]="face.mark.name">
+			<path [attr.d]="face.mark.path" />
+		</svg>
 	}
-	<svg class="mark" viewBox="0 0 16 16" aria-hidden="true" [attr.data-mark]="face.mark.name">
-		<path [attr.d]="face.mark.path" />
-	</svg>
-}
+</span>
