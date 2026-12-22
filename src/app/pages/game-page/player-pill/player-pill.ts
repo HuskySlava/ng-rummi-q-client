@@ -12,6 +12,7 @@ import { RollingCount } from "../rolling-count/rolling-count";
 			class="player"
 			[class.on-turn]="player().onTurn"
 			[class.offline]="!player().connected"
+			[class.pulse]="pulsing()"
 		>
 			<rq-avatar [name]="player().name" [seat]="player().seat" />
 			<p class="text">
@@ -40,4 +41,6 @@ export class PlayerPill {
 	readonly player = input.required<Opponent>();
 	/** How long a new tile count waits, in ms: a drawn tile is still on its way. */
 	readonly countDelay = input(0);
+	/** The player just won: the pill pulses once when this becomes true. */
+	readonly pulsing = input(false);
 }

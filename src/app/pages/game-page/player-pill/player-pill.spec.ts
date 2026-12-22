@@ -39,4 +39,15 @@ describe("PlayerPill", () => {
 		expect(classes(element)).toContain("offline");
 		expect(spoken(element)).toContain(", offline");
 	});
+
+	it("pulses when it is told to", async () => {
+		const fixture = TestBed.createComponent(PlayerPill);
+		fixture.componentRef.setInput("player", ADA);
+		await fixture.whenStable();
+		const element = fixture.nativeElement as HTMLElement;
+		expect(classes(element)).not.toContain("pulse");
+		fixture.componentRef.setInput("pulsing", true);
+		await fixture.whenStable();
+		expect(classes(element)).toContain("pulse");
+	});
 });

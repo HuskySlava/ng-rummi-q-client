@@ -1,39 +1,137 @@
+/* Over the table, the shelf and the flying tiles. The confetti lies above it. */
 :host {
+	--sheet-away: translateY(100%);
+	--sheet-opacity: 1;
+	--sheet-time: var(--t-base);
+
+	position: fixed;
+	z-index: 3;
+	right: 0;
+	bottom: 0;
+	left: 0;
 	display: grid;
-	justify-items: center;
-	gap: var(--space-12);
-	padding: var(--space-24) var(--space-16);
-	animation: game-over-in var(--t-fade) var(--ease);
+	gap: var(--space-16);
+	max-width: calc(var(--width-column) + var(--space-48));
+	max-height: calc(100dvh - var(--space-48));
+	margin: 0 auto;
+	padding: var(--space-24);
+	padding-bottom: calc(var(--space-24) + env(safe-area-inset-bottom));
+	border-radius: var(--radius-card) var(--radius-card) 0 0;
+	background-color: var(--surface);
+	box-shadow: var(--shadow-3);
+	overflow-y: auto;
+	overscroll-behavior: contain;
+	animation: game-over-in var(--sheet-time) var(--ease);
 }
 
-.winner {
-	font-size: var(--fs-17);
+/* The page sets it for the way out. */
+:host(.closing) {
+	pointer-events: none;
+	animation: game-over-out var(--sheet-time) var(--ease) forwards;
+}
+
+.title {
+	position: relative;
+	justify-self: center;
+	font-size: var(--fs-28);
+	text-align: center;
+	overflow-wrap: anywhere;
+}
+
+/* Its own layer, so only opacity is animated. */
+.glow::before {
+	content: "";
+	position: absolute;
+	z-index: -1;
+	inset: 0;
+	border-radius: var(--radius-pill);
+	background-color: var(--accent);
+	box-shadow: 0 0 var(--space-24) var(--space-12) var(--accent);
+	opacity: .2;
+	animation: game-over-glow var(--t-fade) var(--ease);
 }
 
 .scores {
-	width: 100%;
-	max-width: var(--width-column);
+	--avatar-w: var(--space-32);
+
 	margin: 0;
 	padding: 0;
 	list-style: none;
 }
 
 .score {
+	position: relative;
 	display: flex;
-	justify-content: space-between;
-	gap: var(--space-16);
+	align-items: center;
+	gap: var(--space-12);
 	padding: var(--space-8) 0;
 	border-bottom: var(--line-w) solid var(--line);
-	font-variant-numeric: tabular-nums;
+	font-size: var(--fs-17);
 }
 
 .name {
+	flex: 1;
 	min-width: 0;
-	overflow-wrap: anywhere;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.points {
+	font-weight: 600;
+	font-variant-numeric: tabular-nums;
+}
+
+.winner {
+	color: var(--good);
+}
+
+.reason,
+.waiting {
+	color: var(--text-2);
+	text-align: center;
+}
+
+.reason {
+	font-size: var(--fs-13);
+}
+
+.actions {
+	display: grid;
+	gap: var(--space-8);
 }
 
 @keyframes game-over-in {
 	from {
+		opacity: var(--sheet-opacity);
+		transform: var(--sheet-away);
+	}
+}
+
+@keyframes game-over-out {
+	to {
+		opacity: var(--sheet-opacity);
+		transform: var(--sheet-away);
+	}
+}
+
+@keyframes game-over-glow {
+	from {
 		opacity: 0;
 	}
+}
+
+/* Only a fade. */
+@media (prefers-reduced-motion: reduce) {
+	:host {
+		--sheet-away: none;
+		--sheet-opacity: 0;
+		--sheet-time: var(--t-fade);
+	}
+}
+
+:host-context([data-motion="reduced"]) {
+	--sheet-away: none;
+	--sheet-opacity: 0;
+	--sheet-time: var(--t-fade);
 }

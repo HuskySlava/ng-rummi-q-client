@@ -5,11 +5,15 @@ import { GameSocket } from "../../shared/api/game-socket";
 import { LobbyApi } from "../../shared/api/lobby-api";
 import type { GameState, LobbyStatus, StateMessage } from "../../shared/api/protocol";
 import { SessionService } from "../../shared/api/session.service";
+import { ConfettiCanvas } from "../../shared/confetti/confetti-canvas";
 import { ANIMATOR } from "../../shared/motion/animator";
+import { FRAMES } from "../../shared/motion/frames";
 import { type MotionSetting, SettingsService } from "../../shared/services/settings.service";
 import { AudioEngine } from "../../shared/sound/audio-engine";
 import { FakeAnimator } from "../../shared/testing/fake-animator";
 import { FakeAudioEngine } from "../../shared/testing/fake-audio-engine";
+import { FakeConfettiCanvas } from "../../shared/testing/fake-confetti-canvas";
+import { FakeFrames } from "../../shared/testing/fake-frames";
 import { FakeGameSocket, playingExample } from "../../shared/testing/fake-game-socket";
 import { ThemeService } from "../../shared/theme/theme-service";
 import { TOUCH_HOLD_MS } from "./drag/drag.service";
@@ -127,6 +131,8 @@ describe("GameSounds", () => {
 			providers: [
 				provideRouter([]),
 				{ provide: ANIMATOR, useValue: animator },
+				{ provide: ConfettiCanvas, useValue: new FakeConfettiCanvas() },
+				{ provide: FRAMES, useValue: new FakeFrames().source },
 				{ provide: AudioEngine, useValue: engine },
 				{ provide: SettingsService, useValue: { motion, sound } },
 				{ provide: GameSocket, useValue: socket },

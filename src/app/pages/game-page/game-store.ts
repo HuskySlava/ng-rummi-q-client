@@ -211,6 +211,19 @@ export class GameStore {
 		const state = this.state();
 		return state && gameOver(state);
 	});
+	/** Whether I am the host, who alone may start a rematch. */
+	readonly isHost = computed(() => {
+		const state = this.state();
+		return state !== null && state.lobby.host_seat === state.you.seat;
+	});
+	private readonly status = computed(() => this.state()?.lobby.status);
+	/** A rematch is asked for. Another state of the same end, such as someone who leaves, changes nothing. */
+	private readonly askedRematch = linkedSignal({
+		source: () => [this.status(), this.socket.lastError(), this.socket.status()],
+		computation: () => false,
+	});
+	/** Whether the server still has to answer my wish for a rematch. */
+	readonly rematchPending = this.askedRematch.asReadonly();
 	/** What the live region says about the game. */
 	readonly announcement = computed(() => {
 		const state = this.state();
@@ -423,6 +436,15 @@ export class GameStore {
 		}
 	}
 
+	/** Asks for a new game with the same players, once. Only for the host, after the end. */
+	rematch(): void {
+		const possible = this.result() !== null && this.isHost() && this.connection.online();
+		if (possible && !this.rematchPending()) {
+			this.socket.send({ type: "rematch" });
+			this.askedRematch.set(true);
+		}
+	}
+
 	private send(message: GameAction): void {
 		this.socket.send(message);
 		this.pending.set(true);
@@ -519,8 +541,9 @@ export class GameStore {
 			draft = same && last.draft ? refreshDraft(last.draft, mine) : startDraft(mine);
 		}
 		const usable = new Set([...order, ...(draft?.melds.flat() ?? [])]);
-		const selection = new Set(same ? [...last.selection].filter((id) => usable.has(id)) : []);
-		const sets = same && !rematch ? last.sets : [];
+		const kept = same && !rematch;
+		const selection = new Set(kept ? [...last.selection].filter((id) => usable.has(id)) : []);
+		const sets = kept ? last.sets : [];
 		return { code, status, order, draft, selection, sets };
 	}
 

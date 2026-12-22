@@ -9,6 +9,7 @@ import {
 	finishedExample,
 	playingExample,
 } from "../../shared/testing/fake-game-socket";
+import { protocolExamples } from "../../shared/testing/protocol-examples";
 import { RoomConnection } from "../room-shell/room-connection";
 import { GameStore, RACK_STORAGE, type RackStorage } from "./game-store";
 
@@ -29,6 +30,7 @@ interface Options {
 	melded?: boolean;
 	status?: LobbyStatus;
 	code?: string;
+	host?: number;
 }
 
 describe("GameStore", () => {
@@ -52,11 +54,11 @@ describe("GameStore", () => {
 
 	function state(options: Options = {}): StateMessage {
 		const { rack = "r08a r04a k01a", table = [RUN, GROUP], turn = ME, melded = true } = options;
-		const { status = "playing", code = CODE } = options;
+		const { status = "playing", code = CODE, host = ADA } = options;
 		return {
 			...example,
 			version: ++version,
-			lobby: { ...example.lobby, code, status },
+			lobby: { ...example.lobby, code, status, host_seat: host },
 			you: { seat: ME, rack: tiles(rack), melded },
 			game: { ...example.game!, table: table.map(tiles), turn_seat: turn },
 			result: status === "finished" ? finished.result : null,
@@ -870,6 +872,61 @@ describe("GameStore", () => {
 			receive();
 			store.draw();
 			expect(socket.sent.length).toBe(2);
+		});
+	});
+
+	describe("a rematch", () => {
+		const HOST = { status: "finished", host: ME, rack: "" } as const;
+
+		it("is asked for once, exactly as the protocol says", async () => {
+			start(HOST);
+			expect(store.isHost()).toBe(true);
+			store.rematch();
+			store.rematch();
+			expect(store.rematchPending()).toBe(true);
+			expect(socket.sent).toEqual([(await protocolExamples())["c_rematch"]]);
+			// Someone else leaves.
+			receive(HOST);
+			store.rematch();
+			expect(socket.sent.length).toBe(1);
+			receive({ host: ME });
+			expect(store.rematchPending()).toBe(false);
+		});
+
+		it("can be asked for again after an error or a drop", () => {
+			start(HOST);
+			store.rematch();
+			socket.refuse("internal", "Something went wrong.");
+			expect(store.rematchPending()).toBe(false);
+			store.rematch();
+			expect(store.rematchPending()).toBe(true);
+			socket.status.set("reconnecting");
+			expect(store.rematchPending()).toBe(false);
+			store.rematch();
+			expect(store.rematchPending()).toBe(false);
+			expect(socket.sent.length).toBe(2);
+		});
+
+		it("is only for the host, and only after the end", () => {
+			start({ status: "finished" });
+			expect(store.isHost()).toBe(false);
+			store.rematch();
+			start({ host: ME });
+			store.rematch();
+			expect(socket.sent).toEqual([]);
+		});
+
+		it("forgets the selection and the moves, also of the same tiles", () => {
+			start();
+			select("r08a");
+			store.pressMeld(0, "end");
+			select("r04a");
+			receive({ status: "finished" });
+			receive();
+			expect(selection()).toBe("");
+			expect(rack()).toBe("r08a r04a k01a");
+			expect(table()).toEqual([RUN, GROUP]);
+			expect(store.canUndo()).toBe(false);
 		});
 	});
 

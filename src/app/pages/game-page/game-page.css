@@ -72,9 +72,18 @@
 	translate: 0 calc(var(--space-4) * -1);
 }
 
-.rack,
-.over {
+.rack {
 	flex: 1;
+}
+
+/* The game is over. The top bar stays as it is, for the winner's pill. */
+.table,
+.shelf {
+	transition: opacity var(--t-fade) var(--ease);
+}
+
+.dimmed {
+	opacity: .4;
 }
 
 .message {

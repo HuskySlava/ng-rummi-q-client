@@ -1,4 +1,4 @@
-import type { LastMove, StateMessage } from "../../shared/api/protocol";
+import type { GameResult, LastMove, StateMessage } from "../../shared/api/protocol";
 import { finishedExample, playingExample, seat } from "../../shared/testing/fake-game-socket";
 import { announcement, clickedHalf, gameOver, isMyTurn, nearerEnd, opponents } from "./game-view";
 
@@ -42,18 +42,49 @@ describe("game view", () => {
 		expect(opponents(state).some((one) => one.onTurn)).toBe(false);
 	});
 
-	it("sums up the end, the highest score first", () => {
-		expect(gameOver(playing)).toBeNull();
+	function withResult(result: Partial<GameResult>): StateMessage {
+		return { ...finished, result: { ...finished.result!, ...result } };
+	}
+
+	it("sums up the end", () => {
 		expect(gameOver(finished)).toEqual({
 			title: "You win!",
+			reason: "You played every tile.",
+			iWon: true,
+			winnerSeat: 1,
 			scores: [
-				{ seat: 1, name: "You", score: 58 },
-				{ seat: 0, name: "Ada", score: -21 },
-				{ seat: 2, name: "Bot Juno", score: -37 },
+				{ seat: 1, name: "Linus", score: 58, isWinner: true, isYou: true },
+				{ seat: 0, name: "Ada", score: -21, isWinner: false, isYou: false },
+				{ seat: 2, name: "Bot Juno", score: -37, isWinner: false, isYou: false },
 			],
 		});
-		const lost = { ...finished, result: { ...finished.result!, winner_seat: 0 } };
-		expect(gameOver(lost)?.title).toBe("Ada wins");
+	});
+
+	it("has no end before the game is finished", () => {
+		expect(gameOver(playing)).toBeNull();
+		expect(gameOver({ ...playing, result: finished.result })).toBeNull();
+		expect(gameOver({ ...finished, result: null })).toBeNull();
+	});
+
+	it.each<[number, GameResult["reason"], string, string]>([
+		[0, "rack_empty", "Ada wins", "Ada played every tile."],
+		[0, "pool_empty", "Ada wins", "The pool ran out. Lowest rack wins."],
+		[1, "pool_empty", "You win!", "The pool ran out. Lowest rack wins."],
+	])("says that seat %i won with %s", (winner_seat, reason, title, text) => {
+		expect(gameOver(withResult({ winner_seat, reason }))).toMatchObject({ title, reason: text });
+	});
+
+	it("puts the winner first, then the highest score, then the lowest seat", () => {
+		const scores = [
+			{ seat: 3, score: 0 },
+			{ seat: 2, score: -5 },
+			{ seat: 1, score: 0 },
+			{ seat: 0, score: 0 },
+		];
+		const order = (winner_seat: number) =>
+			gameOver(withResult({ winner_seat, scores }))?.scores.map((one) => one.seat);
+		expect(order(1)).toEqual([1, 0, 3, 2]);
+		expect(order(2)).toEqual([2, 0, 1, 3]);
 	});
 
 	it.each<[LastMove["action"], number, string[], string]>([
@@ -68,7 +99,10 @@ describe("game view", () => {
 
 	it("announces whom I wait for, and the result", () => {
 		expect(announcement(withGame(2, null))).toBe("Waiting for Bot Juno");
-		expect(announcement(finished)).toBe("You played red 10. You win!");
+		expect(announcement(finished)).toBe("You played red 10. You win! You played every tile.");
+		expect(announcement(withResult({ winner_seat: 0, reason: "pool_empty" }))).toBe(
+			"You played red 10. Ada wins. The pool ran out. Lowest rack wins.",
+		);
 	});
 
 	it("finds the nearer end", () => {

@@ -55,6 +55,9 @@
 	/* The widest a single column, and a page of content, may grow. */
 	--width-column: 420px;
 	--width-page: 900px;
+
+	/* Above everything else. The dragged tiles are the next below, at 4. */
+	--z-confetti: 5;
 }
 
 @media (max-width: 600px) {

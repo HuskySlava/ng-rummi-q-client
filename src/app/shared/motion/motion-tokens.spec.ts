@@ -35,7 +35,9 @@ describe("the motion styles", () => {
 			"src/styles/_base.css",
 			"src/styles/_controls.css",
 			"src/styles/_drag.css",
+			"src/app/pages/game-page/game-over/game-over.css",
 			"src/app/pages/game-page/game-table/game-table.css",
+			"src/app/pages/leaderboard-page/leaderboard-page.css",
 			"src/app/pages/lobby-page/seat-card/seat-card.css",
 			"src/app/pages/welcome-page/tile-drift/tile-drift.css",
 		]) {
