@@ -66,6 +66,19 @@ describe("ConfettiCanvas", () => {
 		expect(all().length).toBe(0);
 	});
 
+	it("goes above a dialog that opened after it, where the browser can", () => {
+		create(context);
+		canvas.raise();
+		canvas.open();
+		expect(() => canvas.raise()).not.toThrow();
+		const showPopover = vi.fn();
+		const [element] = all();
+		Object.assign(element, { showPopover });
+		canvas.raise();
+		expect(showPopover).toHaveBeenCalledTimes(1);
+		expect(element.popover).toBe("manual");
+	});
+
 	it("lies above everything, and lets every press through", async () => {
 		create(context);
 		const rule = /\.rq-confetti \{([^}]*)\}/.exec(await readText("src/styles/_motion.css"))?.[1];

@@ -6,6 +6,7 @@ import { LobbyApi } from "../../shared/api/lobby-api";
 import type { Leaderboard, LeaderboardEntry } from "../../shared/api/protocol";
 import { isLeaderboard } from "../../shared/api/protocol-guards";
 import { SessionService } from "../../shared/api/session.service";
+import { FakeWait } from "../../shared/testing/fake-wait";
 import { protocolExamples } from "../../shared/testing/protocol-examples";
 import { LeaderboardPage } from "./leaderboard-page";
 
@@ -21,11 +22,14 @@ describe("LeaderboardPage", () => {
 	let element: HTMLElement;
 	/** The requests that wait for an answer. */
 	let requests: { resolve(answer: Leaderboard): void; reject(error: ApiError): void }[];
+	let speech: FakeWait;
+	const announced = () => speech.heard();
 	const player = signal<{ name: string } | null>(null);
 	const navigate = vi.fn(() => Promise.resolve(true));
 
 	beforeEach(async () => {
 		requests = [];
+		speech = new FakeWait();
 		player.set(null);
 		navigate.mockClear();
 		const leaderboard = () =>
@@ -35,8 +39,10 @@ describe("LeaderboardPage", () => {
 				{ provide: LobbyApi, useValue: { leaderboard } },
 				{ provide: SessionService, useValue: { player } },
 				{ provide: Router, useValue: { navigate } },
+				speech.provider,
 			],
 		});
+		speech.listen();
 		fixture = TestBed.createComponent(LeaderboardPage);
 		element = fixture.nativeElement as HTMLElement;
 		await fixture.whenStable();
@@ -67,7 +73,8 @@ describe("LeaderboardPage", () => {
 		expect(element.querySelectorAll(".skeleton").length).toBe(6);
 		expect(element.querySelector(".skeleton")?.closest('[aria-hidden="true"]')).not.toBeNull();
 		expect(busy()).toBe("true");
-		expect(text('[role="status"]')).toBe("Loading…");
+		expect(announced()).toBe("Loading…");
+		expect(element.querySelector('[role="status"]')).toBeNull();
 		expect(element.querySelector("li, table")).toBeNull();
 	});
 
@@ -89,9 +96,10 @@ describe("LeaderboardPage", () => {
 	});
 
 	it("says when there are no games", async () => {
+		announced();
 		await answer();
 		expect(text(".message")).toBe("No games yet. Be the first.");
-		expect(text('[role="status"]')).toBe("No games yet. Be the first.");
+		expect(announced()).toBe("No games yet. Be the first.");
 		expect(element.querySelector("li, .skeleton")).toBeNull();
 	});
 

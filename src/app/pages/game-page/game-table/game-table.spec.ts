@@ -69,6 +69,28 @@ describe("GameTable", () => {
 		]);
 	});
 
+	it("is a list of melds, numbered as they are shown", async () => {
+		await render({ table: [["r07a", "r08a", "r09b"], [], ["b11a", "k11a"]], editable: true });
+		const list = element.querySelector('[role="application"] > ul[role="list"]');
+		expect([...(list?.children ?? [])].map((one) => one.tagName)).toEqual(["LI", "LI"]);
+		const names = [...element.querySelectorAll(".meld ul")].map((one) =>
+			one.getAttribute("aria-label"),
+		);
+		expect(names).toEqual([
+			"Meld 1, run, red 7 to 9, valid",
+			"Meld 2, not valid, blue 11, black 11",
+		]);
+		// The place for a new meld is no part of the list.
+		expect(newMeld()?.closest('[role="application"]')).toBeNull();
+		expect(newMeld()?.getAttribute("tabindex")).toBe("-1");
+	});
+
+	it("is one stop for Tab, also when it isn't my turn", async () => {
+		await render({ table: TABLE, editable: false });
+		const stops = [...element.querySelectorAll("[tabindex='0']")];
+		expect(stops.map((one) => one.getAttribute("aria-label"))).toEqual(["red 7"]);
+	});
+
 	it("has a place for a new meld", async () => {
 		await render({ table: TABLE, editable: true });
 		expect(newMeld()?.textContent).toBe("New meld");

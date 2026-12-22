@@ -49,6 +49,9 @@
 		100%,
 		var(--rack-cols) * var(--tile-w) + var(--gaps) + var(--rack-breaks) * var(--break-gap)
 	);
+	margin: 0;
+	padding: 0;
+	list-style: none;
 	/* Two rows, also when it is empty, so the table above doesn't move. */
 	min-height: calc(var(--tile-w) * 8 / 3 + var(--space-8));
 }

@@ -12,6 +12,7 @@ import { DRAGGABLE_CLASS, DragService } from "./drag.service";
 		class: DRAGGABLE_CLASS,
 		"[class.rq-ghost]": "ghost()",
 		"[class.rq-nudge]": "nudged()",
+		"[class.rq-carried]": "carried()",
 		"(pointerdown)": "press($event)",
 	},
 })
@@ -27,6 +28,10 @@ export class Draggable {
 		() => this.drag?.dragged().includes(this.rqDraggable()) ?? false,
 	);
 	protected readonly nudged = computed(() => this.drag?.nudged() === this.rqDraggable());
+	/** The keyboard holds the tile. */
+	protected readonly carried = computed(
+		() => this.drag?.carried().includes(this.rqDraggable()) ?? false,
+	);
 
 	constructor() {
 		effect((onCleanup) => {

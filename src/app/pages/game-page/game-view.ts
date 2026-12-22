@@ -1,6 +1,4 @@
-import type { TileId } from "../../game/tiles";
-import type { LastMove, StateMessage } from "../../shared/api/protocol";
-import { tileName } from "../../shared/models/tile";
+import type { StateMessage } from "../../shared/api/protocol";
 
 const MAX_SEATS = 4;
 
@@ -105,43 +103,6 @@ export function gameOver(state: StateMessage): GameOverView | null {
 					Number(b.isWinner) - Number(a.isWinner) || b.score - a.score || a.seat - b.seat,
 			),
 	};
-}
-
-/**
- * What to say to a screen reader after a new state: the last move, then whose turn, or who won and
- * why. Not that my own time ran out: a toast says that.
- */
-export function announcement(state: StateMessage): string {
-	const last = state.game?.last;
-	const toasted = last?.action === "timeout" && last.seat === state.you.seat;
-	const sentences = last && !toasted ? [lastMoveText(state, last)] : [];
-	const over = gameOver(state);
-	if (over) {
-		sentences.push(over.iWon ? over.title : `${over.title}.`, over.reason);
-	} else if (state.game) {
-		sentences.push(
-			isMyTurn(state) ? "Your turn" : `Waiting for ${seatName(state, state.game.turn_seat)}`,
-		);
-	}
-	return sentences.join(" ");
-}
-
-function lastMoveText(state: StateMessage, last: LastMove): string {
-	const who = last.seat === state.you.seat ? "You" : seatName(state, last.seat);
-	switch (last.action) {
-		case "play":
-			return `${who} played ${tileNames(last.tiles)}.`;
-		case "draw":
-			return `${who} drew a tile.`;
-		case "pass":
-			return `${who} passed.`;
-		case "timeout":
-			return `${who} ran out of time.`;
-	}
-}
-
-function tileNames(tiles: readonly TileId[]): string {
-	return tiles.map(tileName).join(", ");
 }
 
 /** Which end of a meld is nearer to a tile in it. For the middle one, the pressed half decides. */

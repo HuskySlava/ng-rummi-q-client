@@ -1,5 +1,4 @@
 import {
-	afterNextRender,
 	ChangeDetectionStrategy,
 	Component,
 	DestroyRef,
@@ -10,6 +9,7 @@ import {
 	output,
 	viewChild,
 } from "@angular/core";
+import { Modal } from "../../../shared/a11y/modal";
 import { FRAMES } from "../../../shared/motion/frames";
 import { Avatar } from "../../../shared/ui/avatar/avatar";
 import type { GameOverView } from "../game-view";
@@ -17,15 +17,14 @@ import { CountUp } from "./count-up";
 
 /**
  * The end of the game: a sheet from the bottom that says who won and why, with the scores and what
- * to do next. It isn't a `<dialog>`, because that would lie above the confetti.
+ * to do next. It lies above everything, so the confetti must be raised once it is open.
  */
 @Component({
 	selector: "app-game-over",
-	imports: [Avatar],
+	imports: [Avatar, Modal],
 	templateUrl: "./game-over.html",
 	styleUrl: "./game-over.css",
 	changeDetection: ChangeDetectionStrategy.OnPush,
-	host: { role: "region", "aria-labelledby": "game-over-title" },
 })
 export class GameOver implements OnInit {
 	/** Who won, why, and the scores. */
@@ -40,7 +39,13 @@ export class GameOver implements OnInit {
 	readonly rematchPending = input(false);
 	/** Whether the server can be reached. */
 	readonly connected = input(true);
+	/** Why the last wish was refused, or `null`. */
+	readonly error = input<string | null>(null);
 
+	/** The sheet is open. */
+	readonly opened = output<void>();
+	/** Close the sheet, to see the table. */
+	readonly dismiss = output<void>();
 	/** Play again with the same players. */
 	readonly rematch = output<void>();
 	/** Leave the game. */
@@ -50,8 +55,6 @@ export class GameOver implements OnInit {
 	private readonly count = new CountUp(inject(FRAMES));
 
 	constructor() {
-		// The sheet is still below the screen, and the page must not scroll there.
-		afterNextRender(() => this.title().nativeElement.focus({ preventScroll: true }));
 		inject(DestroyRef).onDestroy(() => this.count.stop());
 	}
 
@@ -59,6 +62,12 @@ export class GameOver implements OnInit {
 		if (this.animateScores() && !this.reducedMotion()) {
 			this.count.start();
 		}
+	}
+
+	protected start(): void {
+		// The sheet is still below the screen, and the page must not scroll there.
+		this.title().nativeElement.focus({ preventScroll: true });
+		this.opened.emit();
 	}
 
 	/** The score to show now. */

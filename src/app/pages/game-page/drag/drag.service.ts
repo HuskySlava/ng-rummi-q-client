@@ -1,5 +1,7 @@
 import { DestroyRef, inject, Injectable, signal } from "@angular/core";
+import { tileNames } from "../../../game/spoken";
 import type { TileId } from "../../../game/tiles";
+import { AnnounceService } from "../../../shared/a11y/announce.service";
 import { MOVE_LIMIT_PX } from "../../../shared/long-press";
 import { type Box, boxOf } from "../../../shared/motion/flip-math";
 import { T_BASE } from "../../../shared/motion/motion-tokens";
@@ -88,6 +90,7 @@ interface MeasuredZone extends ZoneRect {
 /** Drags tiles with mouse, touch and pen, and drops them through the store. For one game screen. */
 @Injectable()
 export class DragService {
+	private readonly announce = inject(AnnounceService);
 	private readonly store = inject(GameStore);
 	private readonly gameMotion = inject(GameMotion);
 	private readonly motion = inject(MotionService);
@@ -103,6 +106,7 @@ export class DragService {
 	private readonly nudgedId = signal<TileId | null>(null);
 	private readonly currentTarget = signal<DropTarget | null>(null, { equal: sameTarget });
 	private readonly currentRow = signal<Row | null>(null, { equal: sameRow });
+	private readonly carriedIds = signal<readonly TileId[]>([]);
 
 	/** The tiles in the air, in the order in which they will land. */
 	readonly dragged = this.draggedIds.asReadonly();
@@ -119,6 +123,8 @@ export class DragService {
 	readonly target = this.currentTarget.asReadonly();
 	/** The row of the target's list that the pointer is at. */
 	readonly row = this.currentRow.asReadonly();
+	/** The tiles that the keyboard picked up. They stay in their places until they are dropped. */
+	readonly carried = this.carriedIds.asReadonly();
 
 	private session: Session | null = null;
 	private holdTimer: ReturnType<typeof setTimeout> | undefined;
@@ -233,6 +239,35 @@ export class DragService {
 		const nearest = nearestZone(slots, pointOf(event), Infinity);
 		if (nearest) {
 			this.begin(nearest.id, { index, tiles }, element, event);
+		}
+	}
+
+	/**
+	 * Shows where tiles would land that the keyboard holds, in the same way as during a drag, and
+	 * scrolls there. `null` puts them away.
+	 */
+	carry(ids: readonly TileId[], target: DropTarget | null): void {
+		if (this.session) {
+			return;
+		}
+		this.carriedIds.set(target ? ids : []);
+		this.currentTarget.set(target);
+		const lists = [...this.zones].filter(({ spec }) => !isGap(spec()));
+		const list = target && lists.find(({ spec }) => sameList(spec(), target));
+		if (!list) {
+			this.currentRow.set(null);
+			return;
+		}
+		const tiles = tilesIn(list.element);
+		// The place at the end of a list is after its last tile.
+		const near = target.kind === "newMeld" ? undefined : tiles[Math.min(target.index, tiles.length - 1)];
+		const rect = near?.getBoundingClientRect();
+		const slots = tiles.map((tile) => tile.getBoundingClientRect());
+		this.currentRow.set(rect ? nearestRow(slots, middleOf(rect)) : null);
+		const place = near ?? list.element;
+		// The DOM of the tests can't scroll.
+		if (typeof place.scrollIntoView === "function") {
+			place.scrollIntoView({ block: "nearest", inline: "nearest" });
 		}
 	}
 
@@ -416,6 +451,7 @@ export class DragService {
 		const ids = this.idsOf(session);
 		if (this.store.canLift(ids)) {
 			this.draggedIds.set(ids);
+			this.announce.say(`You picked up ${tileNames(ids)}.`);
 		} else {
 			this.cancel();
 		}
@@ -493,7 +529,7 @@ export class DragService {
 			// What is scrolled out of the table lies behind the rack or the top bar.
 			const rect = inTable && this.tableRect ? clipRect(full, this.tableRect) : full;
 			if (rect) {
-				const gap = spec.kind !== "newMeld" && spec.index !== undefined;
+				const gap = isGap(spec);
 				const list = spec.kind === "newMeld" || gap ? [] : tilesIn(element);
 				const slots = list.map((tile) => tile.getBoundingClientRect());
 				measured.push({ spec, rect, gap, slots });
@@ -558,6 +594,9 @@ export class DragService {
 	cancel(): void {
 		if (this.session?.lifted && !this.session.cancelled) {
 			this.session.cancelled = true;
+			if (this.session.travelled) {
+				this.announce.say("Cancelled.");
+			}
 			this.stopFrames();
 			this.letGo(this.session, null);
 		}
@@ -634,6 +673,15 @@ export class DragService {
 
 function pointOf(event: PointerEvent): Point {
 	return { x: event.clientX, y: event.clientY };
+}
+
+function middleOf({ left, top, right, bottom }: Rect): Point {
+	return { x: (left + right) / 2, y: (top + bottom) / 2 };
+}
+
+/** Whether a zone is one place between two tiles, and not a whole list. */
+function isGap(spec: DropZoneSpec): boolean {
+	return spec.kind !== "newMeld" && spec.index !== undefined;
 }
 
 function contains({ left, top, width, height }: Box, { x, y }: Point): boolean {

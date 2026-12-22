@@ -98,7 +98,8 @@ export class TurnNews {
 		}
 		if (iRanOutOfTime(last, state)) {
 			this.drag.cancel();
-			this.toasts.show(timeoutText(last, state));
+			// `GameAnnouncer` says it, and which tile I drew.
+			this.toasts.show(timeoutText(last, state), { silent: true });
 		}
 		if (turnStarted(last, state)) {
 			this.currentBanner.set({});

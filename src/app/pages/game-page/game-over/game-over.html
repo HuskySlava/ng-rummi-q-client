@@ -1,38 +1,49 @@
-<h2
-	#title
-	id="game-over-title"
-	class="title"
-	tabindex="-1"
-	[class.glow]="result().iWon && reducedMotion()"
+<dialog
+	rqModal
+	class="sheet"
+	aria-labelledby="game-over-title"
+	aria-describedby="game-over-reason game-over-error"
+	(opened)="start()"
+	(dismiss)="dismiss.emit()"
 >
-	{{ result().title }}
-</h2>
-<ol class="scores">
-	@for (one of result().scores; track one.seat) {
-		<li class="score">
-			<rq-avatar [name]="one.name" [seat]="one.seat" />
-			<span class="name">{{ one.isYou ? "You" : one.name }}</span>
-			<span class="points" [class.winner]="one.isWinner" aria-hidden="true">{{
-				shown(one.score)
-			}}</span>
-			<!-- Or a screen reader could read a number that is still counting. -->
-			<span class="visually-hidden">{{ one.score }}</span>
-		</li>
-	}
-</ol>
-<p class="reason">{{ result().reason }}</p>
-<div class="actions">
-	@if (isHost()) {
-		<button
-			type="button"
-			class="btn btn-accent btn-lg"
-			[disabled]="rematchPending() || !connected()"
-			(click)="rematch.emit()"
-		>
-			Play again
-		</button>
-	} @else {
-		<p class="waiting">Waiting for the host…</p>
-	}
-	<button type="button" class="btn" (click)="leave.emit()">Leave</button>
-</div>
+	<h2
+		#title
+		id="game-over-title"
+		class="title"
+		tabindex="-1"
+		[class.glow]="result().iWon && reducedMotion()"
+	>
+		{{ result().title }}
+	</h2>
+	<ol class="scores" role="list">
+		@for (one of result().scores; track one.seat) {
+			<li class="score">
+				<rq-avatar [name]="one.name" [seat]="one.seat" />
+				<span class="name">{{ one.isYou ? "You" : one.name }}</span>
+				<span class="points" [class.winner]="one.isWinner" aria-hidden="true">{{
+					shown(one.score)
+				}}</span>
+				<!-- Or a screen reader could read a number that is still counting. -->
+				<span class="visually-hidden">{{ one.score }}</span>
+			</li>
+		}
+	</ol>
+	<p id="game-over-reason" class="reason">{{ result().reason }}</p>
+	<div class="actions">
+		@if (isHost()) {
+			<button
+				type="button"
+				class="btn btn-accent btn-lg"
+				[disabled]="rematchPending() || !connected()"
+				(click)="rematch.emit()"
+			>
+				Play again
+			</button>
+		} @else {
+			<p class="waiting">Waiting for the host…</p>
+		}
+		<button type="button" class="btn" (click)="dismiss.emit()">Show table</button>
+		<button type="button" class="btn" (click)="leave.emit()">Leave</button>
+	</div>
+	<p id="game-over-error" class="error">{{ error() }}</p>
+</dialog>

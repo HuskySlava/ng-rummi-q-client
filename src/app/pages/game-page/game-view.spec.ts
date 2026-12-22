@@ -1,6 +1,6 @@
 import type { GameResult, LastMove, StateMessage } from "../../shared/api/protocol";
 import { finishedExample, playingExample, seat } from "../../shared/testing/fake-game-socket";
-import { announcement, clickedHalf, gameOver, isMyTurn, nearerEnd, opponents } from "./game-view";
+import { clickedHalf,gameOver, isMyTurn, nearerEnd, opponents } from "./game-view";
 
 describe("game view", () => {
 	let playing: StateMessage;
@@ -85,26 +85,6 @@ describe("game view", () => {
 			gameOver(withResult({ winner_seat, scores }))?.scores.map((one) => one.seat);
 		expect(order(1)).toEqual([1, 0, 3, 2]);
 		expect(order(2)).toEqual([2, 0, 1, 3]);
-	});
-
-	it.each<[LastMove["action"], number, string[], string]>([
-		["play", 0, ["r09b", "j1"], "Ada played red 9, joker. Your turn"],
-		["draw", 0, [], "Ada drew a tile. Your turn"],
-		["pass", 0, [], "Ada passed. Your turn"],
-		["timeout", 0, [], "Ada ran out of time. Your turn"],
-		["draw", 1, [], "You drew a tile. Your turn"],
-		// The toast says it.
-		["timeout", 1, [], "Your turn"],
-	])("announces %s by seat %i", (action, by, tiles, text) => {
-		expect(announcement(withGame(1, { seat: by, action, tiles }))).toBe(text);
-	});
-
-	it("announces whom I wait for, and the result", () => {
-		expect(announcement(withGame(2, null))).toBe("Waiting for Bot Juno");
-		expect(announcement(finished)).toBe("You played red 10. You win! You played every tile.");
-		expect(announcement(withResult({ winner_seat: 0, reason: "pool_empty" }))).toBe(
-			"You played red 10. Ada wins. The pool ran out. Lowest rack wins.",
-		);
 	});
 
 	it("finds the nearer end", () => {

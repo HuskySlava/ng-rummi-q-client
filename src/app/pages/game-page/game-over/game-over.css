@@ -1,32 +1,49 @@
-/* Over the table, the shelf and the flying tiles. The confetti lies above it. */
 :host {
 	--sheet-away: translateY(100%);
 	--sheet-opacity: 1;
 	--sheet-time: var(--t-base);
 
+	display: block;
+}
+
+/* The page sets it for the way out. It waits for an animation of this element, so there is one. */
+:host(.closing) {
+	pointer-events: none;
+	animation: game-over-wait var(--sheet-time) forwards;
+}
+
+/*
+ * Over the table, the shelf and the flying tiles. The confetti lies above it. On its way out the
+ * dialog is closed already, but still shown.
+ */
+.sheet {
 	position: fixed;
 	z-index: 3;
-	right: 0;
-	bottom: 0;
-	left: 0;
+	inset: auto 0 0;
 	display: grid;
 	gap: var(--space-16);
+	width: 100%;
 	max-width: calc(var(--width-column) + var(--space-48));
 	max-height: calc(100dvh - var(--space-48) - var(--safe-top));
 	margin: 0 auto;
 	padding: var(--space-24);
 	padding-bottom: calc(var(--space-24) + var(--safe-bottom));
+	border: 0;
 	border-radius: var(--radius-card) var(--radius-card) 0 0;
 	background-color: var(--surface);
 	box-shadow: var(--shadow-3);
+	color: var(--text);
 	overflow-y: auto;
 	overscroll-behavior: contain;
 	animation: game-over-in var(--sheet-time) var(--ease);
 }
 
-/* The page sets it for the way out. */
-:host(.closing) {
-	pointer-events: none;
+/* The page behind it is dimmed already. */
+.sheet::backdrop {
+	background: transparent;
+}
+
+:host(.closing) .sheet {
 	animation: game-over-out var(--sheet-time) var(--ease) forwards;
 }
 
@@ -96,6 +113,15 @@
 	font-size: var(--fs-13);
 }
 
+.error {
+	color: var(--bad);
+	text-align: center;
+}
+
+.error:empty {
+	display: none;
+}
+
 .actions {
 	display: grid;
 	gap: var(--space-8);
@@ -112,6 +138,12 @@
 	to {
 		opacity: var(--sheet-opacity);
 		transform: var(--sheet-away);
+	}
+}
+
+@keyframes game-over-wait {
+	to {
+		visibility: visible;
 	}
 }
 

@@ -19,6 +19,13 @@ export class FakeConfettiCanvas extends ConfettiCanvas {
 		this.calls.push("open");
 	}
 
+	/** How often it was put above a dialog. */
+	raised = 0;
+
+	override raise(): void {
+		this.raised++;
+	}
+
 	override size(): { width: number; height: number } {
 		return { width: 400, height: 800 };
 	}

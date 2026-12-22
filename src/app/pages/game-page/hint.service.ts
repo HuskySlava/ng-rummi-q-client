@@ -1,7 +1,7 @@
 import { computed, DestroyRef, inject, Injectable, linkedSignal, signal } from "@angular/core";
 import { findHint, type Hint } from "../../game/hint";
+import { meldNumber, tileNames } from "../../game/spoken";
 import type { TileId } from "../../game/tiles";
-import { tileName } from "../../shared/models/tile";
 import { GameStore } from "./game-store";
 
 /** How long a hint is shown. */
@@ -43,9 +43,9 @@ export class HintService {
 		if (!hint) {
 			return this.message();
 		}
-		const names = suggested(hint).map(tileName).join(", ");
+		const names = tileNames(suggested(hint));
 		return hint.kind === "extend"
-			? `Hint: ${names} fits meld ${hint.meld + 1}`
+			? `Hint: ${names} fits meld ${meldNumber(this.store.draft()?.melds ?? [], hint.meld)}`
 			: `Hint: ${names}`;
 	});
 	/** Whether the last hint was so recent that there is no new one yet. */

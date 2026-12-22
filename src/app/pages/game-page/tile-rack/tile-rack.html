@@ -1,43 +1,46 @@
-<div
-	class="rows"
-	role="group"
-	aria-label="Your rack"
-	[style.--rack-cols]="columns()"
-	[style.--rack-breaks]="breaksInRow()"
->
-	@for (tile of rack(); track tile.id) {
-		<div
-			class="slot"
-			[class.break]="tile.afterBreak"
-			[class.before-break]="tile.beforeBreak"
-			[class.rq-line-before]="zone?.lineBefore(tile.index)"
-			[class.rq-line-after]="zone?.lineAfter(tile.index)"
-		>
-			@if (showGaps()) {
-				<app-tile-gap
-					[rqDropZone]="{ kind: 'rack', index: tile.index }"
-					[label]="tile.gapLabel"
-					[tiles]="[tile.previous, tile.id]"
-					(insert)="rackPress.emit(tile.id)"
-					(extend)="extend($event, tile.previous, tile.id)"
+<!-- An application, or a screen reader would keep the arrow keys for itself. -->
+<div role="application" aria-label="Your tiles" aria-describedby="keys-help" rqRovingFocus="">
+	<ul
+		class="rows"
+		role="list"
+		[attr.aria-label]="name()"
+		[style.--rack-cols]="columns()"
+		[style.--rack-breaks]="breaksInRow()"
+	>
+		@for (tile of rack(); track tile.id) {
+			<li
+				class="slot"
+				[class.break]="tile.afterBreak"
+				[class.before-break]="tile.beforeBreak"
+				[class.rq-line-before]="zone?.lineBefore(tile.index)"
+				[class.rq-line-after]="zone?.lineAfter(tile.index)"
+			>
+				@if (showGaps()) {
+					<app-tile-gap
+						[rqDropZone]="{ kind: 'rack', index: tile.index }"
+						[label]="tile.gapLabel"
+						[tiles]="[tile.previous, tile.id]"
+						(insert)="rackPress.emit(tile.id)"
+						(extend)="extend($event, tile.previous, tile.id)"
+					/>
+				}
+				<app-tile-button
+					[tile]="tile.id"
+					[selected]="selection().has(tile.id)"
+					[hinted]="hinted().has(tile.id)"
+					(pressed)="tilePress.emit({ id: tile.id, extend: $event.extend })"
 				/>
+				<!-- In the slot of the last tile, or it could get a row of its own. -->
+				@if ($last && showGaps()) {
+					<ng-container [ngTemplateOutlet]="end" />
+				}
+			</li>
+		} @empty {
+			@if (showGaps()) {
+				<li class="slot"><ng-container [ngTemplateOutlet]="end" /></li>
 			}
-			<app-tile-button
-				[tile]="tile.id"
-				[selected]="selection().has(tile.id)"
-				[hinted]="hinted().has(tile.id)"
-				(pressed)="tilePress.emit({ id: tile.id, extend: $event.extend })"
-			/>
-			<!-- In the slot of the last tile, or it could get a row of its own. -->
-			@if ($last && showGaps()) {
-				<ng-container [ngTemplateOutlet]="end" />
-			}
-		</div>
-	} @empty {
-		@if (showGaps()) {
-			<div class="slot"><ng-container [ngTemplateOutlet]="end" /></div>
 		}
-	}
+	</ul>
 </div>
 
 <ng-template #end>

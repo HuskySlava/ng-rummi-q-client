@@ -9,11 +9,13 @@ import {
 	input,
 	output,
 	signal,
+	viewChild,
 } from "@angular/core";
+import { rackName, tileName } from "../../../game/spoken";
 import type { TileId } from "../../../game/tiles";
+import { RovingFocus } from "../../../shared/a11y/roving-focus";
 import { LayoutService } from "../../../shared/layout/layout.service";
 import { rackColumns } from "../../../shared/layout/tile-width";
-import { tileName } from "../../../shared/models/tile";
 import { DropZone } from "../drag/drop-zone";
 import type { MeldEnd } from "../game-view";
 import { TileButton } from "../tile-button/tile-button";
@@ -38,7 +40,7 @@ interface RackTile {
  */
 @Component({
 	selector: "app-tile-rack",
-	imports: [DropZone, NgTemplateOutlet, TileButton, TileGap],
+	imports: [DropZone, NgTemplateOutlet, RovingFocus, TileButton, TileGap],
 	templateUrl: "./tile-rack.html",
 	styleUrl: "./tile-rack.css",
 	changeDetection: ChangeDetectionStrategy.OnPush,
@@ -68,6 +70,9 @@ export class TileRack {
 	/** The parent makes the rack a drop zone. It is this element, because the rows can be wider. */
 	protected readonly zone = inject(DropZone, { self: true, optional: true });
 
+	private readonly roving = viewChild.required(RovingFocus);
+
+	protected readonly name = computed(() => rackName(this.tiles().length));
 	protected readonly showGaps = computed(() => this.selection().size > 0);
 	protected readonly last = computed(() => this.tiles().at(-1) ?? null);
 
@@ -122,6 +127,11 @@ export class TileRack {
 		});
 	}
 
+	/** Focuses the tile that had the focus last, or the rack itself when it is empty. */
+	focusTile(): void {
+		this.roving().focus();
+	}
+
 	/** A shift-click on a gap is meant for the tile below it. */
 	protected extend(side: MeldEnd, previous: TileId | null, next: TileId | null): void {
 		const id = side === "start" ? previous : next;
@@ -130,7 +140,7 @@ export class TileRack {
 		}
 	}
 
-	/** Only for a pointer on the empty space: with the keyboard, the last gap does the same. */
+	/** Only for a pointer on the empty space: for others, the last gap does the same. */
 	protected pressBeside(event: MouseEvent): void {
 		if (!(event.target instanceof Element && event.target.closest("button"))) {
 			this.rackPress.emit(null);

@@ -8,6 +8,7 @@ import { LobbyApi } from "../../shared/api/lobby-api";
 import type { LobbyInfo, LobbyStatus, SeatState, StateMessage } from "../../shared/api/protocol";
 import { SessionService } from "../../shared/api/session.service";
 import { FakeGameSocket, seat, waitingExample } from "../../shared/testing/fake-game-socket";
+import { FakeWait, liveRegions } from "../../shared/testing/fake-wait";
 import { LobbyPage } from "./lobby-page";
 
 const CODE = "K7QM2P";
@@ -41,7 +42,10 @@ describe("LobbyPage", () => {
 		example = await waitingExample();
 	});
 
+	let speech: FakeWait;
+
 	beforeEach(() => {
+		speech = new FakeWait();
 		version = 0;
 		socket = new FakeGameSocket();
 		lobbyInfo = vi.fn(() => Promise.resolve(INFO));
@@ -63,8 +67,10 @@ describe("LobbyPage", () => {
 				{ provide: GameSocket, useValue: socket },
 				{ provide: LobbyApi, useValue: { lobbyInfo } },
 				{ provide: SessionService, useValue: { forget } },
+				speech.provider,
 			],
 		});
+		speech.listen();
 		harness = await RouterTestingHarness.create(url);
 		fixture = harness.fixture;
 		element = harness.fixture.nativeElement as HTMLElement;
@@ -106,8 +112,9 @@ describe("LobbyPage", () => {
 
 	const url = () => TestBed.inject(Router).url;
 	const text = (selector: string) => element.querySelector(selector)?.textContent?.trim();
-	const announced = () => text('[role="status"]');
-	const alert = () => text('[role="alert"]');
+	/** What is read out since the last call. */
+	const announced = () => speech.heard();
+	const alert = () => text(".error");
 	const findButton = (label: string) =>
 		[...element.querySelectorAll<HTMLButtonElement>("button")].find(
 			(one) => (one.getAttribute("aria-label") ?? one.textContent)?.trim() === label,
@@ -179,11 +186,12 @@ describe("LobbyPage", () => {
 	describe("the lobby", () => {
 		it("shows four seats and sums them up", async () => {
 			await open();
+			announced();
 			await receive(1, [ADA_READY, LINUS, bot(3)]);
 			expect(element.querySelectorAll("app-seat-card").length).toBe(4);
 			expect(element.querySelectorAll(".free").length).toBe(1);
 			expect(announced()).toBe("3 of 4 players, 2 ready");
-			expect(element.querySelectorAll('[role="status"]').length).toBe(1);
+			expect(liveRegions().length).toBe(1);
 		});
 
 		it("turns ready on and off, by what the server says", async () => {
@@ -246,8 +254,10 @@ describe("LobbyPage", () => {
 		it("shows why an action was refused, until the next action or state", async () => {
 			await open();
 			await receive(0, [ADA_READY, LINUS_READY]);
+			announced();
 			await refuse("not_ready", "Not everyone is ready.");
 			expect(alert()).toBe("Not everyone is ready.");
+			expect(announced()).toBe("Not everyone is ready.");
 			await press("Ready");
 			expect(alert()).toBe("");
 
@@ -275,7 +285,7 @@ describe("LobbyPage", () => {
 			await receive(0, [ADA_READY, bot(1), bot(2)]);
 			await receive(0, [ADA_READY, bot(1), bot(2)]);
 			expect(socket.sent).toEqual([ADD_BOT, ADD_BOT, READY, START]);
-			expect(announced()).toBe("Setting up your game…");
+			expect(announced()).toMatch(/Setting up your game…$/);
 
 			await receive(0, [ADA_READY, bot(1), bot(2)], "playing");
 			expect(url()).toBe(`/game/${CODE}`);
@@ -321,7 +331,7 @@ describe("LobbyPage", () => {
 			beforeEach(async () => {
 				await open(`/lobby/${CODE}?bots=2`);
 				await receive(0, [ADA]);
-				expect(announced()).toBe("Setting up your game…");
+				expect(announced()).toMatch(/Setting up your game…$/);
 			});
 
 			async function expectNoStart(): Promise<void> {
@@ -373,6 +383,7 @@ describe("LobbyPage", () => {
 		it("shows a banner over the last seats while it is down, and blocks the actions", async () => {
 			await open();
 			await receive(0, [ADA_READY, LINUS_READY, bot(2)]);
+			announced();
 			await setStatus("reconnecting");
 			expect(text(".banner")).toBe("Reconnecting…");
 			expect(announced()).toBe("Reconnecting…");
@@ -414,6 +425,7 @@ describe("LobbyPage", () => {
 			["not_host", "The connection was lost."],
 		] as const)("ends with a message after %s", async (code, message) => {
 			await open();
+			announced();
 			await refuse(code, "Server text.", true);
 			expect(text("h1")).toBe(message);
 			expect(announced()).toBe(message);

@@ -1,5 +1,6 @@
 import { allTiles, isJoker, tileColor, TileId, tileNumber } from "../../game/tiles";
 
+export { tileName } from "../../game/spoken";
 export type { TileId } from "../../game/tiles";
 
 /** How a tile is coloured on screen. The joker counts as its own colour. */
@@ -25,10 +26,4 @@ export function parseTile(id: TileId): ParsedTile {
 		throw new Error(`Unknown tile id: ${JSON.stringify(id)}`);
 	}
 	return { id, color, number: tileNumber(id) };
-}
-
-/** The spoken name of a tile, such as "red 7" or "joker". Throws on a bad id. */
-export function tileName(id: TileId): string {
-	const { color, number } = parseTile(id);
-	return number === null ? color : `${color} ${number}`;
 }

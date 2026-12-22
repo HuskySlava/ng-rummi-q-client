@@ -41,6 +41,11 @@ export class GameFinish {
 		inject(DestroyRef).onDestroy(() => this.confetti.stop());
 	}
 
+	/** The sheet with the result is open, and the confetti must fall in front of it. */
+	sheetOpened(): void {
+		this.confetti.raise();
+	}
+
 	private compare(state: StateMessage | null): void {
 		const last = this.last;
 		const known = !this.resuming && last !== null && last.lobby.code === state?.lobby.code;

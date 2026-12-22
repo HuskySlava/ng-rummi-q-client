@@ -1,5 +1,4 @@
 :host {
-	position: relative;
 	display: block;
 }
 
@@ -7,12 +6,11 @@
 	padding: 0;
 }
 
+/* Under its button. A dialog has the whole window around it, not the bar. */
 .panel {
-	position: absolute;
-	z-index: 2;
-	top: 100%;
-	right: 0;
-	display: grid;
+	position: fixed;
+	inset: calc(var(--space-8) + var(--touch) + var(--safe-top))
+		calc(var(--space-16) + var(--safe-right)) auto auto;
 	width: max-content;
 	min-width: calc(var(--space-48) * 4);
 	/* The page itself doesn't scroll, so on a low screen the panel does. */
@@ -21,15 +19,24 @@
 	);
 	overflow-y: auto;
 	overscroll-behavior: contain;
-	padding: var(--space-8);
+	margin: 0;
+	padding: 0;
+	border: 0;
 	border-radius: var(--radius-card);
 	background-color: var(--surface);
 	box-shadow: var(--shadow-3);
+	color: var(--text);
 	animation: menu-in var(--t-fade) var(--ease);
 }
 
-.panel[hidden] {
-	display: none;
+.panel::backdrop {
+	background: transparent;
+}
+
+.items {
+	position: relative;
+	display: grid;
+	padding: var(--space-8);
 }
 
 .item {

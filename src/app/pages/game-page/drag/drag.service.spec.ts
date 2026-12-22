@@ -504,6 +504,28 @@ describe("DragService", () => {
 		});
 	});
 
+	describe("the keyboard", () => {
+		it("shows where the tiles would land, and leaves them in their places", () => {
+			drag.carry(["k01a"], { kind: "meld", meld: 2, index: 3 });
+			expect(drag.carried()).toEqual(["k01a"]);
+			expect(drag.dragged()).toEqual([]);
+			expect(drag.target()).toEqual({ kind: "meld", meld: 2, index: 3 });
+			expect(drag.row()).toEqual({ start: 0, end: 3 });
+			drag.carry([], null);
+			expect(drag.carried()).toEqual([]);
+			expect(drag.target()).toBeNull();
+			expect(drag.row()).toBeNull();
+		});
+
+		it("waits while the pointer drags", () => {
+			press("k01a");
+			move(260, 125);
+			drag.carry(["k02a"], { kind: "newMeld" });
+			expect(drag.carried()).toEqual([]);
+			expect(lifted()).toBe("k01a");
+		});
+	});
+
 	describe("no drop", () => {
 		function expectFlight(id: TileId): void {
 			expect(release).toHaveBeenCalledExactlyOnceWith(expect.any(Map), false);

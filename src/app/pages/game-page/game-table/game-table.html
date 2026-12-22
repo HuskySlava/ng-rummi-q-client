@@ -2,28 +2,46 @@
 	<p class="empty" data-motion-key="empty">Drag tiles here to start a meld</p>
 }
 <div class="melds">
-	@for (meld of melds(); track meld.index) {
-		<app-table-meld
-			[tiles]="meld.tiles"
-			[index]="meld.index"
-			[problem]="problems().get(meld.index) ?? null"
-			[badge]="badges()[meld.index] ?? null"
-			[editable]="editable()"
-			[movable]="movable().has(meld.index)"
-			[hinted]="hinted() === meld.index"
-			[selection]="selection()"
-			[played]="played()"
-			(split)="split.emit({ meld: meld.index, index: $event })"
-			(linePress)="linePress.emit(meld.index)"
-			(tilePress)="tilePress.emit($event)"
-			(meldPress)="meldPress.emit({ meld: meld.index, end: $event })"
-			(gapPress)="gapPress.emit({ meld: meld.index, index: $event })"
-		/>
+	@if (melds().length > 0) {
+		<!-- An application, or a screen reader would keep the arrow keys for itself. -->
+		<div
+			class="list"
+			role="application"
+			aria-label="Melds"
+			aria-describedby="keys-help"
+			rqRovingFocus=".meld"
+		>
+			<ul class="list" role="list" aria-label="Melds on the table">
+				@for (meld of melds(); track meld.index) {
+					<li class="item">
+						<app-table-meld
+							[tiles]="meld.tiles"
+							[index]="meld.index"
+							[number]="meld.number"
+							[problem]="problems().get(meld.index) ?? null"
+							[badge]="badges()[meld.index] ?? null"
+							[editable]="editable()"
+							[movable]="movable().has(meld.index)"
+							[hinted]="hinted() === meld.index"
+							[selection]="selection()"
+							[played]="played()"
+							(split)="split.emit({ meld: meld.index, index: $event })"
+							(linePress)="linePress.emit(meld.index)"
+							(tilePress)="tilePress.emit($event)"
+							(meldPress)="meldPress.emit({ meld: meld.index, end: $event })"
+							(gapPress)="gapPress.emit({ meld: meld.index, index: $event })"
+						/>
+					</li>
+				}
+			</ul>
+		</div>
 	}
 	@if (editable()) {
+		<!-- Not a stop for Tab: with the keyboard, a tile that is picked up can go here. -->
 		<button
 			type="button"
 			class="new-meld"
+			tabindex="-1"
 			data-motion-key="new-meld"
 			[rqDropZone]="{ kind: 'newMeld' }"
 			(click)="newMeld.emit()"

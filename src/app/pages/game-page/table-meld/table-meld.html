@@ -2,74 +2,89 @@
 	#meld
 	#zone="rqDropZone"
 	class="meld"
-	role="group"
 	[attr.data-meld]="index()"
 	[rqDropZone]="{ kind: 'meld', meld: index() }"
 	[class.bad]="problem() !== null"
 	[class.rq-hinted]="hinted()"
-	[attr.aria-label]="'Meld ' + (index() + 1)"
-	[attr.aria-describedby]="problem() === null ? null : problemId()"
 	(click)="pressBeside($event, meld)"
 >
-	<div class="tiles rq-slides">
-		@for (tile of tiles(); track tile; let i = $index) {
-			<div
-				class="slot"
-				[class.rq-slide-left]="zone.slide(i) < 0"
-				[class.rq-slide-right]="zone.slide(i) > 0"
-				[class.rq-line-before]="zone.lineBefore(i)"
-				[class.rq-line-after]="zone.lineAfter(i)"
-			>
-				@if (i > 0 && (showGaps() || movable())) {
-					<app-tile-gap
-						[rqDropZone]="{ kind: 'meld', meld: index(), index: i }"
-						[label]="gapLabel(i)"
-						[tiles]="[tiles()[i - 1], tile]"
-						[idle]="!showGaps()"
-						(insert)="gapPress.emit(i)"
-						(extend)="pressUnder(i, $event, true)"
-						(under)="pressUnder(i, $event, false)"
-						(split)="split.emit(i)"
-						(longPress)="splitAt.set(i)"
-					/>
-				}
-				@if (editable()) {
-					<app-tile-button
-						[tile]="tile"
-						[selected]="selection().has(tile)"
-						[played]="played().has(tile)"
-						(pressed)="pressTile(tile, i, $event)"
-						(keydown.shift.enter)="offerSplit(i, $event)"
-					/>
-				} @else {
-					<!-- It can't be moved now, but it says so when it is pulled. -->
-					<span [rqDraggable]="tile">
-						<span class="rq-drag-body"
-							><rq-tile
-								[tile]="tile"
-								[state]="played().has(tile) ? 'played' : 'rest'"
-								[attr.data-motion-key]="tile"
-						/></span>
-					</span>
-				}
-				@if (splitAt() === i) {
-					<button
-						#splitButton
-						type="button"
-						class="btn btn-sm split-here"
-						(click)="splitHere(i)"
-						(keydown.escape)="cancelSplit(i, $event)"
-					>
-						Split here
-					</button>
-				}
-			</div>
-		}
+	<div class="row">
+		<ul
+			class="tiles rq-slides"
+			role="list"
+			[attr.aria-label]="name()"
+			[attr.aria-describedby]="problem() === null ? null : problemId()"
+		>
+			@for (tile of tiles(); track tile; let i = $index) {
+				<li
+					class="slot"
+					[class.rq-slide-left]="zone.slide(i) < 0"
+					[class.rq-slide-right]="zone.slide(i) > 0"
+					[class.rq-line-before]="zone.lineBefore(i)"
+					[class.rq-line-after]="zone.lineAfter(i)"
+				>
+					@if (i > 0 && (showGaps() || movable())) {
+						<app-tile-gap
+							[rqDropZone]="{ kind: 'meld', meld: index(), index: i }"
+							[label]="gapLabel(i)"
+							[tiles]="[tiles()[i - 1], tile]"
+							[idle]="!showGaps()"
+							(insert)="gapPress.emit(i)"
+							(extend)="pressUnder(i, $event, true)"
+							(under)="pressUnder(i, $event, false)"
+							(split)="split.emit(i)"
+							(longPress)="splitAt.set(i)"
+						/>
+					}
+					@if (editable()) {
+						<app-tile-button
+							[tile]="tile"
+							[selected]="selection().has(tile)"
+							[played]="played().has(tile)"
+							(pressed)="pressTile(tile, i, $event)"
+							(keydown.shift.enter)="offerSplit(i, $event)"
+						/>
+					} @else {
+						<!--
+							It can't be moved now, but it says so when it is pulled. The focus can go here, or a
+							screen reader couldn't read the table while others play.
+						-->
+						<span
+							class="still"
+							role="img"
+							tabindex="-1"
+							[attr.aria-label]="tileName(tile)"
+							[attr.data-tile]="tile"
+							[rqDraggable]="tile"
+						>
+							<span class="rq-drag-body"
+								><rq-tile
+									[tile]="tile"
+									[state]="played().has(tile) ? 'played' : 'rest'"
+									[attr.data-motion-key]="tile"
+							/></span>
+						</span>
+					}
+					@if (splitAt() === i) {
+						<button
+							#splitButton
+							type="button"
+							class="btn btn-sm split-here"
+							(click)="splitHere(i)"
+							(keydown.escape)="cancelSplit(i, $event)"
+						>
+							Split here
+						</button>
+					}
+				</li>
+			}
+		</ul>
 		@if (movable()) {
 			<button
 				#line
 				type="button"
 				class="line"
+				tabindex="-1"
 				aria-label="Move this meld"
 				(pointerdown)="drag?.pressMeld(index(), tiles(), line, $event)"
 				(click)="linePress.emit()"
