@@ -240,6 +240,10 @@ describe("DragService", () => {
 			expect(clickArrives()).toBe(true);
 			expect(lifted()).toBe("");
 			expect(release).toHaveBeenCalledOnce();
+			// The next touch forgets it.
+			expect(drag.tapped()).toEqual(["k01a"]);
+			press("k02a", touch);
+			expect(drag.tapped()).toEqual([]);
 		});
 
 		it("takes a moving tile from where it is seen, and stops it", () => {

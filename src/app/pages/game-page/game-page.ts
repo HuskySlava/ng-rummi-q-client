@@ -20,6 +20,7 @@ import { DragService } from "./drag/drag.service";
 import { DropZone } from "./drag/drop-zone";
 import { GameMenu } from "./game-menu/game-menu";
 import { GameOver } from "./game-over/game-over";
+import { GameSounds } from "./game-sounds.service";
 import { GameStore } from "./game-store";
 import { GameTable } from "./game-table/game-table";
 import { HintService } from "./hint.service";
@@ -27,6 +28,7 @@ import { GameMotion } from "./motion/game-motion";
 import { PlayerPill } from "./player-pill/player-pill";
 import { type ShortcutAction, ShortcutsService } from "./shortcuts.service";
 import { TileRack } from "./tile-rack/tile-rack";
+import { TurnClock } from "./turn-clock.service";
 import { TurnControls } from "./turn-controls/turn-controls";
 
 type View = "failed" | "connecting" | "lobby" | "game";
@@ -49,7 +51,15 @@ type View = "failed" | "connecting" | "lobby" | "game";
 	],
 	templateUrl: "./game-page.html",
 	styleUrl: "./game-page.css",
-	providers: [GameStore, GameMotion, DragService, HintService, ShortcutsService],
+	providers: [
+		GameStore,
+		GameMotion,
+		DragService,
+		HintService,
+		ShortcutsService,
+		TurnClock,
+		GameSounds,
+	],
 	changeDetection: ChangeDetectionStrategy.OnPush,
 	host: { "[class.rq-dragging]": "dragging()" },
 })
@@ -143,6 +153,8 @@ export class GamePage {
 
 	constructor() {
 		inject(ShortcutsService).listen((action) => this.run(action));
+		// It listens to the game by itself.
+		inject(GameSounds);
 		// The order matters: a new code resets the page before anything else looks at it.
 		effect(() => {
 			const code = this.code();

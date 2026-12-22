@@ -10,6 +10,7 @@ import { provideRouter, withComponentInputBinding, withViewTransitions } from "@
 import { routes } from "./app.routes";
 import { SessionService } from "./shared/api/session.service";
 import { MotionService } from "./shared/motion/motion.service";
+import { SoundService } from "./shared/sound/sound.service";
 
 export const appConfig: ApplicationConfig = {
 	providers: [
@@ -25,6 +26,8 @@ export const appConfig: ApplicationConfig = {
 			inject(SessionService);
 			// Tells the styles about reduced motion, also on screens where nothing else needs it.
 			inject(MotionService);
+			// Waits for the first tap or key press, on any page.
+			inject(SoundService).start();
 		}),
 	],
 };

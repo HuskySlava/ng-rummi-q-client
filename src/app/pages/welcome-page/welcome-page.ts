@@ -20,6 +20,7 @@ import { LobbyApi } from "../../shared/api/lobby-api";
 import type { ErrorCode, TurnSeconds } from "../../shared/api/protocol";
 import { SessionService } from "../../shared/api/session.service";
 import { cleanLobbyCode, LOBBY_CODE_LENGTH } from "../../shared/lobby-code";
+import { SoundButton } from "../../shared/sound/sound-button/sound-button";
 import { ThemeButton } from "../../shared/theme/theme-button";
 import { Logo } from "../../shared/ui/logo/logo";
 import { CodeField } from "./code-field/code-field";
@@ -45,7 +46,7 @@ function codeError(code: ErrorCode): ApiError {
 /** The first screen: enter a name, then play with bots, create a game or join one. */
 @Component({
 	selector: "app-welcome-page",
-	imports: [CodeField, Logo, RouterLink, ThemeButton, TileDrift],
+	imports: [CodeField, Logo, RouterLink, SoundButton, ThemeButton, TileDrift],
 	templateUrl: "./welcome-page.html",
 	styleUrl: "./welcome-page.css",
 	changeDetection: ChangeDetectionStrategy.OnPush,

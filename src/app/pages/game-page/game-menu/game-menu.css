@@ -46,7 +46,7 @@
 	font-size: var(--fs-13);
 }
 
-.theme {
+.setting {
 	display: flex;
 	align-items: center;
 	justify-content: space-between;

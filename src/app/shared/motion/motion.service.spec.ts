@@ -158,6 +158,23 @@ describe("MotionService", () => {
 			expectClean();
 		});
 
+		it("lands once, also when it is interrupted or its element goes", async () => {
+			const onLand = vi.fn();
+			const a = add("a", "rack", box(0, 0));
+			flipNow(() => boxes.set(a, box(100, 0)), { a: { onLand } });
+			flipNow(() => boxes.set(a, box(200, 0)));
+			await Promise.resolve();
+			expect(onLand).not.toHaveBeenCalled();
+			await animator.finishAll();
+			expect(onLand).toHaveBeenCalledOnce();
+
+			flipNow(() => boxes.set(a, box(0, 0)), { a: { onLand } });
+			flipNow(() => a.remove());
+			await animator.finishAll();
+			expect(onLand).toHaveBeenCalledTimes(2);
+			expectClean();
+		});
+
 		it("counts two changes before a render as one", () => {
 			const a = add("a", "rack", box(0, 0));
 			flip(() => boxes.set(a, box(100, 0)), { a: { delay: 7 } });

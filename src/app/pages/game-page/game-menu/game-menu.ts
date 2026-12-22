@@ -10,14 +10,15 @@ import {
 	viewChild,
 } from "@angular/core";
 import { Router, RouterLink } from "@angular/router";
+import { SoundButton } from "../../../shared/sound/sound-button/sound-button";
 import { ThemeButton } from "../../../shared/theme/theme-button";
 import { Icon } from "../../../shared/ui/icon/icon";
 import { type ShortcutAction, SHORTCUTS } from "../shortcuts.service";
 
-/** The menu of the game: all actions with their keys, reset the turn, change the theme, leave. */
+/** The menu of the game: all actions with their keys, reset the turn, theme, sound, leave. */
 @Component({
 	selector: "app-game-menu",
-	imports: [Icon, RouterLink, ThemeButton],
+	imports: [Icon, RouterLink, SoundButton, ThemeButton],
 	templateUrl: "./game-menu.html",
 	styleUrl: "./game-menu.css",
 	changeDetection: ChangeDetectionStrategy.OnPush,

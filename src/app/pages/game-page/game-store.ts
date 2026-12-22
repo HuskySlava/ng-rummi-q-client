@@ -60,11 +60,18 @@ export type DropTarget =
 	| { readonly kind: "newMeld" }
 	| { readonly kind: "rack"; readonly index: number };
 
-/** Why tiles change their places: I moved some, also back, or I sorted my rack. */
-export type ChangeCause = "move" | "sort";
+/** Why tiles change their places: I moved some, I took moves back, or I sorted my rack. */
+export type ChangeCause = "move" | "undo" | "sort";
 
-/** Runs a change of the places of tiles, with something around it. It must call `change` at once. */
-export type ChangeWrapper = (cause: ChangeCause, change: () => void) => void;
+/**
+ * Runs a change of the places of tiles, with something around it. It must call `change` at once.
+ * `tiles` are those that I moved myself: others may only make room.
+ */
+export type ChangeWrapper = (
+	cause: ChangeCause,
+	change: () => void,
+	tiles: readonly TileId[],
+) => void;
 
 /** What I add to the server's state. */
 interface Board {
@@ -296,7 +303,7 @@ export class GameStore {
 		}
 		const next = splitMeld(draft, meld, index);
 		if (next !== draft) {
-			this.changeDraft(() => next);
+			this.changeDraft("move", () => next, tiles.slice(index));
 			this.lastMoved.set({ tile: tiles[index] });
 		}
 	}
@@ -360,14 +367,14 @@ export class GameStore {
 	/** Takes back my last move. */
 	undo(): void {
 		if (this.canUndo()) {
-			this.changeDraft(undo);
+			this.changeDraft("undo", undo);
 		}
 	}
 
 	/** Takes back all my moves. */
 	reset(): void {
 		if (this.canUndo()) {
-			this.changeDraft(reset);
+			this.changeDraft("undo", reset);
 		}
 	}
 
@@ -433,7 +440,7 @@ export class GameStore {
 		}
 		const next = moveInOrder(order, ids, before);
 		const same = next.every((id, index) => id === order[index]);
-		this.setOrder(next, "move", same ? this.board().sets : []);
+		this.setOrder(next, "move", same ? this.board().sets : [], same ? [] : ids);
 		this.select([]);
 		this.lastMoved.set({ tile: ids[0] });
 		return true;
@@ -449,20 +456,24 @@ export class GameStore {
 		if (next === draft) {
 			return false;
 		}
-		this.changeDraft(() => next);
+		this.changeDraft("move", () => next, ids);
 		this.lastMoved.set({ tile: ids[0] });
 		return true;
 	}
 
 	/** Changes my turn. The selection was for the table as it was, so it goes. */
-	private changeDraft(change: (draft: Draft) => Draft): void {
-		this.commit("move", () =>
+	private changeDraft(
+		cause: ChangeCause,
+		change: (draft: Draft) => Draft,
+		tiles: readonly TileId[] = [],
+	): void {
+		const update = () =>
 			this.board.update((board) => ({
 				...board,
 				draft: board.draft && change(board.draft),
 				selection: new Set(),
-			})),
-		);
+			}));
+		this.commit(cause, update, tiles);
 	}
 
 	/** The selection as it is on the screen: the table first, then the rack. */
@@ -475,15 +486,20 @@ export class GameStore {
 		this.board.update((board) => ({ ...board, selection: new Set(ids) }));
 	}
 
-	private setOrder(order: readonly TileId[], cause: ChangeCause, sets: Board["sets"]): void {
-		this.commit(cause, () =>
+	private setOrder(
+		order: readonly TileId[],
+		cause: ChangeCause,
+		sets: Board["sets"],
+		tiles: readonly TileId[] = [],
+	): void {
+		const update = () =>
 			this.board.update((board) => ({
 				...board,
 				order,
 				sets,
 				draft: board.draft && orderRack(board.draft, order),
-			})),
-		);
+			}));
+		this.commit(cause, update, tiles);
 	}
 
 	private nextBoard(state: StateMessage | null, last: Board): Board {

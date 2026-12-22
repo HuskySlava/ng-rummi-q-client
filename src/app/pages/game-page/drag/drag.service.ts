@@ -99,6 +99,7 @@ export class DragService {
 
 	private readonly draggedIds = signal<readonly TileId[]>([]);
 	private readonly leadId = signal<TileId | null>(null);
+	private readonly tappedIds = signal<readonly TileId[]>([]);
 	private readonly nudgedId = signal<TileId | null>(null);
 	private readonly currentTarget = signal<DropTarget | null>(null, { equal: sameTarget });
 	private readonly currentRow = signal<Row | null>(null, { equal: sameRow });
@@ -107,6 +108,11 @@ export class DragService {
 	readonly dragged = this.draggedIds.asReadonly();
 	/** The one of them that the pointer holds. */
 	readonly lead = this.leadId.asReadonly();
+	/**
+	 * What the last touch lifted, when it was only a tap or a long press. The click that follows
+	 * belongs to the same touch. A new list for every such touch.
+	 */
+	readonly tapped = this.tappedIds.asReadonly();
 	/** The tile that was just pulled but may not move. */
 	readonly nudged = this.nudgedId.asReadonly();
 	/** Where the tiles would land now. */
@@ -262,6 +268,7 @@ export class DragService {
 			travelled: false,
 			cancelled: false,
 		};
+		this.tappedIds.set([]);
 		this.listen();
 		if (this.session.touch) {
 			this.holdTimer = setTimeout(() => this.lift(false), TOUCH_HOLD_MS);
@@ -332,6 +339,7 @@ export class DragService {
 			this.drop(session);
 		} else if (session.lifted && !session.cancelled) {
 			// It was a tap or a long press: the click does the rest.
+			this.tappedIds.set([...this.draggedIds()]);
 			this.letGo(session, null);
 		}
 		this.endSession();

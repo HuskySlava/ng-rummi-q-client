@@ -8,10 +8,11 @@
 	padding: calc(var(--touch) + var(--space-16)) var(--space-16) var(--space-16);
 }
 
-.theme {
+.settings {
 	position: absolute;
 	top: var(--space-8);
 	right: var(--space-8);
+	display: flex;
 }
 
 .column {
