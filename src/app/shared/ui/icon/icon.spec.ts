@@ -1,4 +1,5 @@
 import { ComponentFixture, TestBed } from "@angular/core/testing";
+import { readText } from "../../testing/files";
 import { Icon } from "./icon";
 import { IconName, ICONS } from "./icons";
 
@@ -12,9 +13,6 @@ const NAMES: IconName[] = [
 	"close",
 	"sound-on",
 	"sound-off",
-	"sun",
-	"moon",
-	"system",
 	"sort",
 	"undo",
 	"hint",
@@ -43,6 +41,20 @@ describe("Icon", () => {
 		expect(svg?.getAttribute("stroke")).toBe("currentColor");
 		expect(svg?.querySelector("path")?.getAttribute("d")).toBe(ICONS[name]);
 		expect(ICONS[name]).not.toBe("");
+	});
+
+	it("draws its line only when asked, and not under reduced motion", async () => {
+		expect((await render("check"))?.querySelector(".draws")).toBeNull();
+		const fixture = TestBed.createComponent(Icon);
+		fixture.componentRef.setInput("name", "check");
+		fixture.componentRef.setInput("draws", true);
+		await fixture.whenStable();
+		const path = (fixture.nativeElement as HTMLElement).querySelector("path.draws");
+		expect(path?.getAttribute("pathLength")).toBe("1");
+		const source = (await readText("src/app/shared/ui/icon/icon.ts")).replace(/\s+/g, " ");
+		const none = ".draws { animation: none; }";
+		expect(source).toContain(`@media (prefers-reduced-motion: reduce) { ${none} }`);
+		expect(source).toContain(`:host-context([data-motion="reduced"]) ${none}`);
 	});
 
 	it("is 24 px unless a size is given", async () => {

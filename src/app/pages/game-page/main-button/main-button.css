@@ -1,0 +1,34 @@
+/* As big as the button, also while that changes its width. The ring around it takes no space. */
+:host {
+	position: relative;
+	display: grid;
+	max-width: 100%;
+}
+
+.main {
+	position: relative;
+	max-width: 100%;
+	padding-inline: var(--space-48);
+	white-space: nowrap;
+}
+
+/* The focus goes around the ring, so both can be seen. */
+:host(.timed) .main:focus-visible {
+	outline-offset: calc(var(--ring-w) * 3);
+}
+
+/* Lies over the new label and has no say in the width. */
+.old {
+	position: absolute;
+	inset: 0;
+	display: grid;
+	place-items: center;
+}
+
+/* A phone on its side: a low one. */
+@media (orientation: landscape) and (max-height: 500px) {
+	.main {
+		min-height: var(--touch);
+		padding-block: var(--space-8);
+	}
+}

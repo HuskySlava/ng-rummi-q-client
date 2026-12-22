@@ -10,8 +10,10 @@ import {
 	output,
 	viewChild,
 } from "@angular/core";
+import { TEXT } from "../../../shared/text";
 import { Avatar } from "../../../shared/ui/avatar/avatar";
 import { Icon } from "../../../shared/ui/icon/icon";
+import { plainText } from "../../../shared/ui/message/message-parts";
 import { PlayerName } from "../../../shared/ui/player-name/player-name";
 import type { SeatSlot } from "../lobby-view";
 
@@ -47,6 +49,11 @@ export class SeatCard {
 		const slot = this.slot();
 		return slot.taken ? slot : null;
 	});
+	protected readonly words = TEXT.lobby;
+	protected readonly you = TEXT.common.you;
+	protected readonly removeLabel = computed(() =>
+		plainText(TEXT.lobby.removeBot(this.taken()?.name ?? "")),
+	);
 
 	constructor() {
 		// The close button goes away with the bot, so the focus moves to what replaces it.

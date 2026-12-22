@@ -1,4 +1,5 @@
 import type { LastMove, SeatState, StateMessage } from "../../shared/api/protocol";
+import { TEXT } from "../../shared/text";
 import type { Message } from "../../shared/ui/message/message-parts";
 import { isMyTurn } from "./game-view";
 
@@ -29,16 +30,17 @@ export function describeLast(
 	if (last.seat === mySeat) {
 		return null;
 	}
-	const who = { name: seats.find((one) => one.seat === last.seat)?.name ?? "A player" };
+	const { news } = TEXT;
+	const who = seats.find((one) => one.seat === last.seat)?.name ?? news.someone;
 	switch (last.action) {
 		case "play":
-			return [who, ` played ${last.tiles.length} ${last.tiles.length === 1 ? "tile" : "tiles"}`];
+			return news.played(who, last.tiles.length);
 		case "draw":
-			return [who, " drew a tile"];
+			return news.drew(who);
 		case "pass":
-			return [who, " passed"];
+			return news.passed(who);
 		case "timeout":
-			return [who, " ran out of time"];
+			return news.timedOut(who);
 	}
 }
 
@@ -61,5 +63,5 @@ export function iRanOutOfTime(previous: StateMessage | null, next: StateMessage)
 export function timeoutText(previous: StateMessage | null, next: StateMessage): string {
 	const had = new Set(previous?.you.rack);
 	const drew = next.you.rack.some((id) => !had.has(id));
-	return `Time ran out. ${drew ? "You drew a tile." : "You passed."}`;
+	return drew ? TEXT.news.timeoutDrew : TEXT.news.timeoutPassed;
 }

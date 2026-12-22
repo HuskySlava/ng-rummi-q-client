@@ -1,12 +1,8 @@
 import type { StateMessage } from "../../shared/api/protocol";
+import { TEXT } from "../../shared/text";
 import type { Message } from "../../shared/ui/message/message-parts";
 
 const MAX_SEATS = 4;
-
-/** What to say while this device has no network. */
-export const OFFLINE_TEXT = "You're offline";
-/** What to say while the lost connection is being opened again. */
-export const RECONNECTING_TEXT = "Reconnecting…";
 
 /** Another player, as the top bar shows them. */
 export interface Opponent {
@@ -55,7 +51,7 @@ export function isMyTurn(state: StateMessage): boolean {
 
 /** The name of the player on a seat. */
 export function seatName(state: StateMessage, seat: number): string {
-	return state.seats.find((one) => one.seat === seat)?.name ?? "a player";
+	return state.seats.find((one) => one.seat === seat)?.name ?? TEXT.news.someoneInside;
 }
 
 /** The other players, in turn order after me. */
@@ -82,14 +78,12 @@ export function gameOver(state: StateMessage): GameOverView | null {
 	}
 	const winnerSeat = result.winner_seat;
 	const iWon = winnerSeat === you.seat;
-	const winner = { name: seatName(state, winnerSeat) };
-	const playedAll: Message = iWon
-		? "You played every tile."
-		: [winner, " played every tile."];
+	const winner = seatName(state, winnerSeat);
+	const words = TEXT.result;
+	const playedAll = iWon ? words.youPlayedAll : words.playedAll(winner);
 	return {
-		title: iWon ? "You win!" : [winner, " wins"],
-		reason:
-			result.reason === "rack_empty" ? playedAll : "The pool ran out. Lowest rack wins.",
+		title: iWon ? words.youWin : words.wins(winner),
+		reason: result.reason === "rack_empty" ? playedAll : words.poolEmpty,
 		iWon,
 		winnerSeat,
 		scores: result.scores

@@ -19,6 +19,11 @@ export const DEAL_STAGGER = 40;
 /** Between two tiles that another player puts down, in ms. */
 export const PLAY_STAGGER = 60;
 
+/** How far the pool dips when a tile leaves it, in px. */
+export const DIP_PX = 4;
+/** How far a box of the lobby code bounces when it is filled, in px. */
+export const BOUNCE_PX = 2;
+
 /** How far an invalid meld shakes, in px. */
 export const SHAKE_PX = 6;
 /** How often it does. */

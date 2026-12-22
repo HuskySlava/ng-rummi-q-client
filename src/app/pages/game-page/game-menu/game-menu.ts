@@ -3,6 +3,7 @@ import { Modal } from "../../../shared/a11y/modal";
 import { HowToPlay } from "../../../shared/how-to-play/how-to-play";
 import { SettingsSheet } from "../../../shared/settings/settings-sheet";
 import { SoundButton } from "../../../shared/sound/sound-button/sound-button";
+import { TEXT } from "../../../shared/text";
 import { Icon } from "../../../shared/ui/icon/icon";
 import { Sheet } from "../../../shared/ui/sheet/sheet";
 import { type ShortcutAction, SHORTCUTS } from "../shortcuts.service";
@@ -31,6 +32,8 @@ export class GameMenu {
 	/** Leave the game. */
 	readonly leave = output<void>();
 
+	protected readonly words = TEXT.menu;
+	protected readonly common = TEXT.common;
 	protected readonly shortcuts = SHORTCUTS;
 	protected readonly open = signal(false);
 

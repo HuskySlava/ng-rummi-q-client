@@ -1,4 +1,11 @@
-import { type AfterViewInit, Component, type ElementRef, inject, viewChild } from "@angular/core";
+import {
+	type AfterViewInit,
+	ChangeDetectionStrategy,
+	Component,
+	type ElementRef,
+	inject,
+	viewChild,
+} from "@angular/core";
 import { RouterOutlet } from "@angular/router";
 import { AnnounceService } from "./shared/a11y/announce.service";
 import { Toast } from "./shared/ui/toast/toast";
@@ -9,6 +16,7 @@ import { Toast } from "./shared/ui/toast/toast";
 	imports: [RouterOutlet, Toast],
 	templateUrl: "./app.html",
 	styleUrl: "./app.css",
+	changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class App implements AfterViewInit {
 	private readonly announce = inject(AnnounceService);

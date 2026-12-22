@@ -3,11 +3,18 @@ import {
 	ChangeDetectionStrategy,
 	Component,
 	computed,
+	type ElementRef,
+	inject,
 	input,
 	model,
 	output,
+	viewChildren,
 } from "@angular/core";
 import { cleanLobbyCode, LOBBY_CODE_LENGTH } from "../../../shared/lobby-code";
+import { ANIMATOR } from "../../../shared/motion/animator";
+import { BOUNCE_PX, EASE, T_BASE } from "../../../shared/motion/motion-tokens";
+import { MotionService } from "../../../shared/motion/motion.service";
+import { TEXT } from "../../../shared/text";
 
 /**
  * The field for a lobby code: six boxes to the eye, one real input to the keyboard,
@@ -20,6 +27,12 @@ import { cleanLobbyCode, LOBBY_CODE_LENGTH } from "../../../shared/lobby-code";
 	changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class CodeField {
+	private readonly animator = inject(ANIMATOR);
+	private readonly motion = inject(MotionService);
+	private readonly boxElements = viewChildren<ElementRef<HTMLElement>>("slot");
+
+	protected readonly label = TEXT.welcome.code;
+
 	/** The code so far, always clean. */
 	readonly value = model("");
 
@@ -72,9 +85,26 @@ export class CodeField {
 		if (code === this.value()) {
 			return;
 		}
+		const filled = this.value().length;
 		this.value.set(code);
+		this.bounce(filled, code.length);
 		if (code.length === LOBBY_CODE_LENGTH) {
 			this.completed.emit(code);
+		}
+	}
+
+	/** Each box that was empty bounces once. Not when the parent sets the value. */
+	private bounce(from: number, to: number): void {
+		if (this.motion.reduced()) {
+			return;
+		}
+		const rest = { transform: "none" };
+		const up = { transform: `translateY(${-BOUNCE_PX}px)` };
+		for (const box of this.boxElements().slice(from, to)) {
+			this.animator.animate(box.nativeElement, [rest, up, rest], {
+				duration: T_BASE,
+				easing: EASE,
+			});
 		}
 	}
 }

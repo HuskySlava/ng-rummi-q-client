@@ -219,7 +219,7 @@ describe("LobbyPage", () => {
 
 			await receive(0, [ADA_READY]);
 			expect(button("Start game").disabled).toBe(true);
-			expect(reason()).toBe("Need 2 players");
+			expect(reason()).toBe("Add a bot or invite a player");
 			await receive(0, [ADA_READY, LINUS]);
 			expect(button("Start game").disabled).toBe(true);
 			expect(reason()).toBe("Waiting for Linus");
@@ -446,7 +446,7 @@ describe("LobbyPage", () => {
 		it.each([
 			["lobby_full", "This game is full."],
 			["game_in_progress", "This game has already started."],
-			["not_host", "The connection was lost."],
+			["not_host", "Connection lost. Go back and join again."],
 		] as const)("ends with a message after %s", async (code, message) => {
 			await open();
 			announced();
@@ -455,7 +455,7 @@ describe("LobbyPage", () => {
 			expect(announced()).toBe(message);
 			expect(element.querySelector("app-invite")).toBeNull();
 			expect([...element.querySelectorAll("button")].length).toBe(1);
-			await press("Back home");
+			await press("Back to start");
 			expect(url()).toBe("/");
 		});
 

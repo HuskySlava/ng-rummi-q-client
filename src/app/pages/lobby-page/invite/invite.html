@@ -1,13 +1,13 @@
 @if (link(); as url) {
-	<button type="button" class="btn" (click)="copy(url)">
+	<button type="button" class="btn copy" (click)="copy(url)">
 		@if (copied()) {
-			<rq-icon name="check" [size]="16" />Copied
+			<rq-icon draws name="check" [size]="16" />{{ words.copied }}
 		} @else {
-			<rq-icon name="copy" [size]="16" />Copy invite link
+			<rq-icon name="copy" [size]="16" />{{ words.copyLink }}
 		}
 	</button>
 	@if (canShare) {
-		<button type="button" class="btn share" (click)="share(url)">Share</button>
+		<button type="button" class="btn share" (click)="share(url)">{{ words.share }}</button>
 	}
 	@if (byHand()) {
 		<input
@@ -15,7 +15,7 @@
 			class="input link"
 			type="text"
 			readonly
-			aria-label="Invite link"
+			[attr.aria-label]="words.link"
 			[value]="url"
 		/>
 	}

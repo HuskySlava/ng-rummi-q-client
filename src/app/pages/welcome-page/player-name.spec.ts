@@ -14,7 +14,7 @@ describe("nameProblem", () => {
 		["an empty name", "", "Enter your name to play."],
 		["only spaces", "   ", "Enter your name to play."],
 		["21 characters", "a".repeat(21), "Use 20 characters or fewer."],
-		["a control character", "A\u0007da", "Remove the control characters."],
+		["a control character", "A\u0007da", "Remove the hidden characters."],
 	])("refuses %s", (_, name, reason) => {
 		expect(nameProblem(name)).toBe(reason);
 	});

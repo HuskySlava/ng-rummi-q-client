@@ -13,9 +13,10 @@ import {
 	untracked,
 } from "@angular/core";
 import type { Table } from "../../../game/draft";
-import { type Tip, TIP_TEXTS } from "../../../game/coach";
+import type { Tip } from "../../../game/coach";
 import { AnnounceService } from "../../../shared/a11y/announce.service";
 import { Coach } from "../../../shared/coach/coach-service";
+import { TEXT } from "../../../shared/text";
 import { type Box, placeTip } from "./tip-place";
 
 /** The space around a tip, as `--space-8`. */
@@ -30,15 +31,17 @@ const GAP = 8;
 	template: `
 		<p>{{ text() }}</p>
 		<div class="buttons">
-			<button type="button" class="btn btn-sm" (click)="gotIt.emit()">Got it</button>
-			<button type="button" class="btn btn-sm btn-ghost" (click)="skip.emit()">Skip tips</button>
+			<button type="button" class="btn btn-sm" (click)="gotIt.emit()">{{ words.gotIt }}</button>
+			<button type="button" class="btn btn-sm btn-ghost" (click)="skip.emit()">
+				{{ words.skip }}
+			</button>
 		</div>
 	`,
 	styleUrl: "./coach-tip.css",
 	changeDetection: ChangeDetectionStrategy.OnPush,
 	host: {
 		role: "group",
-		"aria-label": "Tip",
+		"[attr.aria-label]": "words.label",
 		"[style.left.px]": "place()?.left",
 		"[style.top.px]": "place()?.top",
 		"(window:resize)": "moved.set({})",
@@ -62,7 +65,8 @@ export class CoachTip {
 	/** I want no tips at all. */
 	readonly skip = output<void>();
 
-	protected readonly text = computed(() => TIP_TEXTS[this.tip()]);
+	protected readonly words = TEXT.tips;
+	protected readonly text = computed(() => TEXT.tips[this.tip()]);
 	protected readonly place = signal<Pick<Box, "left" | "top"> | null>(null);
 	/** Changes when something on the screen may be in another place. */
 	protected readonly moved = signal({});
@@ -81,7 +85,7 @@ export class CoachTip {
 			const tip = this.tip();
 			untracked(() => {
 				if (coach.shown(tip)) {
-					announce.say(TIP_TEXTS[tip]);
+					announce.say(TEXT.tips[tip]);
 				}
 			});
 		});

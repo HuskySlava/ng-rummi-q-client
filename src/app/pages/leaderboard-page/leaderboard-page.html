@@ -1,13 +1,17 @@
 <button type="button" class="btn btn-ghost back" (click)="back()">
-	<rq-icon name="back" />Back
+	<rq-icon name="back" />{{ common.back }}
 </button>
 
-<h1 #title class="title" tabindex="-1">Leaderboard</h1>
+<h1 #title class="title" tabindex="-1">{{ common.leaderboard }}</h1>
 
-<section class="card board" aria-label="Best players" [attr.aria-busy]="state().kind === 'loading'">
+<section
+	class="card board"
+	[attr.aria-label]="words.label"
+	[attr.aria-busy]="state().kind === 'loading'"
+>
 	@switch (state().kind) {
 		@case ("loading") {
-			<div aria-hidden="true">
+			<div class="wait" aria-hidden="true">
 				@for (index of skeletons; track index) {
 					<div class="row skeleton" [class.top]="index < 3">
 						<span class="shape circle"></span>
@@ -17,12 +21,14 @@
 			</div>
 		}
 		@case ("empty") {
-			<p class="message">{{ emptyText }}</p>
+			<p class="message">{{ words.empty }}</p>
 		}
 		@case ("error") {
 			<div class="message">
-				<p>{{ errorText }}</p>
-				<button type="button" class="btn btn-accent" (click)="retry()">Try again</button>
+				<p>{{ words.error }}</p>
+				<button type="button" class="btn btn-accent" (click)="retry()">
+					{{ common.tryAgain }}
+				</button>
 			</div>
 		}
 		@case ("ready") {
@@ -35,12 +41,14 @@
 							<span class="who">
 								<span class="name" [title]="row.name"><rq-player-name [name]="row.name" /></span>
 								@if (row.isYou) {
-									<span class="pill you">You</span>
+									<span class="pill you">{{ common.you }}</span>
 								}
 							</span>
-							<span class="wins">{{ row.wins }} of {{ row.games }} won</span>
+							<span class="wins">{{ words.won(row.wins, row.games) }}</span>
 						</span>
-						<span class="score"><span class="visually-hidden">Score </span>{{ row.score }}</span>
+						<span class="score"
+							><span class="visually-hidden">{{ words.score }} </span>{{ row.score }}</span
+						>
 					</li>
 				}
 			</ol>

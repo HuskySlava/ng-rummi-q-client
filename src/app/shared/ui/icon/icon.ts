@@ -1,4 +1,10 @@
-import { ChangeDetectionStrategy, Component, computed, input } from "@angular/core";
+import {
+	booleanAttribute,
+	ChangeDetectionStrategy,
+	Component,
+	computed,
+	input,
+} from "@angular/core";
 import { IconName, ICONS } from "./icons";
 
 /**
@@ -19,13 +25,35 @@ import { IconName, ICONS } from "./icons";
 			[attr.width]="size()"
 			[attr.height]="size()"
 		>
-			<path [attr.d]="path()" />
+			<!-- The length counts as 1, so the line can be drawn without measuring it. -->
+			<path [class.draws]="draws()" pathLength="1" [attr.d]="path()" />
 		</svg>
 	`,
 	styles: `
 		:host {
 			display: inline-flex;
 			flex-shrink: 0;
+		}
+
+		.draws {
+			stroke-dasharray: 1;
+			animation: icon-draw var(--t-base) var(--ease);
+		}
+
+		@keyframes icon-draw {
+			from {
+				stroke-dashoffset: 1;
+			}
+		}
+
+		@media (prefers-reduced-motion: reduce) {
+			.draws {
+				animation: none;
+			}
+		}
+
+		:host-context([data-motion="reduced"]) .draws {
+			animation: none;
 		}
 	`,
 	changeDetection: ChangeDetectionStrategy.OnPush,
@@ -36,6 +64,9 @@ export class Icon {
 
 	/** Width and height in pixels. */
 	readonly size = input(24);
+
+	/** Draws the line from its start when it comes, such as a check mark. */
+	readonly draws = input(false, { transform: booleanAttribute });
 
 	protected readonly path = computed(() => ICONS[this.name()]);
 }

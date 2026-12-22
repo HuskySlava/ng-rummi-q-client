@@ -2,7 +2,7 @@
 	#field
 	class="field"
 	type="text"
-	aria-label="Game code"
+	[attr.aria-label]="label"
 	autocomplete="off"
 	autocapitalize="characters"
 	spellcheck="false"
@@ -18,6 +18,6 @@
 />
 <div class="boxes" aria-hidden="true">
 	@for (box of boxes(); track $index) {
-		<span class="box" [class.active]="box.active">{{ box.char }}</span>
+		<span #slot class="box" [class.active]="box.active">{{ box.char }}</span>
 	}
 </div>

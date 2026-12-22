@@ -1,15 +1,16 @@
 import { ChangeDetectionStrategy, Component, computed, input, output } from "@angular/core";
 import { FIRST_MELD_MIN, type SortBy } from "../../../game/draft";
+import { TEXT } from "../../../shared/text";
 import type { TurnTime } from "../../../shared/time/turn-timer";
-import { TimerRing } from "../../../shared/timer-ring/timer-ring";
 import { Icon } from "../../../shared/ui/icon/icon";
 import { MessageText } from "../../../shared/ui/message/message";
 import type { MainAction } from "../game-view";
+import { MainButton } from "../main-button/main-button";
 
 const SORT_LABELS: Record<SortBy, string> = {
-	color: "Sort by colour",
-	number: "Sort by number",
-	sets: "Sort into sets",
+	color: TEXT.actions.sortByColor,
+	number: TEXT.actions.sortByNumber,
+	sets: TEXT.actions.sortIntoSets,
 };
 
 /**
@@ -18,7 +19,7 @@ const SORT_LABELS: Record<SortBy, string> = {
  */
 @Component({
 	selector: "app-turn-controls",
-	imports: [Icon, MessageText, TimerRing],
+	imports: [Icon, MainButton, MessageText],
 	templateUrl: "./turn-controls.html",
 	styleUrl: "./turn-controls.css",
 	changeDetection: ChangeDetectionStrategy.OnPush,
@@ -55,7 +56,12 @@ export class TurnControls {
 	/** Suggest a move. Also comes while it is too early for one. */
 	readonly hint = output<void>();
 
+	protected readonly words = TEXT.actions;
 	protected readonly firstMeldMin = FIRST_MELD_MIN;
+	protected readonly meter = computed(() => {
+		const points = this.firstMeld();
+		return points === null ? "" : TEXT.actions.firstMeld(points, FIRST_MELD_MIN);
+	});
 	protected readonly sortLabel = computed(() => SORT_LABELS[this.sortBy()]);
 	protected readonly turn = computed(() => {
 		const action = this.action();
@@ -63,7 +69,7 @@ export class TurnControls {
 	});
 	protected readonly waitingFor = computed(() => {
 		const action = this.action();
-		return action.kind === "waiting" ? action.name : "";
+		return TEXT.common.waitingFor(action.kind === "waiting" ? action.name : "");
 	});
 
 	protected pressMain(): void {

@@ -18,10 +18,12 @@ import {
 	orderRack,
 	refreshDraft,
 	reset,
+	sameTable,
 	type SortBy,
 	sortOrder,
 	splitMeld,
 	startDraft,
+	type Table,
 	toPlayMessage,
 	undo,
 } from "../../game/draft";
@@ -32,15 +34,14 @@ import type { TileId } from "../../game/tiles";
 import { GameSocket } from "../../shared/api/game-socket";
 import type { GameAction, LobbyStatus, StateMessage } from "../../shared/api/protocol";
 import { OnlineService } from "../../shared/connection/online.service";
+import { TEXT } from "../../shared/text";
 import { RoomConnection } from "../room-shell/room-connection";
 import {
 	gameOver,
 	isMyTurn,
 	type MainAction,
 	type MeldEnd,
-	OFFLINE_TEXT,
 	opponents,
-	RECONNECTING_TEXT,
 	seatName,
 } from "./game-view";
 import { iRanOutOfTime } from "./turn-events";
@@ -146,8 +147,14 @@ export class GameStore {
 	private readonly nextSort = signal<SortBy>("color");
 	private readonly lastMoved = signal<{ readonly tile: TileId } | null>(null);
 
-	/** The melds to show. It can hold empty melds, so that an index stays the same during a turn. */
-	readonly table = computed(() => this.draft()?.melds ?? this.state()?.game?.table ?? []);
+	/**
+	 * The melds to show. It can hold empty melds, so that an index stays the same during a turn. A
+	 * new state with the same melds changes nothing here.
+	 */
+	readonly table = computed<Table>(
+		() => this.draft()?.melds ?? this.state()?.game?.table ?? [],
+		{ equal: sameTable },
+	);
 	/** The tiles in my rack, in my order. */
 	readonly rack = computed(() => this.draft()?.rack ?? this.board().order);
 	/** The selected tiles. */
@@ -199,9 +206,9 @@ export class GameStore {
 	});
 	private readonly connectionProblem = computed(() => {
 		if (!this.network.online()) {
-			return OFFLINE_TEXT;
+			return TEXT.common.offline;
 		}
-		return this.connection.online() ? null : RECONNECTING_TEXT;
+		return this.connection.online() ? null : TEXT.common.reconnecting;
 	});
 	/** What the main button does now, or whom I wait for. */
 	readonly mainAction = computed((): MainAction => {

@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from "@angular/core";
 import { AnnounceService } from "../a11y/announce.service";
+import { TEXT } from "../text";
 import { Icon } from "../ui/icon/icon";
 import { HOW_CARDS } from "./how-cards";
 import { HowIllustration } from "./how-illustration";
@@ -30,13 +31,14 @@ interface Press {
 export class HowToPlay {
 	private readonly announce = inject(AnnounceService);
 
+	protected readonly words = TEXT.how;
 	protected readonly cards = HOW_CARDS;
 	protected readonly at = signal(0);
 	/** Whether the last step went back, so the card comes from the other side. */
 	protected readonly backwards = signal(false);
 	protected readonly isFirst = computed(() => this.at() === 0);
 	protected readonly isLast = computed(() => this.at() === HOW_CARDS.length - 1);
-	protected readonly place = computed(() => `${this.at() + 1} of ${HOW_CARDS.length}`);
+	protected readonly place = computed(() => TEXT.how.place(this.at() + 1, HOW_CARDS.length));
 
 	private press: Press | null = null;
 

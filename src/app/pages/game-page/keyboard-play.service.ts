@@ -21,6 +21,7 @@ import {
 import { placeName, tileNames } from "../../game/spoken";
 import type { TileId } from "../../game/tiles";
 import { AnnounceService } from "../../shared/a11y/announce.service";
+import { TEXT } from "../../shared/text";
 import { DragService } from "./drag/drag.service";
 import { type DropTarget, GameStore } from "./game-store";
 
@@ -161,7 +162,7 @@ export class KeyboardPlay {
 		const ids = this.store.dragIds(tile);
 		const draft = this.store.draft();
 		if (!draft) {
-			this.announce.say("You can move tiles on your turn.");
+			this.announce.say(TEXT.spoken.notYourTurn);
 			return;
 		}
 		const rows = this.store.canLift(ids)
@@ -170,10 +171,10 @@ export class KeyboardPlay {
 					.filter((row) => row.length > 0)
 			: [];
 		if (rows.length === 0) {
-			this.announce.say("You can't move this now.");
+			this.announce.say(TEXT.spoken.cantMove);
 			return;
 		}
-		this.announce.say(`You picked up ${tileNames(ids)}.`);
+		this.announce.say(TEXT.spoken.pickedUp(tileNames(ids)));
 		this.show({ ids, tile, draft, rows, at: firstPlace(rows) });
 	}
 
@@ -192,13 +193,13 @@ export class KeyboardPlay {
 	private drop(held: Held): void {
 		this.putAway();
 		if (!this.store.place(held.ids, shownTarget(held))) {
-			this.announce.say("Cancelled.");
+			this.announce.say(TEXT.spoken.cancelled);
 		}
 	}
 
 	private cancel(): void {
 		this.putAway();
-		this.announce.say("Cancelled.");
+		this.announce.say(TEXT.spoken.cancelled);
 	}
 
 	private putAway(): void {

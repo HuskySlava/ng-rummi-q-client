@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, input, output } from "@angular/core";
 import { Modal } from "../../a11y/modal";
+import { TEXT } from "../../text";
 import { Icon } from "../icon/icon";
 
 /**
@@ -26,7 +27,7 @@ import { Icon } from "../icon/icon";
 					<button
 						type="button"
 						class="btn btn-ghost close"
-						aria-label="Close"
+						[attr.aria-label]="closeText"
 						(click)="dismiss.emit()"
 					>
 						<rq-icon name="close" />
@@ -45,6 +46,8 @@ export class Sheet {
 
 	/** The player wants to close it. */
 	readonly dismiss = output<void>();
+
+	protected readonly closeText = TEXT.common.close;
 
 	protected clickBeside(event: Event, dialog: HTMLElement): void {
 		if (event.target === dialog) {

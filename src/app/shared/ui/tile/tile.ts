@@ -1,5 +1,6 @@
 import { booleanAttribute, ChangeDetectionStrategy, Component, computed, input } from "@angular/core";
 import { parseTile, TileColor, TileId, tileName } from "../../models/tile";
+import { TEXT } from "../../text";
 
 /** How a tile looks at rest, when picked, in a bad meld, and just after it was played. */
 export type TileState = "rest" | "selected" | "invalid" | "played";
@@ -66,7 +67,7 @@ export class Tile {
 	});
 
 	protected readonly label = computed(() =>
-		this.faceDown() ? "hidden tile" : tileName(this.tile()),
+		this.faceDown() ? TEXT.spoken.hiddenTile : tileName(this.tile()),
 	);
 
 	protected readonly classes = computed(() => {

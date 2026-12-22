@@ -1,4 +1,5 @@
 import type { ErrorCode, StateMessage } from "../../shared/api/protocol";
+import { TEXT } from "../../shared/text";
 import type { Message } from "../../shared/ui/message/message-parts";
 
 /** How many seats a lobby has. */
@@ -48,13 +49,13 @@ export function seatSlots(state: StateMessage): SeatSlot[] {
 /** Why the game can't start yet, or `null` when it can. */
 export function startProblem(state: StateMessage): Message | null {
 	if (state.seats.length < MIN_PLAYERS) {
-		return "Need 2 players";
+		return TEXT.lobby.needPlayers;
 	}
 	const waitingFor = seatSlots(state).find((slot) => slot.taken && !slot.ready);
 	if (!waitingFor?.taken) {
 		return null;
 	}
-	return waitingFor.isYou ? "Waiting for you" : ["Waiting for ", { name: waitingFor.name }];
+	return waitingFor.isYou ? TEXT.lobby.waitingForYou : TEXT.common.waitingFor(waitingFor.name);
 }
 
 /** The number of bots that `?bots=` asks for: 1 to 3, or 0 for anything else. */
@@ -63,8 +64,8 @@ export function botCount(raw: unknown): number {
 }
 
 const FINAL_ERRORS: Partial<Record<ErrorCode, string>> = {
-	lobby_full: "This game is full.",
-	game_in_progress: "This game has already started.",
+	lobby_full: TEXT.lobbyErrors.full,
+	game_in_progress: TEXT.lobbyErrors.started,
 };
 
 /** Our own words for an error that ends the visit, or `null` when we have none. */

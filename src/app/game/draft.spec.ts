@@ -11,7 +11,8 @@ import {
 	orderRack,
 	refreshDraft,
 	reset,
-	sortRack,
+	SortBy,
+	sortOrder,
 	splitMeld,
 	startDraft,
 	Table,
@@ -59,6 +60,11 @@ function build(draft: Draft, text: string): Draft {
 		[first, NEW_MELD],
 		...rest.map((tile, i): [string, MoveTarget] => [tile, at(meld, i + 1)]),
 	);
+}
+
+/** Sorts the rack, as the game does. */
+function sortBy(draft: Draft, by: SortBy): Draft {
+	return orderRack(draft, sortOrder(draft.startRack, draft.rack, by));
 }
 
 /** A draft that `moveTile` can't reach: the same start with other melds. */
@@ -137,6 +143,15 @@ describe("moveTile", () => {
 		["the end when it is there already", "r07a", at(0, 99)],
 	])("does nothing for %s", (_, tile, to) => {
 		expect(moveTile(start, tile, to)).toBe(start);
+	});
+
+	it("keeps the lists of the melds that it doesn't change", () => {
+		const table = draftOf("k01a", [RUN, GROUP, "b11a k11a p11a"]);
+		const next = play(table, ["r05b", at(0, 0)]);
+		expect(next.melds[2]).toBe(table.melds[2]);
+		expect(next.melds[0]).not.toBe(table.melds[0]);
+		const added = play(table, ["k01a", NEW_MELD]);
+		expect(added.melds.slice(0, 3).every((meld, i) => meld === table.melds[i])).toBe(true);
 	});
 
 	it("does nothing for a lone tile to a new meld", () => {
@@ -385,13 +400,13 @@ describe("undo and reset", () => {
 
 	it("keeps the sorting when a move is undone", () => {
 		const moved = play(start, ["r08a", at(0, 3)]);
-		const back = undo(deepFreeze(sortRack(moved, "number")));
+		const back = undo(deepFreeze(sortBy(moved, "number")));
 		expect(back.melds).toEqual(start.melds);
 		expect(back.rack).toEqual(["r04a", "r08a"]);
 	});
 
 	it("resets the turn and keeps the sorting", () => {
-		const sorted = deepFreeze(sortRack(start, "number"));
+		const sorted = deepFreeze(sortBy(start, "number"));
 		const moved = play(sorted, ["r08a", at(0, 3)], ["r05a", NEW_MELD]);
 		const back = reset(moved);
 		expect(back.melds).toEqual(start.melds);
@@ -400,33 +415,33 @@ describe("undo and reset", () => {
 	});
 });
 
-describe("sortRack", () => {
+describe("sortOrder", () => {
 	const start = draftOf("j2 p02a k13a r09b b05a r09a j1 r02a");
 
 	it("sorts by colour, then number, jokers last", () => {
-		expect(sortRack(start, "color").rack).toEqual(tiles("r02a r09a r09b b05a k13a p02a j1 j2"));
+		expect(sortBy(start, "color").rack).toEqual(tiles("r02a r09a r09b b05a k13a p02a j1 j2"));
 	});
 
 	it("sorts by number, then colour, jokers last", () => {
-		expect(sortRack(start, "number").rack).toEqual(tiles("r02a p02a b05a r09a r09b k13a j1 j2"));
+		expect(sortBy(start, "number").rack).toEqual(tiles("r02a p02a b05a r09a r09b k13a j1 j2"));
 	});
 
 	it("puts sets first, then the rest by colour, jokers last", () => {
 		const rack = draftOf("j1 k13a r05a p01a r03a b13a r04a b02a");
-		expect(sortRack(rack, "sets").rack).toEqual(tiles("r03a r04a r05a b02a b13a k13a p01a j1"));
+		expect(sortBy(rack, "sets").rack).toEqual(tiles("r03a r04a r05a b02a b13a k13a p01a j1"));
 	});
 
 	it("makes sets only of what is still in the rack", () => {
 		const rack = draftOf("b02a r05a r03a r04a k01a");
 		const moved = play(rack, ["r04a", NEW_MELD]);
-		const sorted = sortRack(moved, "sets");
+		const sorted = sortBy(moved, "sets");
 		expect(sorted.rack).toEqual(tiles("r03a r05a b02a k01a"));
 		expect(sorted.startRack).toEqual(tiles("r03a r05a b02a k01a r04a"));
 	});
 
 	it("is not a move, and leaves played tiles on the table", () => {
 		const moved = play(start, ["b05a", NEW_MELD]);
-		const sorted = sortRack(moved, "color");
+		const sorted = sortBy(moved, "color");
 		expect(sorted.rack).toEqual(tiles("r02a r09a r09b k13a p02a j1 j2"));
 		expect(sorted.melds).toEqual(moved.melds);
 		expect(sorted.history).toEqual(moved.history);

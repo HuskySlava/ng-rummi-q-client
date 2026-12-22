@@ -29,15 +29,11 @@
 	grid-column: 1 / -1;
 }
 
-/* As big as the button. The ring around it takes no space. */
+/* Keeps its size, so nothing around the button moves when that gets wider. */
 .place {
-	position: relative;
 	display: grid;
-}
-
-/* The focus goes around the ring, so both can be seen. */
-.timed > .main:focus-visible {
-	outline-offset: calc(var(--ring-w) * 3);
+	grid-template-columns: minmax(0, auto);
+	justify-content: center;
 }
 
 .tool {
@@ -92,11 +88,6 @@
 
 	.buttons {
 		gap: var(--space-4) var(--space-8);
-	}
-
-	.main {
-		min-height: var(--touch);
-		padding-block: var(--space-8);
 	}
 
 	.waiting {

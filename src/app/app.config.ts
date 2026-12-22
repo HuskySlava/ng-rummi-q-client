@@ -9,6 +9,7 @@ import {
 	provideRouter,
 	TitleStrategy,
 	withComponentInputBinding,
+	withPreloading,
 	withViewTransitions,
 } from "@angular/router";
 
@@ -16,6 +17,7 @@ import { routes } from "./app.routes";
 import { PageTitle } from "./shared/a11y/page-title";
 import { SessionService } from "./shared/api/session.service";
 import { MotionService } from "./shared/motion/motion.service";
+import { PreloadWhenIdle } from "./shared/preload-when-idle";
 import { SoundService } from "./shared/sound/sound.service";
 import { serverTimeInterceptor } from "./shared/time/server-time.interceptor";
 
@@ -25,6 +27,7 @@ export const appConfig: ApplicationConfig = {
 		provideRouter(
 			routes,
 			withComponentInputBinding(),
+			withPreloading(PreloadWhenIdle),
 			withViewTransitions({ skipInitialTransition: true }),
 		),
 		{ provide: TitleStrategy, useExisting: PageTitle },

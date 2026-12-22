@@ -40,7 +40,7 @@ describe("meldBadges", () => {
 		const longer = moveTiles(start, ["r08a"], { kind: "meld", meld: 0, index: 3 });
 		expect(meldBadges(build(longer, "k01a k02a"))).toEqual([
 			VALID,
-			{ kind: "invalid", label: "A meld needs 3 tiles." },
+			{ kind: "invalid", label: "This meld needs 3 tiles." },
 		]);
 	});
 });

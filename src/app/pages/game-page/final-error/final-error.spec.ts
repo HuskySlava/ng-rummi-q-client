@@ -15,7 +15,7 @@ describe("FinalError", () => {
 		expect(title?.textContent).toBe("The connection was lost.");
 		expect(document.activeElement).toBe(title);
 		const buttons = [...element.querySelectorAll("button")];
-		expect(buttons.map((one) => one.textContent)).toEqual(["Back home"]);
+		expect(buttons.map((one) => one.textContent?.trim())).toEqual(["Back to start"]);
 		expect(buttons[0].classList).toContain("btn-accent");
 		buttons[0].click();
 		expect(home).toHaveBeenCalledTimes(1);

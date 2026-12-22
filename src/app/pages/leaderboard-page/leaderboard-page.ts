@@ -14,6 +14,7 @@ import { AnnounceService } from "../../shared/a11y/announce.service";
 import { LobbyApi } from "../../shared/api/lobby-api";
 import type { LeaderboardEntry } from "../../shared/api/protocol";
 import { SessionService } from "../../shared/api/session.service";
+import { TEXT } from "../../shared/text";
 import { Avatar } from "../../shared/ui/avatar/avatar";
 import { Icon } from "../../shared/ui/icon/icon";
 import { PlayerName } from "../../shared/ui/player-name/player-name";
@@ -22,8 +23,6 @@ type State =
 	| { readonly kind: "loading" | "empty" | "error" }
 	| { readonly kind: "ready"; readonly entries: readonly LeaderboardEntry[] };
 
-const EMPTY_TEXT = "No games yet. Be the first.";
-const ERROR_TEXT = "Couldn't load the leaderboard. Check your connection.";
 /** An avatar has the colour of a seat, and here the colours take turns. */
 const SEAT_COLORS = 4;
 
@@ -41,8 +40,8 @@ export class LeaderboardPage {
 	private readonly session = inject(SessionService);
 	private readonly title = viewChild.required<ElementRef<HTMLElement>>("title");
 
-	protected readonly emptyText = EMPTY_TEXT;
-	protected readonly errorText = ERROR_TEXT;
+	protected readonly words = TEXT.leaderboard;
+	protected readonly common = TEXT.common;
 	protected readonly skeletons = Array.from({ length: 6 }, (_, index) => index);
 
 	protected readonly state = signal<State>({ kind: "loading" });
@@ -66,11 +65,11 @@ export class LeaderboardPage {
 	private readonly announcement = computed(() => {
 		switch (this.state().kind) {
 			case "loading":
-				return "Loading…";
+				return TEXT.leaderboard.loading;
 			case "empty":
-				return EMPTY_TEXT;
+				return TEXT.leaderboard.empty;
 			case "error":
-				return ERROR_TEXT;
+				return TEXT.leaderboard.error;
 			case "ready":
 				return "";
 		}

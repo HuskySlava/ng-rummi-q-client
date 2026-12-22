@@ -38,26 +38,30 @@
 	background: none;
 	color: var(--text-2);
 	cursor: pointer;
+	/* `.press` has one all the time. */
+	transition: none;
 }
 
-/* Not after the drag: then the tiles and this place move with `MotionService`. */
+/* Not after a press or a drag: then the tiles and this place move with `MotionService`. */
+.new-meld:active,
 :host-context(.rq-dragging) .new-meld {
 	transition: transform var(--t-fast) var(--ease);
 }
 
-.new-meld.rq-drop-active {
+/* With `button` it is stronger than `.press:active`. */
+button.new-meld.rq-drop-active {
 	border-color: var(--accent);
 	color: var(--text);
 	transform: scale(1.08);
 }
 
 @media (prefers-reduced-motion: reduce) {
-	.new-meld.rq-drop-active {
+	button.new-meld.rq-drop-active {
 		transform: none;
 	}
 }
 
-:host-context([data-motion="reduced"]) .new-meld.rq-drop-active {
+:host-context([data-motion="reduced"]) button.new-meld.rq-drop-active {
 	transform: none;
 }
 

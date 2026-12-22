@@ -45,7 +45,7 @@ describe("lobby view", () => {
 		const ada = seat(0, "Ada", { ready: true });
 
 		it("needs two players first", () => {
-			expect(startProblem(withSeats(seat(1, "Linus")))).toBe("Need 2 players");
+			expect(startProblem(withSeats(seat(1, "Linus")))).toBe("Add a bot or invite a player");
 		});
 
 		it("names the first player who isn't ready", () => {

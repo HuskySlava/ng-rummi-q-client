@@ -72,6 +72,8 @@ describe("Invite", () => {
 		await press();
 		expect(write).toHaveBeenCalledExactlyOnceWith(LINK);
 		expect(label()).toBe("Copied");
+		// The check mark draws itself.
+		expect(buttons()[0].querySelector("path.draws")).not.toBeNull();
 		expect(field()).toBeNull();
 
 		await advance(1999);

@@ -4,27 +4,27 @@
 		<p class="name"><rq-player-name [name]="player.name" /></p>
 		<p class="tags">
 			@if (player.isYou) {
-				<span class="pill">You</span>
+				<span class="pill">{{ you }}</span>
 			}
 			@if (player.isHost) {
-				<span class="pill"><rq-icon name="crown" [size]="16" />Host</span>
+				<span class="pill"><rq-icon name="crown" [size]="16" />{{ words.host }}</span>
 			}
 			@if (player.bot) {
-				<span class="pill"><rq-icon name="bot" [size]="16" />Bot</span>
+				<span class="pill"><rq-icon name="bot" [size]="16" />{{ words.bot }}</span>
 			}
 		</p>
 		<p class="ready" [class.on]="player.ready">
 			@if (player.ready) {
-				<rq-icon name="check" [size]="16" />Ready
+				<rq-icon name="check" [size]="16" />{{ words.ready }}
 			} @else {
-				Not ready
+				{{ words.notReady }}
 			}
 		</p>
 		@if (player.bot && canManage()) {
 			<button
 				type="button"
 				class="btn btn-ghost close"
-				[attr.aria-label]="'Remove ' + player.name"
+				[attr.aria-label]="removeLabel()"
 				[disabled]="disabled()"
 				(click)="remove()"
 			>
@@ -34,7 +34,7 @@
 	</div>
 } @else {
 	<div class="content free" animate.enter="enter" animate.leave="leave">
-		<p>Waiting…</p>
+		<p>{{ words.freeSeat }}</p>
 		@if (canManage()) {
 			<button
 				#addButton
@@ -43,7 +43,7 @@
 				[disabled]="disabled()"
 				(click)="addBot.emit()"
 			>
-				Add bot
+				{{ words.addBot }}
 			</button>
 		}
 	</div>

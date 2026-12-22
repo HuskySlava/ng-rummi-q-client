@@ -48,7 +48,7 @@ describe("toApiError", () => {
 		const error = toApiError(new HttpErrorResponse({ status: 0, error: new TypeError("x") }));
 		expect(error).toBeInstanceOf(ApiError);
 		expect(error.code).toBe("network");
-		expect(error.message).toBe("Can't reach the server. Check your connection and try again.");
+		expect(error.message).toBe("Can't reach the server. Check your connection.");
 	});
 
 	it("uses the protocol's error body as sent", () => {

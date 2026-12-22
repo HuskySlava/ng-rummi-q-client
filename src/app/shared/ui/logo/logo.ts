@@ -1,9 +1,10 @@
 import { ChangeDetectionStrategy, Component } from "@angular/core";
+import { TEXT } from "../../text";
 
 /** The wordmark "Rummi Q", with a small tile as the Q's dot. It takes the font size around it. */
 @Component({
 	selector: "rq-logo",
-	template: `Rummi Q<span class="tile" aria-hidden="true"></span>`,
+	template: `{{ name }}<span class="tile" aria-hidden="true"></span>`,
 	styles: `
 		:host {
 			display: inline-block;
@@ -28,4 +29,6 @@ import { ChangeDetectionStrategy, Component } from "@angular/core";
 	`,
 	changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class Logo {}
+export class Logo {
+	protected readonly name = TEXT.appName;
+}

@@ -113,7 +113,7 @@ describe("GameAnnouncer", () => {
 	it("says why the turn can't end", () => {
 		table.set([["r05a", "r06a"]]);
 		announcer.refuseEnd("Move a tile first.");
-		expect(speech.heard()).toBe("Meld 1 is not valid: a meld needs 3 tiles.");
+		expect(speech.heard()).toBe("Meld 1 is not valid: this meld needs 3 tiles.");
 		table.set([]);
 		announcer.refuseEnd("Move a tile first.");
 		expect(speech.heard()).toBe("Move a tile first.");

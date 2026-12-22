@@ -6,6 +6,7 @@ import { MOVE_LIMIT_PX } from "../../../shared/long-press";
 import { type Box, boxOf } from "../../../shared/motion/flip-math";
 import { T_BASE } from "../../../shared/motion/motion-tokens";
 import { MotionService } from "../../../shared/motion/motion.service";
+import { TEXT } from "../../../shared/text";
 import { type DropTarget, GameStore } from "../game-store";
 import { GameMotion } from "../motion/game-motion";
 import {
@@ -451,7 +452,7 @@ export class DragService {
 		const ids = this.idsOf(session);
 		if (this.store.canLift(ids)) {
 			this.draggedIds.set(ids);
-			this.announce.say(`You picked up ${tileNames(ids)}.`);
+			this.announce.say(TEXT.spoken.pickedUp(tileNames(ids)));
 		} else {
 			this.cancel();
 		}
@@ -595,7 +596,7 @@ export class DragService {
 		if (this.session?.lifted && !this.session.cancelled) {
 			this.session.cancelled = true;
 			if (this.session.travelled) {
-				this.announce.say("Cancelled.");
+				this.announce.say(TEXT.spoken.cancelled);
 			}
 			this.stopFrames();
 			this.letGo(this.session, null);

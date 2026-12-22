@@ -40,6 +40,8 @@
 	--t-fade: 220ms;
 	/* One turn of the spinner. Reduced motion keeps it: there the spinner fades instead. */
 	--t-spin: 840ms;
+	/* A spinner or a skeleton shows only after this. Most waits are over by then. */
+	--t-wait: 300ms;
 	/* One round of an illustration in "How to play". Reduced motion shows the finished picture. */
 	--t-loop: 4000ms;
 	--ease: cubic-bezier(.2, .8, .2, 1);

@@ -7,13 +7,6 @@ export type Tip = "drag" | "thirty" | "end";
 /** All tips, for checking what was saved. */
 export const TIPS: readonly Tip[] = ["drag", "thirty", "end"];
 
-/** What a tip says. */
-export const TIP_TEXTS: Record<Tip, string> = {
-	drag: "Drag tiles to the table to make a meld.",
-	thirty: "Your first play needs 30 points. Add more or draw.",
-	end: "Looks good. End your turn.",
-};
-
 /** What decides which tip helps now. */
 export interface CoachInput {
 	readonly myTurn: boolean;

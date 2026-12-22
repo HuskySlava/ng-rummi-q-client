@@ -1,31 +1,20 @@
-<p class="line meter" [class.good]="(firstMeld() ?? 0) >= firstMeldMin">
-	@if (firstMeld() !== null) {
-		First meld: {{ firstMeld() }} of {{ firstMeldMin }}
-	}
-</p>
+<p class="line meter" [class.good]="(firstMeld() ?? 0) >= firstMeldMin">{{ meter() }}</p>
 <div class="buttons">
 	@if (turn(); as main) {
-		<div class="place" [class.timed]="time() !== null">
-			<button
-				type="button"
-				class="btn btn-accent btn-lg main"
-				data-motion-key="main"
-				aria-describedby="turn-reason"
-				[disabled]="main.blocked && main.kind === 'draw'"
-				[attr.aria-disabled]="main.blocked && main.kind === 'end' ? 'true' : null"
-				(click)="pressMain()"
-			>
-				{{ main.kind === "draw" ? "Draw" : "End turn" }}
-			</button>
-			@if (time(); as left) {
-				<rq-timer-ring shape="button" [fraction]="left.fraction" [urgent]="left.urgent" />
-			}
+		<!-- It moves as one, so the change of the button's width is not a move. -->
+		<div class="place" data-motion-key="main">
+			<app-main-button
+				[kind]="main.kind"
+				[blocked]="main.blocked"
+				[time]="time()"
+				(pressed)="pressMain()"
+			/>
 		</div>
 	} @else {
-		<p class="waiting"><rq-message [message]="['Waiting for ', { name: waitingFor() }]" /></p>
+		<p class="waiting"><rq-message [message]="waitingFor()" /></p>
 	}
 	<button type="button" class="btn tool" [disabled]="!canUndo()" (click)="undo.emit()">
-		<rq-icon name="undo" [size]="16" /><span class="tool-label">Undo</span>
+		<rq-icon name="undo" [size]="16" /><span class="tool-label">{{ words.undo }}</span>
 	</button>
 	<button
 		type="button"
@@ -34,7 +23,7 @@
 		[disabled]="locked()"
 		(click)="sort.emit()"
 	>
-		<rq-icon name="sort" [size]="16" /><span class="tool-label">Sort</span>
+		<rq-icon name="sort" [size]="16" /><span class="tool-label">{{ words.sort }}</span>
 	</button>
 	<button
 		type="button"
@@ -43,7 +32,7 @@
 		[attr.aria-disabled]="hintCooling() ? 'true' : null"
 		(click)="hint.emit()"
 	>
-		<rq-icon name="hint" [size]="16" /><span class="tool-label">Hint</span>
+		<rq-icon name="hint" [size]="16" /><span class="tool-label">{{ words.hint }}</span>
 	</button>
 </div>
 <p id="turn-reason" class="line reason">{{ message() || turn()?.reason }}</p>

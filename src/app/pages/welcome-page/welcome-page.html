@@ -3,7 +3,7 @@
 	<button
 		type="button"
 		class="btn btn-ghost"
-		aria-label="Settings"
+		[attr.aria-label]="common.settings"
 		(click)="settingsOpen.set(true)"
 	>
 		<rq-icon name="settings" />
@@ -13,21 +13,21 @@
 <div class="column">
 	<header class="intro">
 		<h1 class="logo"><rq-logo /></h1>
-		<p>A tile game for 2 to 4 players.</p>
+		<p>{{ words.intro }}</p>
 	</header>
 
 	@if (unreachable(); as lost) {
 		<rq-empty-state
 			inPage
-			actionLabel="Try again"
-			[heading]="unreachableText"
+			[actionLabel]="common.tryAgain"
+			[heading]="words.unreachable"
 			[takeFocus]="lost.takeFocus"
 			(action)="tryAgain()"
 		/>
 	} @else {
 		<div class="card actions">
 			<div class="group">
-				<label class="label" for="player-name">Your name</label>
+				<label class="label" for="player-name">{{ common.yourName }}</label>
 				<input
 					#nameField
 					id="player-name"
@@ -56,7 +56,7 @@
 				@if (busy() === "bots") {
 					<span class="spinner" aria-hidden="true"></span>
 				}
-				Play with bots
+				{{ words.playWithBots }}
 			</button>
 			<button
 				type="button"
@@ -69,11 +69,11 @@
 				@if (busy() === "create") {
 					<span class="spinner" aria-hidden="true"></span>
 				}
-				Create a game
+				{{ words.create }}
 			</button>
 
 			<div class="group join">
-				<h2 class="label">Join with a code</h2>
+				<h2 class="label">{{ words.joinTitle }}</h2>
 				<app-code-field
 					[value]="code()"
 					[readonly]="busy() !== null"
@@ -93,7 +93,7 @@
 					@if (busy() === "join") {
 						<span class="spinner" aria-hidden="true"></span>
 					}
-					Join
+					{{ words.join }}
 				</button>
 			</div>
 		</div>
@@ -101,13 +101,18 @@
 
 	<p class="error">{{ error()?.message }}</p>
 
-	<nav class="links" aria-label="More">
-		<a class="link-quiet" routerLink="/leaderboard">Leaderboard</a>
-		<a class="link-quiet" routerLink="/how">How to play</a>
+	<nav class="links" [attr.aria-label]="words.more">
+		<a class="link-quiet" routerLink="/leaderboard">{{ common.leaderboard }}</a>
+		<a class="link-quiet" routerLink="/how">{{ common.how }}</a>
 	</nav>
 </div>
 
-@if (settingsOpen()) {
-	<!-- The field shows the new name. -->
-	<rq-settings-sheet (renamed)="draft.set(null)" (dismiss)="settingsOpen.set(false)" />
+<!-- Not in the first download. It comes when the page is idle, or with the first press. -->
+@defer (when settingsOpen(); prefetch on idle) {
+	@if (settingsOpen()) {
+		<!-- The field shows the new name. -->
+		<rq-settings-sheet (renamed)="draft.set(null)" (dismiss)="settingsOpen.set(false)" />
+	}
+} @error {
+	<p class="error">{{ words.settingsFailed }}</p>
 }

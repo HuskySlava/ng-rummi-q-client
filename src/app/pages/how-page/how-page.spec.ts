@@ -14,5 +14,9 @@ describe("HowPage", () => {
 		);
 		const back = element.querySelector("a");
 		expect([back?.textContent?.trim(), back?.getAttribute("href")]).toEqual(["Back", "/"]);
+		const main = [...element.querySelectorAll(".btn-accent")];
+		expect(main.map((one) => [one.textContent?.trim(), one.getAttribute("href")])).toEqual([
+			["Start playing", "/"],
+		]);
 	});
 });

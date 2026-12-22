@@ -17,7 +17,7 @@
 	<button
 		type="button"
 		class="btn"
-		aria-label="Previous"
+		[attr.aria-label]="words.previous"
 		[attr.aria-disabled]="isFirst() ? 'true' : null"
 		(click)="step(-1)"
 	>
@@ -27,7 +27,7 @@
 	<button
 		type="button"
 		class="btn"
-		aria-label="Next"
+		[attr.aria-label]="words.next"
 		[attr.aria-disabled]="isLast() ? 'true' : null"
 		(click)="step(1)"
 	>

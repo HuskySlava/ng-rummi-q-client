@@ -16,6 +16,7 @@ import type { TileId } from "../../../game/tiles";
 import { RovingFocus } from "../../../shared/a11y/roving-focus";
 import { LayoutService } from "../../../shared/layout/layout.service";
 import { rackColumns } from "../../../shared/layout/tile-width";
+import { TEXT } from "../../../shared/text";
 import { DropZone } from "../drag/drop-zone";
 import type { MeldEnd } from "../game-view";
 import { TileButton } from "../tile-button/tile-button";
@@ -72,6 +73,7 @@ export class TileRack {
 
 	private readonly roving = viewChild.required(RovingFocus);
 
+	protected readonly words = TEXT.table;
 	protected readonly name = computed(() => rackName(this.tiles().length));
 	protected readonly showGaps = computed(() => this.selection().size > 0);
 	protected readonly last = computed(() => this.tiles().at(-1) ?? null);
@@ -83,8 +85,8 @@ export class TileRack {
 			const next = tiles[index + 1];
 			const gapLabel =
 				previous === null
-					? "Put at the start of the rack"
-					: `Insert between ${tileName(previous)} and ${tileName(id)}`;
+					? TEXT.table.rackStart
+					: TEXT.table.insertBetween(tileName(previous), tileName(id));
 			return {
 				id,
 				index,

@@ -1,7 +1,7 @@
 import { classify } from "./melds";
 import { allTiles } from "./tiles";
 
-const SHORT = "A meld needs 3 tiles.";
+const SHORT = "This meld needs 3 tiles.";
 const COLOUR = "A run is one colour.";
 const ORDER = "These numbers don't follow each other.";
 const GROUP_COLOURS = "A group needs different colours.";

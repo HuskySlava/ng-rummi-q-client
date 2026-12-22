@@ -16,7 +16,29 @@
 	line-height: var(--lh-headline);
 	text-decoration: none;
 	cursor: pointer;
+}
+
+/* What gives way under the finger. `.press` is for a button with another look. */
+.btn,
+.press {
 	transition: transform var(--t-fast) var(--ease);
+}
+
+.btn:active:not(:disabled, [aria-disabled="true"]),
+.press:active:not(:disabled, [aria-disabled="true"]) {
+	transform: scale(.97);
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.btn:active:not(:disabled, [aria-disabled="true"]),
+	.press:active:not(:disabled, [aria-disabled="true"]) {
+		transform: none;
+	}
+}
+
+[data-motion="reduced"] .btn:active:not(:disabled, [aria-disabled="true"]),
+[data-motion="reduced"] .press:active:not(:disabled, [aria-disabled="true"]) {
+	transform: none;
 }
 
 /* The one main action of a screen. */
@@ -53,10 +75,6 @@
 	.btn-accent:hover:not(:disabled, [aria-disabled="true"]) {
 		background-color: color-mix(in srgb, var(--accent), var(--text) 12%);
 	}
-}
-
-.btn:active:not(:disabled, [aria-disabled="true"]) {
-	transform: scale(.97);
 }
 
 .btn:active:not(:disabled, [aria-disabled="true"]),
@@ -148,7 +166,28 @@
 	border: var(--ring-w) solid currentColor;
 	border-right-color: transparent;
 	border-radius: var(--radius-pill);
-	animation: spinner-turn var(--t-spin) linear infinite;
+	animation:
+		spinner-turn var(--t-spin) linear infinite,
+		rq-wait var(--t-wait);
+}
+
+/* Beside the label. It takes no room in the row, so the label stays where it is. */
+.btn > .spinner {
+	margin-right: calc(var(--space-8) * -1);
+	margin-left: -1em;
+	translate: calc(var(--space-8) * -1);
+}
+
+/* What shows that something loads. Nothing for a short wait, so a fast answer doesn't flash. */
+.wait {
+	animation: rq-wait var(--t-wait);
+}
+
+@keyframes rq-wait {
+	from,
+	to {
+		opacity: 0;
+	}
 }
 
 @keyframes spinner-turn {
@@ -163,14 +202,19 @@
 	}
 }
 
+/* The last animation wins, so the ring stays hidden for the wait here too. */
 @media (prefers-reduced-motion: reduce) {
 	.spinner {
-		animation: spinner-fade var(--t-spin) linear infinite alternate;
+		animation:
+			spinner-fade var(--t-spin) linear infinite alternate,
+			rq-wait var(--t-wait);
 	}
 }
 
 [data-motion="reduced"] .spinner {
-	animation: spinner-fade var(--t-spin) linear infinite alternate;
+	animation:
+		spinner-fade var(--t-spin) linear infinite alternate,
+		rq-wait var(--t-wait);
 }
 
 /* A link that doesn't ask for attention. */

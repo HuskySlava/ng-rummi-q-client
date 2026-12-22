@@ -179,7 +179,10 @@ function relocate(draft: Draft, ids: readonly TileId[], to: MoveTarget, insert: 
 		return draft;
 	}
 	const tiles = [...moving];
-	const melds = draft.melds.map((meld) => meld.filter((id) => !moving.has(id)));
+	// A meld that nothing leaves stays the same list, so nothing of it is drawn again.
+	const melds = draft.melds.map((meld) =>
+		meld.some((id) => moving.has(id)) ? meld.filter((id) => !moving.has(id)) : meld,
+	);
 
 	switch (to.kind) {
 		case "rack":
@@ -220,11 +223,6 @@ export function undo(draft: Draft): Draft {
 /** Takes back the whole turn. The rack keeps its sorting. */
 export function reset(draft: Draft): Draft {
 	return withMelds(draft, draft.startTable, []);
-}
-
-/** Sorts the rack, jokers last. This is not a move, so `undo` doesn't take it back. */
-export function sortRack(draft: Draft, by: SortBy): Draft {
-	return orderRack(draft, sortOrder(draft.startRack, draft.rack, by));
 }
 
 /**
@@ -328,7 +326,8 @@ function copyTable(table: Table): TileId[][] {
 	return table.map((meld) => [...meld]);
 }
 
-function sameTable(a: Table, b: Table): boolean {
+/** Whether two tables have the same melds in the same places. */
+export function sameTable(a: Table, b: Table): boolean {
 	return a.length === b.length && a.every((meld, index) => meldKey(meld) === meldKey(b[index]));
 }
 

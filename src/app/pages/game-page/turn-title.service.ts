@@ -1,7 +1,8 @@
 import { DestroyRef, DOCUMENT, inject, Injectable } from "@angular/core";
 import { Title } from "@angular/platform-browser";
+import { TEXT } from "../../shared/text";
 
-const MY_TURN_TITLE = "Your turn · Rummi Q";
+const MY_TURN_TITLE = TEXT.titles.page(TEXT.titles.yourTurn);
 
 /** Calls me back with the page title when my turn starts in a tab I don't see. For one game screen. */
 @Injectable()

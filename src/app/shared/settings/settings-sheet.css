@@ -50,6 +50,11 @@
 	justify-content: flex-end;
 }
 
+/* Has room for the spinner beside its label. */
+.start {
+	padding-inline: var(--space-32);
+}
+
 .input {
 	flex: 1;
 	min-width: 0;

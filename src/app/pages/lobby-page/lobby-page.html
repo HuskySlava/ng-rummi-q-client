@@ -1,40 +1,33 @@
 @if (reconnecting()) {
-	<p class="banner">Reconnecting…</p>
+	<p class="banner">{{ common.reconnecting }}</p>
 }
 
 @if (view() !== "failed" && view() !== "opening") {
 	<div class="toolbar">
 		<button type="button" class="btn btn-ghost" (click)="leave()">
-			<rq-icon name="back" />Leave
+			<rq-icon name="back" />{{ common.leave }}
 		</button>
 	</div>
 }
 
 @switch (view()) {
 	@case ("failed") {
-		@if (gone()) {
-			<rq-empty-state
-				takeFocus
-				actionLabel="Back to start"
-				[heading]="failure() ?? ''"
-				[text]="goneHelp()"
-				(action)="goHome()"
-			/>
-		} @else {
-			<div class="message">
-				<h1>{{ failure() }}</h1>
-				<button type="button" class="btn btn-accent btn-lg" (click)="goHome()">Back home</button>
-			</div>
-		}
+		<rq-empty-state
+			takeFocus
+			[actionLabel]="common.backToStart"
+			[heading]="failure() ?? ''"
+			[text]="goneHelp()"
+			(action)="goHome()"
+		/>
 	}
 	@case ("setup") {
 		<div class="message">
 			<span class="spinner" aria-hidden="true"></span>
-			<h1>Setting up your game…</h1>
+			<h1>{{ words.settingUp }}</h1>
 		</div>
 	}
 	@case ("opening") {
-		<div class="message"><h1>Opening the game…</h1></div>
+		<div class="message wait"><h1>{{ words.opening }}</h1></div>
 	}
 	@default {
 		<header class="intro">
@@ -68,7 +61,7 @@
 					@if (ready()) {
 						<rq-icon name="check" />
 					}
-					Ready
+					{{ words.ready }}
 				</button>
 				@if (isHost()) {
 					<button
@@ -78,7 +71,7 @@
 						[disabled]="!online() || startProblem() !== null"
 						(click)="start()"
 					>
-						Start game
+						{{ words.start }}
 					</button>
 				}
 			</div>
@@ -91,7 +84,7 @@
 			}
 			<p class="error">{{ notice() }}</p>
 		} @else if (!reconnecting()) {
-			<p class="problem">Connecting…</p>
+			<p class="problem wait">{{ common.connecting }}</p>
 		}
 	}
 }
