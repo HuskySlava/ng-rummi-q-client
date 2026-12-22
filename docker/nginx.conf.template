@@ -1,0 +1,63 @@
+# The entrypoint of the image fills in API_UPSTREAM and includes the result inside `http`.
+
+map $http_upgrade $connection_upgrade {
+	default upgrade;
+	"" "";
+}
+
+# An empty value sends no header.
+map $uri $cache_control {
+	default "";
+	/index.html "no-cache";
+	"~\.webmanifest$" "no-cache";
+	"~^/[^/]+-[A-Z0-9]{8}\.(js|css)$" "public, max-age=31536000, immutable";
+}
+
+server {
+	listen 8080;
+	root /app;
+	server_tokens off;
+
+	gzip on;
+	gzip_vary on;
+	gzip_min_length 1024;
+	# text/html is always included.
+	gzip_types text/plain text/css text/javascript application/javascript application/json application/manifest+json image/svg+xml;
+
+	# All headers stay here: one `add_header` in a location would drop all of these for it.
+	# The policy is the same as in src/index.html. A spec compares them.
+	add_header Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' ws: wss:; object-src 'none'; base-uri 'self'; form-action 'none'" always;
+	add_header X-Content-Type-Options "nosniff" always;
+	add_header Referrer-Policy "no-referrer" always;
+	add_header X-Frame-Options "DENY" always;
+	add_header Permissions-Policy "camera=(), microphone=(), geolocation=()" always;
+	add_header Cache-Control $cache_control always;
+
+	location = /healthz {
+		access_log off;
+		default_type text/plain;
+		return 200 "ok\n";
+	}
+
+	location /api/ {
+		proxy_pass http://${API_UPSTREAM};
+		proxy_http_version 1.1;
+		proxy_set_header Upgrade $http_upgrade;
+		proxy_set_header Connection $connection_upgrade;
+		proxy_set_header Host $http_host;
+		# Replaces what the browser sent, so nobody can fake their address.
+		proxy_set_header X-Forwarded-For $remote_addr;
+		proxy_set_header X-Forwarded-Proto $scheme;
+		proxy_read_timeout 75s;
+	}
+
+	# nginx doesn't know this type.
+	location ~ \.webmanifest$ {
+		default_type application/manifest+json;
+		try_files $uri =404;
+	}
+
+	location / {
+		try_files $uri /index.html;
+	}
+}
