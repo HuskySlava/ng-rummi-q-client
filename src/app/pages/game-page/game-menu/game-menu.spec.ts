@@ -126,6 +126,27 @@ describe("GameMenu", () => {
 		expect(actions).toEqual(all);
 	});
 
+	it("has the same rows without Hint in a game without hints", async () => {
+		await render();
+		const others = SHORTCUTS.filter((one) => one.action !== "hint");
+		fixture.componentRef.setInput("hints", false);
+		fixture.componentRef.setInput("available", new Set(SHORTCUTS.map((one) => one.action)));
+		const actions: ShortcutAction[] = [];
+		fixture.componentInstance.action.subscribe((action) => actions.push(action));
+		await press(toggle());
+		expect(rows().map((row) => row.querySelector("span")?.textContent)).toEqual(
+			others.map((one) => one.label),
+		);
+		expect(panel()?.textContent).not.toMatch(/hint/i);
+		escape();
+		await fixture.whenStable();
+		for (let i = 0; i < others.length; i++) {
+			await press(toggle());
+			await press(rows()[i]);
+		}
+		expect(actions).toEqual(others.map((one) => one.action));
+	});
+
 	it("blocks what isn't possible now", async () => {
 		await render();
 		fixture.componentRef.setInput("available", new Set(["sort"]));

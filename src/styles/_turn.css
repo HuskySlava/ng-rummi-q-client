@@ -1,7 +1,4 @@
-/*
- * What helps during my turn: the banner that begins it, the glow of a hint around a meld, and the
- * badges of the melds.
- */
+/* What helps during my turn: the banner that begins it, and a hinted tile with reduced motion. */
 
 /* Slides in from the top when my turn starts, and out again. In nobody's way. */
 .rq-turn-banner {
@@ -71,61 +68,7 @@
 	animation: rq-turn-banner-fade-out var(--t-fade) var(--ease) forwards;
 }
 
-/* Its own layer, so only opacity is animated. The element needs a position. */
-.rq-hinted::before {
-	content: "";
-	position: absolute;
-	inset: calc(var(--space-4) * -1);
-	border-radius: var(--radius-control);
-	box-shadow: 0 0 var(--space-12) var(--ring-w) var(--accent);
-	opacity: 0.7;
-	pointer-events: none;
-	animation: rq-hint-in var(--t-fade) var(--ease);
-}
-
-@keyframes rq-hint-in {
-	from {
-		opacity: 0;
-	}
-}
-
 /* A hinted tile glows, but doesn't rise. `MotionService` sets the attribute for the system too. */
 [data-motion="reduced"] rq-tile.hinted {
 	translate: none;
-}
-
-.rq-badge {
-	display: grid;
-	place-items: center;
-	min-width: var(--space-24);
-	/* What fits between the tiles and the text below, with its middle on the line. */
-	min-height: var(--space-16);
-	padding: 0 var(--space-4);
-	border: var(--line-w) solid var(--line);
-	border-radius: var(--radius-pill);
-	background-color: var(--surface);
-	color: var(--text);
-	font-size: var(--fs-13);
-	font-weight: 600;
-	line-height: 1;
-	pointer-events: none;
-	animation: rq-badge-in var(--t-fade) var(--ease);
-}
-
-.rq-badge-valid {
-	border-color: transparent;
-	background-color: var(--good);
-	color: var(--surface);
-}
-
-.rq-badge-invalid {
-	border-color: transparent;
-	background-color: var(--bad);
-	color: var(--surface);
-}
-
-@keyframes rq-badge-in {
-	from {
-		opacity: 0;
-	}
 }

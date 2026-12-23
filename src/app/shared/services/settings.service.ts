@@ -26,6 +26,7 @@ export class SettingsService {
 		this.load()["tileSize"] === "larger" ? "larger" : "auto",
 	);
 	private readonly currentTurnSeconds = signal<TurnSeconds>(this.loadTurnSeconds());
+	private readonly currentHints = signal(this.load()["hints"] !== false);
 
 	/** Whether things may move. */
 	readonly motion = this.currentMotion.asReadonly();
@@ -35,6 +36,8 @@ export class SettingsService {
 	readonly tileSize = this.currentTileSize.asReadonly();
 	/** The time per turn of the next game that the player creates. 0 is no timer. */
 	readonly turnSeconds = this.currentTurnSeconds.asReadonly();
+	/** Whether the next game that the player creates offers hints. */
+	readonly hints = this.currentHints.asReadonly();
 
 	constructor() {
 		this.applyTileSize(this.currentTileSize());
@@ -63,6 +66,12 @@ export class SettingsService {
 	setTurnSeconds(turnSeconds: TurnSeconds): void {
 		this.currentTurnSeconds.set(turnSeconds);
 		this.save({ turnSeconds });
+	}
+
+	/** Turns hints on or off for the next new game and remembers it. */
+	setHints(hints: boolean): void {
+		this.currentHints.set(hints);
+		this.save({ hints });
 	}
 
 	/** What is saved, or a minute when that is none of the times to choose from. */

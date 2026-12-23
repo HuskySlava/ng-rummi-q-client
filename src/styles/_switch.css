@@ -1,4 +1,7 @@
-/* Looks like `rq-choice`, with a thumb that is at one end or the other. */
+/*
+ * On and off: a `<button role="switch" class="switch press">` around a `.track` with a `.thumb`. It
+ * looks like `rq-choice`, with a thumb that is at one end or the other.
+ */
 .switch {
 	display: grid;
 	place-items: center;
@@ -11,8 +14,13 @@
 	cursor: pointer;
 }
 
+.switch:disabled {
+	opacity: 0.5;
+	cursor: not-allowed;
+}
+
 /* Has room for two thumbs. */
-.track {
+.switch .track {
 	display: block;
 	width: calc(var(--space-32) * 2 + var(--space-4) * 2);
 	padding: var(--space-4);
@@ -20,7 +28,7 @@
 	background-color: var(--surface-2);
 }
 
-.thumb {
+.switch .thumb {
 	display: grid;
 	place-items: center;
 	width: var(--space-32);
@@ -39,11 +47,11 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-	.thumb {
+	.switch .thumb {
 		transition: none;
 	}
 }
 
-:host-context([data-motion="reduced"]) .thumb {
+[data-motion="reduced"] .switch .thumb {
 	transition: none;
 }

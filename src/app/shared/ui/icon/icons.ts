@@ -1,4 +1,5 @@
 const SPEAKER = "M4 9.5v5h3.5l4.5 4v-13l-4.5 4z";
+const BULB = "M9 16.5c0-1.6-.9-2.4-1.7-3.4a6 6 0 1 1 9.4 0c-.8 1-1.7 1.8-1.7 3.4zM10 20h4";
 
 /** Our own icons: one SVG path each, drawn as strokes on a 24 px grid. */
 export const ICONS = {
@@ -14,7 +15,8 @@ export const ICONS = {
 	"sound-off": `${SPEAKER}M16 9.5l5 5M21 9.5l-5 5`,
 	sort: "M4 7h9M4 12h6M4 17h3M17 6v12M13.5 14.5L17 18l3.5-3.5",
 	undo: "M8 5L4 9l4 4M4 9h10a5 5 0 0 1 0 10H9",
-	hint: "M9 16.5c0-1.6-.9-2.4-1.7-3.4a6 6 0 1 1 9.4 0c-.8 1-1.7 1.8-1.7 3.4zM10 20h4",
+	hint: BULB,
+	"hint-off": `${BULB}M4 4l16 16`,
 	bot: "M7 8h10a3 3 0 0 1 3 3v5a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3v-5a3 3 0 0 1 3-3zM12 8V4.5M9 12.5v1M15 12.5v1M10 16h4",
 	crown: "M4 8l4 4 4-6.5 4 6.5 4-4-1.5 10h-13z",
 } as const;

@@ -131,6 +131,33 @@ describe("SettingsService", () => {
 		);
 	});
 
+	describe("the hints", () => {
+		it("are on by default", () => {
+			expect(TestBed.inject(SettingsService).hints()).toBe(true);
+		});
+
+		it.each([false, true])("remembers %s next to the others", (hints) => {
+			const settings = TestBed.inject(SettingsService);
+			settings.setTurnSeconds(30);
+			settings.setHints(!hints);
+			settings.setHints(hints);
+			expect(settings.hints()).toBe(hints);
+			expect(JSON.parse(values.get(KEY) ?? "")).toEqual({ turnSeconds: 30, hints });
+
+			TestBed.resetTestingModule();
+			const next = TestBed.inject(SettingsService);
+			expect([next.hints(), next.turnSeconds()]).toEqual([hints, 30]);
+		});
+
+		it.each(['{"hints":"off"}', '{"hints":0}', '{"hints":null}', "not json"])(
+			"are on with a saved %s",
+			(text) => {
+				values.set(KEY, text);
+				expect(TestBed.inject(SettingsService).hints()).toBe(true);
+			},
+		);
+	});
+
 	it("still changes when storage is blocked", () => {
 		const blocked = () => {
 			throw new Error("blocked");
@@ -149,5 +176,8 @@ describe("SettingsService", () => {
 		expect(settings.turnSeconds()).toBe(60);
 		settings.setTurnSeconds(0);
 		expect(settings.turnSeconds()).toBe(0);
+		expect(settings.hints()).toBe(true);
+		settings.setHints(false);
+		expect(settings.hints()).toBe(false);
 	});
 });

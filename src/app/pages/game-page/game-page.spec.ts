@@ -361,6 +361,32 @@ describe("GamePage", () => {
 			expect(tip()).toBeUndefined();
 		});
 
+		it.each<[string, boolean, string[][], () => Promise<void>, string]>([
+			["the first one", false, [RUN, GROUP], () => Promise.resolve(), DRAG],
+			["the one about 30 points", false, [RUN, GROUP], meld, THIRTY],
+			["the one about seams", true, [LONG, GROUP], () => Promise.resolve(), SEAM],
+			[
+				"the last one",
+				true,
+				[RUN, GROUP],
+				async () => {
+					await click(tile("r10a"));
+					await click(tile("r09b"));
+				},
+				END,
+			],
+		])("shows %s in a game without hints, with no word of them", async (...args) => {
+			const [, melded, table, act, expected] = args;
+			await openGame(undefined, {
+				lobby: { ...playing.lobby, hints: false },
+				you: { ...playing.you, rack: TILES, melded },
+				game: { ...playing.game!, table },
+			});
+			await act();
+			expect(tip()).toBe(expected);
+			expect(text("app-coach-tip")).not.toMatch(/hint/i);
+		});
+
 		it("starts again from the settings", async () => {
 			await openFirst();
 			await click(button("Skip tips"));
@@ -787,6 +813,55 @@ describe("GamePage", () => {
 			await click(button("New meld"));
 			expect(text(".last")).toBe("");
 			expect(text("#turn-reason")).toBe("1 meld to fix");
+		});
+
+		describe("in a game without hints", () => {
+			const openWithout = () =>
+				openGame(["r10a", "k01a", "b01a"], { lobby: { ...playing.lobby, hints: false } });
+
+			it.each<[string, boolean, Orientation]>([
+				["beside the rack", false, "landscape"],
+				["below the rack", true, "portrait"],
+			])("has no Hint button %s", async (_, small, way) => {
+				compact.set(small);
+				orientation.set(way);
+				await openWithout();
+				const labels = [...element.querySelectorAll("app-turn-controls button")].map(
+					(one) => one.textContent?.trim(),
+				);
+				expect(labels).toEqual(["Draw", "Undo", "Sort"]);
+			});
+
+			it("has no Hint in the menu", async () => {
+				await openWithout();
+				await click(button("Menu"));
+				const labels = [...element.querySelectorAll("#game-menu .action span")].map(
+					(one) => one.textContent,
+				);
+				expect(labels).toEqual(["Draw", "End turn", "Undo", "Sort", "Clear selection"]);
+			});
+
+			it("does nothing with H, but sorts with S", async () => {
+				await openWithout();
+				announced();
+				await key("h");
+				await key("h");
+				expect(hinted()).toEqual([]);
+				expect(element.querySelector(".rq-hinted")).toBeNull();
+				expect(text(".last")).toBe("");
+				expect(announced()).toBe("");
+				expect(toast()).toBeUndefined();
+				expect(melds()).toEqual([RUN, GROUP]);
+				await key("s");
+				expect(rack()).toEqual(["r10a", "b01a", "k01a"]);
+			});
+		});
+
+		it("has hints when an older server doesn't say it", async () => {
+			await openGame(["r10a", "k01a"], { lobby: { ...playing.lobby, hints: undefined } });
+			expect(button("Hint").disabled).toBe(false);
+			await key("h");
+			expect(hinted()).toEqual(["r10a"]);
 		});
 
 		it("does everything with keys", async () => {

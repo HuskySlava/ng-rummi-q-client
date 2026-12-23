@@ -34,6 +34,7 @@ interface Options {
 	code?: string;
 	host?: number;
 	last?: LastMove;
+	hints?: boolean;
 }
 
 describe("GameStore", () => {
@@ -63,7 +64,7 @@ describe("GameStore", () => {
 		return {
 			...example,
 			version: ++version,
-			lobby: { ...example.lobby, code, status, host_seat: host },
+			lobby: { ...example.lobby, code, status, host_seat: host, hints: options.hints },
 			you: { seat: ME, rack: tiles(rack), melded },
 			game: { ...example.game!, table: table.map(tiles), turn_seat: turn, last },
 			result: status === "finished" ? finished.result : null,
@@ -111,6 +112,15 @@ describe("GameStore", () => {
 	const rack = () => store.rack().join(" ");
 	const selection = () => [...store.selection()].sort().join(" ");
 	const action = () => store.mainAction();
+
+	it.each([
+		[true, true],
+		[false, false],
+		[undefined, true],
+	])("with hints %s from the server, offers them: %s", (hints, offered) => {
+		start({ hints });
+		expect(store.hintsOffered()).toBe(offered);
+	});
 
 	describe("the turn", () => {
 		it("shows the server's table and rack when it isn't mine", () => {

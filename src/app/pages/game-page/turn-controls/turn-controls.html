@@ -5,7 +5,7 @@
 >
 	{{ meter() }}
 </p>
-<div class="buttons">
+<div class="buttons" [class.no-hint]="!hints()">
 	@if (turn(); as main) {
 		<!-- It moves as one, so the change of the button's width is not a move. -->
 		<div class="place" data-motion-key="main">
@@ -26,16 +26,18 @@
 	>
 		<rq-icon name="sort" [size]="16" /><span class="tool-label">{{ words.sort }}</span>
 	</button>
-	<button
-		type="button"
-		class="btn tool"
-		[disabled]="turn() === null || locked()"
-		[attr.aria-label]="hintPlayable() ? words.playHint : null"
-		[attr.aria-disabled]="hintCooling() ? 'true' : null"
-		(click)="hint.emit()"
-	>
-		<rq-icon name="hint" [size]="16" /><span class="tool-label">{{ words.hint }}</span>
-	</button>
+	@if (hints()) {
+		<button
+			type="button"
+			class="btn tool"
+			[disabled]="turn() === null || locked()"
+			[attr.aria-label]="hintPlayable() ? words.playHint : null"
+			[attr.aria-disabled]="hintCooling() ? 'true' : null"
+			(click)="hint.emit()"
+		>
+			<rq-icon name="hint" [size]="16" /><span class="tool-label">{{ words.hint }}</span>
+		</button>
+	}
 </div>
 <p id="turn-reason" class="line reason">
 	@if (turn()?.toFix; as count) {

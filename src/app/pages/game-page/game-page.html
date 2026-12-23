@@ -62,6 +62,7 @@
 				<app-game-menu
 					[canReset]="store.canUndo()"
 					[available]="available()"
+					[hints]="store.hintsOffered()"
 					(action)="run($event)"
 					(resetTurn)="store.reset()"
 					(leave)="leave()"
@@ -146,6 +147,7 @@
 					[firstMeld]="store.firstMeld()"
 					[canUndo]="store.canUndo()"
 					[sortBy]="store.sortBy()"
+					[hints]="store.hintsOffered()"
 					[hintCooling]="hints.coolingDown()"
 					[hintPlayable]="hints.hint() !== null"
 					[locked]="!store.connected()"

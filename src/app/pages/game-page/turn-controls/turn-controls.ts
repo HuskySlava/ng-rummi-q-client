@@ -32,6 +32,8 @@ export class TurnControls {
 	readonly canUndo = input(false);
 	/** What the next sort is by. */
 	readonly sortBy = input<SortBy>("color");
+	/** Whether this game has hints. Without them there is no button for one. */
+	readonly hints = input(true);
 	/** Whether the last hint was too recent for another one. */
 	readonly hintCooling = input(false);
 	/** Whether a hint is shown, so that the next press plays it. */

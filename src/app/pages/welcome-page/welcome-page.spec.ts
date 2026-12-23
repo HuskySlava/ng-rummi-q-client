@@ -11,6 +11,7 @@ import { fakeStorage } from "../../shared/testing/fake-storage";
 import { FakeWait } from "../../shared/testing/fake-wait";
 import { readText } from "../../shared/testing/files";
 import { ThemeService } from "../../shared/theme/theme-service";
+import { ICONS } from "../../shared/ui/icon/icons";
 import { WelcomePage } from "./welcome-page";
 
 const CODE = "K7QM2P";
@@ -37,7 +38,9 @@ describe("WelcomePage", () => {
 	let calls: string[];
 	let session: Record<"ensurePlayer" | "replacePlayer" | "forget", ReturnType<typeof vi.fn>>;
 	let health: ReturnType<typeof vi.fn<() => Promise<unknown>>>;
-	let createLobby: ReturnType<typeof vi.fn<(seconds: number) => Promise<LobbyCreated>>>;
+	let createLobby: ReturnType<
+		typeof vi.fn<(seconds: number, hints: boolean) => Promise<LobbyCreated>>
+	>;
 	let lobbyInfo: ReturnType<typeof vi.fn<(code: string) => Promise<LobbyInfo>>>;
 	let fixture: ComponentFixture<unknown>;
 	let element: HTMLElement;
@@ -70,8 +73,8 @@ describe("WelcomePage", () => {
 		health = vi.fn(async () => ({ status: "ok" }));
 		fakeDialog();
 		vi.stubGlobal("localStorage", fakeStorage(stored));
-		createLobby = vi.fn(async (seconds: number) => {
-			calls.push(`create ${seconds}`);
+		createLobby = vi.fn(async (seconds: number, hints: boolean) => {
+			calls.push(`create ${seconds} ${hints}`);
 			return { code: CODE };
 		});
 		lobbyInfo = vi.fn(async (code: string) => {
@@ -120,7 +123,9 @@ describe("WelcomePage", () => {
 	const codeField = () => element.querySelector<HTMLInputElement>("app-code-field input")!;
 	const reason = () => element.querySelector("#name-problem")?.textContent;
 	const alert = () => element.querySelector(".error")?.textContent;
-	const buttons = () => [...element.querySelectorAll<HTMLButtonElement>(".card button")];
+	const buttons = () => [
+		...element.querySelectorAll<HTMLButtonElement>('.card button:not([role="switch"])'),
+	];
 	const button = (text: string) =>
 		buttons().find((one) => one.textContent?.trim() === text) ??
 		expect.fail(`No button ${text}`);
@@ -134,6 +139,14 @@ describe("WelcomePage", () => {
 		times()
 			.filter((one) => one.checked)
 			.map(timeLabel);
+
+	const hints = () => element.querySelector<HTMLButtonElement>('.card [role="switch"]')!;
+	const hintsOn = () => hints().getAttribute("aria-checked");
+
+	async function pressHints(): Promise<void> {
+		hints().click();
+		await settle();
+	}
 
 	async function pickTime(label: string): Promise<void> {
 		const radio = times().find((one) => timeLabel(one) === label);
@@ -300,14 +313,14 @@ describe("WelcomePage", () => {
 		it("with bots: creates it and goes there", async () => {
 			await open();
 			await press("Play with bots");
-			expect(calls).toEqual(["ensure Ada", "create 60"]);
+			expect(calls).toEqual(["ensure Ada", "create 60 true"]);
 			expect(url()).toBe("/lobby/K7QM2P?bots=2");
 		});
 
 		it("without bots: creates it and goes there", async () => {
 			await open();
 			await press("Create a game");
-			expect(calls).toEqual(["ensure Ada", "create 60"]);
+			expect(calls).toEqual(["ensure Ada", "create 60 true"]);
 			expect(url()).toBe("/lobby/K7QM2P");
 		});
 
@@ -315,14 +328,14 @@ describe("WelcomePage", () => {
 			await open();
 			await type(nameField(), " Linus ");
 			await press("Create a game");
-			expect(calls).toEqual(["replace Linus", "create 60"]);
+			expect(calls).toEqual(["replace Linus", "create 60 true"]);
 		});
 
 		it("keeps the player when only spaces were added", async () => {
 			await open();
 			await type(nameField(), "Ada ");
 			await press("Create a game");
-			expect(calls).toEqual(["ensure Ada", "create 60"]);
+			expect(calls).toEqual(["ensure Ada", "create 60 true"]);
 		});
 	});
 
@@ -374,7 +387,7 @@ describe("WelcomePage", () => {
 				await pickTime(label);
 				expect(chosenTime()).toEqual([label]);
 				await press(text);
-				expect(calls).toEqual(["ensure Ada", `create ${seconds}`]);
+				expect(calls).toEqual(["ensure Ada", `create ${seconds} true`]);
 			},
 		);
 
@@ -394,7 +407,7 @@ describe("WelcomePage", () => {
 			await open();
 			expect(chosenTime()).toEqual([label]);
 			await press("Create a game");
-			expect(calls).toEqual(["ensure Ada", `create ${seconds}`]);
+			expect(calls).toEqual(["ensure Ada", `create ${seconds} true`]);
 		});
 
 		it("can be chosen before there is a name", async () => {
@@ -411,6 +424,69 @@ describe("WelcomePage", () => {
 			expect(createLobby).not.toHaveBeenCalled();
 			expect(calls).toEqual([`info ${CODE}`, "ensure Ada"]);
 			expect(url()).toBe("/lobby/K7QM2P");
+		});
+	});
+
+	describe("the hints", () => {
+		const KEY = "rummi-q.settings";
+		const icon = () => hints().querySelector(".thumb path")?.getAttribute("d");
+
+		it("are one switch with a name, between the time and the buttons", async () => {
+			await open();
+			expect(element.querySelectorAll('.card [role="switch"]').length).toBe(1);
+			expect([...hints().labels].map((one) => one.textContent)).toEqual(["Hints"]);
+			expect(hints().querySelector(".track")?.getAttribute("aria-hidden")).toBe("true");
+			const after = Node.DOCUMENT_POSITION_FOLLOWING;
+			expect(timeGroup().compareDocumentPosition(hints()) & after).toBeTruthy();
+			expect(hints().compareDocumentPosition(buttons()[0]) & after).toBeTruthy();
+		});
+
+		it("are on the first time, and change with the switch and its name", async () => {
+			await open();
+			expect([hintsOn(), icon()]).toEqual(["true", ICONS.hint]);
+			await pressHints();
+			expect([hintsOn(), icon()]).toEqual(["false", ICONS["hint-off"]]);
+			hints().labels[0].click();
+			await settle();
+			expect(hintsOn()).toBe("true");
+		});
+
+		it.each(["Play with bots", "Create a game"])("are sent by %s, on and off", async (text) => {
+			createLobby.mockRejectedValueOnce(ownError("rate_limited"));
+			await open();
+			await press(text);
+			await pressHints();
+			await press(text);
+			expect(createLobby.mock.calls).toEqual([
+				[60, true],
+				[60, false],
+			]);
+		});
+
+		it("are stored with the other settings", async () => {
+			stored.set(KEY, '{"motion":"off"}');
+			await open();
+			await pickTime("2 min");
+			await pressHints();
+			expect(JSON.parse(stored.get(KEY) ?? "")).toEqual({
+				motion: "off",
+				turnSeconds: 120,
+				hints: false,
+			});
+		});
+
+		it("are as they were on the last visit", async () => {
+			stored.set(KEY, '{"hints":false}');
+			await open();
+			expect(hintsOn()).toBe("false");
+			await press("Create a game");
+			expect(calls).toEqual(["ensure Ada", "create 60 false"]);
+		});
+
+		it("leave the name at the top of its row on a phone on its side", async () => {
+			const css = await readText("src/app/pages/welcome-page/welcome-page.css");
+			const side = css.split("@media (min-width: 480px) and (max-height: 500px) {")[1];
+			expect(side).toMatch(/\.actions \{[^}]*align-items: start;/);
 		});
 	});
 
@@ -535,6 +611,7 @@ describe("WelcomePage", () => {
 			expect(nameField().readOnly).toBe(true);
 			expect(codeField().readOnly).toBe(true);
 			expect(timeGroup().disabled).toBe(true);
+			expect(hints().disabled).toBe(true);
 			expectOneAccent();
 
 			// A second start, by a way that a disabled button doesn't stop.
@@ -555,6 +632,7 @@ describe("WelcomePage", () => {
 			expect(spinners()).toEqual(["Join"]);
 			expect(enabled()).toEqual([]);
 			expect(timeGroup().disabled).toBe(true);
+			expect(hints().disabled).toBe(true);
 		});
 
 		it("goes nowhere when the player has left the page", async () => {
@@ -602,16 +680,19 @@ describe("WelcomePage", () => {
 		});
 
 		it.each(["Play with bots", "Create a game", "Join"])(
-			"lets me choose the time again after %s, and keeps the choice",
+			"lets me choose the time and the hints again after %s, and keeps the choice",
 			async (text) => {
 				createLobby.mockRejectedValueOnce(ownError("rate_limited"));
 				lobbyInfo.mockRejectedValueOnce(ownError("rate_limited"));
 				await open(`/?join=${CODE}`);
 				await pickTime("2 min");
+				await pressHints();
 				await press(text);
 				expect(alert()).toBe(ownError("rate_limited").message);
 				expect(timeGroup().disabled).toBe(false);
 				expect(chosenTime()).toEqual(["2 min"]);
+				expect(hints().disabled).toBe(false);
+				expect(hintsOn()).toBe("false");
 			},
 		);
 
@@ -652,7 +733,7 @@ describe("WelcomePage", () => {
 
 			calls = [];
 			await press("Create a game");
-			expect(calls).toEqual(["ensure Ada", "create 60"]);
+			expect(calls).toEqual(["ensure Ada", "create 60 true"]);
 			expect(url()).toBe("/lobby/K7QM2P");
 		});
 	});

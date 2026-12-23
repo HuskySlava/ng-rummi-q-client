@@ -251,6 +251,8 @@ export class GameStore {
 		const state = this.state();
 		return state !== null && state.lobby.host_seat === state.you.seat;
 	});
+	/** Whether this game has hints. Its creator chose that, and an older server doesn't say it. */
+	readonly hintsOffered = computed(() => this.state()?.lobby.hints !== false);
 	private readonly status = computed(() => this.state()?.lobby.status);
 	/** A rematch is asked for. Another state of the same end, such as someone who leaves, changes nothing. */
 	private readonly askedRematch = linkedSignal({

@@ -68,7 +68,7 @@ An avatar has the tile colour of its seat, with a letter in `--tile-face`. On or
 - The thumb glides to the new choice in `--t-base` with `--ease`. With reduced motion it is there at once.
 - Four answers are two by two below 480 px, and on a screen of at most 500 px high, still in one track.
 - The focus ring is around the segment. A disabled control is at half opacity, and keeps its thumb.
-- On and off is a switch with the same track and thumb. The thumb is 32 px wide with an icon in it, on the left for off and on the right for on. The sound is one.
+- On and off is a switch with the same track and thumb. The thumb is 32 px wide with an icon in it, on the left for off and on the right for on. The sound is one, and the hints of a new game are another.
 - The browser's own look of such inputs is never seen.
 
 ## Layout of the game
@@ -92,7 +92,7 @@ An avatar has the tile colour of its seat, with a letter in `--tile-face`. On or
 - Bottom: my rack, on a `--surface` shelf that rises from the table: a 1 px line in `--shelf-edge` at its top, and `--shadow-up` on the table. The shelf always has the height of two rows. On an upright phone it is only as high as the rows that there are, so the rack and the buttons sit together and the table gets the rest.
 - My time left is the top line of the shelf: 4 px in `--accent`, as wide as the shelf. It shrinks to the left to nothing as the time runs out, and turns `--bad` in the last 10 seconds. When it isn't my turn, or with no turn timer, there is no such line.
 - The tiles of the rack are in one row when they fit at their full size. Otherwise they share two rows evenly, or up to three on an upright screen, and the first rows take what is left over: 14 tiles are 7 and 7, and 15 are 8 and 7. A tile is never alone in a row. When the rows don't fit, the tiles get smaller, down to 30 px, and then the rack scrolls sideways.
-- Right of the rack, or under it on an upright phone: the main button, which is **Draw** until I have moved a tile and **End turn** after, plus **Undo** and **Sort**. While I wait, "Waiting for Ada" is in the place of the main button.
+- Right of the rack, or under it on an upright phone: the main button, which is **Draw** until I have moved a tile and **End turn** after, plus **Undo**, **Sort** and **Hint**. In a game without hints there is no **Hint**, here or in the menu, and the other two share its room. While I wait, "Waiting for Ada" is in the place of the main button.
 - Under the buttons, one line of 13 px says why the turn can't end. When melds are wrong it only counts them, underlined in `--bad`: "1 meld to fix" or "3 melds to fix". A press on it scrolls to the first of them, lets it pulse and gives it the focus. Otherwise it says what is wrong with the turn, such as "Your first meld needs 30 points." A lost connection goes before both. The line always keeps its height.
 - The points of the first meld, "First meld: 18 of 30", are in a line above the buttons that also keeps its height. On an upright phone they share the line under the buttons with the reason, and the two take a line each only when they don't fit beside each other.
 - On an upright phone, and on a phone on its side, **Undo**, **Sort** and **Hint** show only their icons. Each still has its name for a screen reader, and is at least 44 px wide and high.
@@ -100,12 +100,13 @@ An avatar has the tile colour of its seat, with a letter in `--tile-face`. On or
 - A tip of the first game is a small `--surface` card with `--shadow-2`, next to what it is about and never over it. One at a time, with "Got it" and "Skip tips". It takes no focus, lets taps through, and hides while a tile is held or a dialog is open. The one about seams also hides while a tile is selected.
 
 ## Layout of the welcome card and the lobby
-- The welcome card, from top to bottom: the name, "Time per turn", **Play with bots**, **Create a game**, and joining with a code. On a phone on its side the name and the time share a row, and so do the two buttons.
+- The welcome card, from top to bottom: the name, "Time per turn", "Hints", **Play with bots**, **Create a game**, and joining with a code. On a phone on its side the name is in one row with the time and "Hints", at the top of it, and the two buttons share the next row.
 - "Time per turn" is one segmented control: **30 s**, **1 min**, **2 min** and **No timer**. 1 min is chosen the first time, and after that the last choice. Below 480 px, and on a phone on its side, they are two by two.
+- "Hints" is one switch, with its name at the left. It is on the first time, and after that as the last choice. Its icon is a light bulb, with a line through it when the hints are off.
 - Joining with a code is the third thing on the card, so it takes little room: from 480 px the six boxes and **Join** are one row, all 44 px high. Below that the button is under the boxes.
 - A few faint tiles drift behind the welcome page, in a lane on each side of the column with the logo, the line under it and the card. They stay at least 24 px away from the column. Where a lane is too narrow for a tile, below 768 px, there are none, and also none on a screen of at most 500 px high.
-- While a request runs, the time is disabled like the buttons.
-- The lobby says the time in one quiet line in `--text-2` above the seats: "1 minute per turn" or "No turn timer". Everyone sees it, and nobody can change it there.
+- While a request runs, the time and the hints are disabled like the buttons.
+- The lobby says the time in one quiet line in `--text-2` above the seats: "1 minute per turn" or "No turn timer". In a game without hints the line says that too: "1 minute per turn · No hints". Everyone sees it, and nobody can change it there.
 - A free seat shows the host **Add bot** and **Invite**, one above the other. "Invite" copies the link, as the button at the top does, and says "Copied" for 2 s. The others see "Waiting…" there.
 - **Start game** is a quiet, disabled button until the game can start, with the reason beside it in `--text-2`: "Add a bot or invite a player", "Waiting for everyone to be ready", or "Reconnecting…" while the connection is down. Then the reason goes, and it is the one accent button. Below 600 px the reason is under the buttons, in a line that keeps its height.
 

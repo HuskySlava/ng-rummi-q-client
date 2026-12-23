@@ -21,7 +21,7 @@
 	>
 		<div class="items">
 			<h2 id="game-menu-title" class="visually-hidden">{{ words.title }}</h2>
-			@for (shortcut of shortcuts; track shortcut.action) {
+			@for (shortcut of shortcuts(); track shortcut.action) {
 				<button
 					type="button"
 					class="btn btn-ghost item action"

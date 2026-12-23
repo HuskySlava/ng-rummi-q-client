@@ -280,7 +280,10 @@ export class WelcomePage {
 		if (this.destroyRef.destroyed) {
 			return;
 		}
-		const { code } = await this.api.createLobby(this.settings.turnSeconds());
+		const { code } = await this.api.createLobby(
+			this.settings.turnSeconds(),
+			this.settings.hints(),
+		);
 		await this.open(code, queryParams);
 	}
 

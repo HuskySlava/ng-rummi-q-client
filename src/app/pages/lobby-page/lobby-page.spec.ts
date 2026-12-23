@@ -217,6 +217,28 @@ describe("LobbyPage", () => {
 			}
 		});
 
+		it.each([
+			[60, true, "1 minute per turn"],
+			[60, false, "1 minute per turn · No hints"],
+			[0, true, "No turn timer"],
+			[0, false, "No turn timer · No hints"],
+			// From an older server.
+			[60, undefined, "1 minute per turn"],
+		] as const)(
+			"with a time of %s and hints %s says: %s",
+			async (turn_seconds, hints, line) => {
+				await open();
+				for (const you of [0, 1]) {
+					const next = state(you, [ADA, LINUS]);
+					socket.receive({ ...next, lobby: { ...next.lobby, turn_seconds, hints } });
+					await settle();
+					expect(findButton("Start game") !== undefined).toBe(you === 0);
+					expect(text(".turn-time")).toBe(line);
+					expect(element.querySelector('[role="switch"]')).toBeNull();
+				}
+			},
+		);
+
 		it("turns ready on and off, by what the server says", async () => {
 			await open();
 			await receive(1, [ADA, LINUS]);

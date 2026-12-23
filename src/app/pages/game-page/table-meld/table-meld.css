@@ -18,6 +18,24 @@
 	--underline: var(--accent);
 }
 
+/* The glow of a hint. Its own layer, so only opacity is animated. */
+.rq-hinted::before {
+	content: "";
+	position: absolute;
+	inset: calc(var(--space-4) * -1);
+	border-radius: var(--radius-control);
+	box-shadow: 0 0 var(--space-12) var(--ring-w) var(--accent);
+	opacity: 0.7;
+	pointer-events: none;
+	animation: hint-in var(--t-fade) var(--ease);
+}
+
+@keyframes hint-in {
+	from {
+		opacity: 0;
+	}
+}
+
 .row {
 	position: relative;
 }

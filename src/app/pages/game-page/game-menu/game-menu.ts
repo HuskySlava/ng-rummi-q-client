@@ -1,4 +1,12 @@
-import { ChangeDetectionStrategy, Component, inject, input, output, signal } from "@angular/core";
+import {
+	ChangeDetectionStrategy,
+	Component,
+	computed,
+	inject,
+	input,
+	output,
+	signal,
+} from "@angular/core";
 import { Modal } from "../../../shared/a11y/modal";
 import { HowToPlay } from "../../../shared/how-to-play/how-to-play";
 import { LayoutService } from "../../../shared/layout/layout.service";
@@ -25,6 +33,8 @@ export class GameMenu {
 	readonly canReset = input(false);
 	/** The actions that are possible now. */
 	readonly available = input<ReadonlySet<ShortcutAction>>(new Set<ShortcutAction>());
+	/** Whether this game has hints. Without them there is no row for one. */
+	readonly hints = input(true);
 
 	/** Take back all moves of this turn. */
 	readonly resetTurn = output<void>();
@@ -35,7 +45,9 @@ export class GameMenu {
 
 	protected readonly words = TEXT.menu;
 	protected readonly common = TEXT.common;
-	protected readonly shortcuts = SHORTCUTS;
+	protected readonly shortcuts = computed(() =>
+		this.hints() ? SHORTCUTS : SHORTCUTS.filter(({ action }) => action !== "hint"),
+	);
 	protected readonly open = signal(false);
 	/** Without touch, Escape and a press outside are enough to close the menu. */
 	protected readonly touch = inject(LayoutService).touch;

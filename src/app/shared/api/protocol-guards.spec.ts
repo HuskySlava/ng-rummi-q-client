@@ -119,6 +119,9 @@ describe("protocol guards", () => {
 		["s_state_waiting", "game", undefined],
 		["s_state_waiting", "lobby.status", "paused"],
 		["s_state_waiting", "lobby.turn_seconds", 45],
+		["s_state_waiting", "lobby.hints", "true"],
+		["s_state_waiting", "lobby.hints", 1],
+		["s_state_waiting", "lobby.hints", null],
 		["s_state_waiting", "you", null],
 		["s_state_waiting", "seats.1.connected", undefined],
 		["s_state_playing", "you.rack.0", "x01a"],
@@ -135,6 +138,15 @@ describe("protocol guards", () => {
 	])("refuses %s with %s set to %j", (name, path, value) => {
 		expect(GUARDS[name](changed(examples[name], path, value))).toBe(false);
 	});
+
+	it.each(["s_state_waiting", "s_state_playing", "s_state_finished"])(
+		"accepts %s with hints on, off, and from a server that doesn't say it",
+		(name) => {
+			for (const hints of [true, false, undefined]) {
+				expect(isStateMessage(changed(examples[name], "lobby.hints", hints))).toBe(true);
+			}
+		},
+	);
 
 	describe("the limits of a state", () => {
 		const state = (path: string, value: unknown) =>

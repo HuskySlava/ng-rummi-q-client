@@ -106,10 +106,17 @@ export class LobbyPage {
 	});
 	protected readonly canStart = computed(() => this.startReason() === null);
 
-	/** The time per turn, in words. It was chosen when the lobby was created. */
+	/**
+	 * The time per turn, in words, and also that there are no hints when they are off. Both were
+	 * chosen when the lobby was created.
+	 */
 	protected readonly turnTime = computed(() => {
 		const state = this.state();
-		return state ? TEXT.lobby.turnTime(state.lobby.turn_seconds) : "";
+		if (!state) {
+			return "";
+		}
+		const line = TEXT.lobby.turnTime(state.lobby.turn_seconds);
+		return state.lobby.hints === false ? TEXT.lobby.withoutHints(line) : line;
 	});
 
 	/** What a screen reader says about the lobby. */
