@@ -46,7 +46,7 @@ export class GameAnnouncer {
 		const notice = inject(ConnectionNotice);
 		const hints = inject(HintService);
 		effect(() => this.say(notice.text() ?? ""));
-		effect(() => this.say(hints.announcement()));
+		effect(() => this.say(hints.text()));
 	}
 
 	/** The sheet with the result is open, and the result can be said in it. */
@@ -57,8 +57,16 @@ export class GameAnnouncer {
 
 	/** My turn can't end like this. `reason` is for when no meld is wrong. */
 	refuseEnd(reason: string | null): void {
-		const problems = describeProblems(this.store.table());
+		const problems = describeProblems(this.store.table(), this.store.meldProblems());
 		this.say(problems.length > 0 ? problems.join(" ") : (reason ?? ""));
+	}
+
+	/** Says what is wrong with one meld, by its index in the table. */
+	sayProblem(meld: number): void {
+		const text = this.store.meldProblems().get(meld);
+		if (text !== undefined) {
+			this.say(describeProblems(this.store.table(), new Map([[meld, text]])).join(" "));
+		}
 	}
 
 	private follow(state: StateMessage | null, online: boolean): void {

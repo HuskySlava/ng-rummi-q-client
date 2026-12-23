@@ -107,6 +107,10 @@
 							{{ words.splitHere }}
 						</button>
 					}
+					@if (long() && i === tiles().length - 1 && badge(); as badge) {
+						<!-- At the last tile, because the last row can be shorter than the others. -->
+						<app-meld-badge class="badge" [badge]="badge" />
+					}
 				</li>
 			}
 		</ul>
@@ -121,11 +125,10 @@
 				(click)="linePress.emit()"
 			></button>
 		}
+		@if (!long() && badge(); as badge) {
+			<app-meld-badge class="badge" [badge]="badge" />
+		}
 	</div>
-	@if (badge(); as badge) {
-		<app-meld-badge class="badge" [badge]="badge" />
-	}
-	@if (problem(); as text) {
-		<p class="problem" [id]="problemId()">{{ text }}</p>
-	}
 </div>
+<!-- Also there without a text, to keep its room. -->
+<p class="problem" [id]="problemId()">{{ problem() }}</p>

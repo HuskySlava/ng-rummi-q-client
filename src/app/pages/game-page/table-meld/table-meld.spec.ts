@@ -117,6 +117,30 @@ describe("TableMeld", () => {
 		expect(meld().classList).toContain("bad");
 	});
 
+	it("keeps the place for the problem outside of the meld, also without one", async () => {
+		await render();
+		const problem = element.querySelector(".problem");
+		expect(problem?.textContent).toBe("");
+		expect(problem?.closest(".meld")).toBeNull();
+		fixture.componentRef.setInput("problem", "A run is one colour.");
+		await fixture.whenStable();
+		expect(element.querySelector(".problem")).toBe(problem);
+		expect(element.querySelectorAll(".problem").length).toBe(1);
+		expect(problem?.textContent).toBe("A run is one colour.");
+	});
+
+	it.each(Array.from({ length: 13 }, (_, i) => i + 1))(
+		"has one badge at the end of the line of a meld of %i",
+		async (count) => {
+			await render({ tiles: blue(count), badge: { kind: "value", value: 24 } });
+			const badges = [...element.querySelectorAll("app-meld-badge.badge")];
+			expect(badges.length).toBe(1);
+			// A long meld can have a short last row, so there it goes with the last tile.
+			const place = count < 6 ? ".row" : ".slot:last-child";
+			expect(badges[0].parentElement?.matches(place)).toBe(true);
+		},
+	);
+
 	it("shows a badge and the glow of a hint", async () => {
 		await render();
 		expect(element.querySelector("app-meld-badge")).toBeNull();
@@ -456,6 +480,25 @@ describe("TableMeld", () => {
 
 		beforeAll(async () => {
 			css = await readText("src/app/pages/game-page/table-meld/table-meld.css");
+		});
+
+		it("have a badge on the line, right below the tiles", async () => {
+			expect(rule(".badge")).toContain("right: 0;");
+			// The row ends with 8 px and the line, and a slot with its tile.
+			expect(rule(".tiles")).toContain("padding: 0 0 var(--space-8);");
+			expect(rule(".row > .badge")).toContain("top: calc(100% - var(--space-8));");
+			expect(rule(".slot > .badge")).toContain("top: calc(100% + var(--line-w));");
+			const turn = await readText("src/styles/_turn.css");
+			const badge = turn.split("\n.rq-badge {\n")[1].split("}")[0];
+			expect(badge).toContain("min-height: var(--space-16);");
+			expect(badge).toContain("pointer-events: none;");
+		});
+
+		it("always have room for two lines of a problem", () => {
+			expect(rule(".problem")).toContain(
+				"min-height: calc(var(--space-8) + 2em * var(--lh-text));",
+			);
+			expect(rule(".problem")).toContain("padding-top: var(--space-8);");
 		});
 
 		it("have grips that are big enough, below the tiles", () => {

@@ -1,4 +1,5 @@
 import { TestBed } from "@angular/core/testing";
+import { readText } from "../../../shared/testing/files";
 import type { MainAction } from "../game-view";
 import { TurnControls } from "./turn-controls";
 
@@ -19,11 +20,12 @@ describe("TurnControls", () => {
 		fixture.componentInstance.undo.subscribe(() => calls.push("undo"));
 		fixture.componentInstance.sort.subscribe(() => calls.push("sort"));
 		fixture.componentInstance.hint.subscribe(() => calls.push("hint"));
+		fixture.componentInstance.fix.subscribe(() => calls.push("fix"));
 		await fixture.whenStable();
 	}
 
-	const DRAW: MainAction = { kind: "draw", blocked: false, reason: null };
-	const END: MainAction = { kind: "end", blocked: false, reason: null };
+	const DRAW: MainAction = { kind: "draw", blocked: false, toFix: 0, reason: null };
+	const END: MainAction = { kind: "end", blocked: false, toFix: 0, reason: null };
 	const WAITING: MainAction = { kind: "waiting", name: "Ada" };
 
 	const main = () => element.querySelector<HTMLButtonElement>(".btn-accent");
@@ -46,18 +48,40 @@ describe("TurnControls", () => {
 	});
 
 	it("says why it can't", async () => {
-		await render({ kind: "end", blocked: true, reason: "A meld needs 3 tiles." });
+		await render({ ...END, blocked: true, reason: "Your first meld needs 30 points." });
 		expect(main()?.getAttribute("aria-disabled")).toBe("true");
 		const reason = element.querySelector(`#${main()?.getAttribute("aria-describedby")}`);
-		expect(reason?.textContent).toBe("A meld needs 3 tiles.");
-		// It can still be pressed, so that the parent can show which meld it is.
+		expect(reason?.textContent?.trim()).toBe("Your first meld needs 30 points.");
+		expect(reason?.querySelector("button")).toBeNull();
+		// It can still be pressed, so that the parent can say it.
 		expect(main()?.disabled).toBe(false);
 		main()?.click();
 		expect(calls).toEqual(["end"]);
 	});
 
+	it.each([
+		[1, "1 meld to fix"],
+		[3, "3 melds to fix"],
+	])("counts %i wrong melds in a line that leads to them", async (toFix, words) => {
+		await render({ ...END, blocked: true, toFix });
+		const reason = element.querySelector(`#${main()?.getAttribute("aria-describedby")}`);
+		expect(reason?.textContent?.trim()).toBe(words);
+		expect(button(words).classList).not.toContain("btn-accent");
+		button(words).click();
+		expect(calls).toEqual(["fix"]);
+	});
+
+	it("keeps the height of that line when it is empty", async () => {
+		const css = await readText("src/app/pages/game-page/turn-controls/turn-controls.css");
+		for (const name of ["reason", "fix"]) {
+			expect(css).toMatch(
+				new RegExp(String.raw`^\.${name} \{[^}]*min-height: var\(--space-24\);`, "m"),
+			);
+		}
+	});
+
 	it("can't be pressed while a draw is on its way", async () => {
-		await render({ kind: "draw", blocked: true, reason: null });
+		await render({ ...DRAW, blocked: true });
 		expect(main()?.disabled).toBe(true);
 		expect(main()?.hasAttribute("aria-disabled")).toBe(false);
 		main()?.click();
@@ -121,10 +145,12 @@ describe("TurnControls", () => {
 		expect(button("Hint").disabled).toBe(true);
 	});
 
-	it("shows a message instead of the reason", async () => {
-		const action: MainAction = { kind: "end", blocked: true, reason: "A meld needs 3 tiles." };
-		await render(action, { message: "No move found. Draw a tile." });
-		const reason = element.querySelector("#turn-reason");
-		expect(reason?.textContent).toBe("No move found. Draw a tile.");
+	it("says that the next press plays the hint, while there is one", async () => {
+		await render(DRAW);
+		expect(button("Hint").hasAttribute("aria-label")).toBe(false);
+		await render(DRAW, { hintPlayable: true });
+		expect(button("Hint").getAttribute("aria-label")).toBe("Play the hint");
+		button("Hint").click();
+		expect(calls).toEqual(["hint"]);
 	});
 });

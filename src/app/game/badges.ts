@@ -18,12 +18,13 @@ export function meldBadges(draft: Draft): (MeldBadge | null)[] {
 		if (meld.length === 0 || untouched.has(meld.join(" "))) {
 			return null;
 		}
-		const { kind, value, reason } = classify(meld);
+		const { kind, value } = classify(meld);
 		if (!draft.melded) {
 			return { kind: "value", value: meld.every((id) => mine.has(id)) ? value : 0 };
 		}
+		// The text under the meld says why, and a screen reader shouldn't hear it twice.
 		return kind === "invalid"
-			? { kind, label: reason ?? TEXT.table.invalidMeld }
+			? { kind, label: TEXT.table.invalidMeld }
 			: { kind: "valid", label: TEXT.table.validMeld };
 	});
 }

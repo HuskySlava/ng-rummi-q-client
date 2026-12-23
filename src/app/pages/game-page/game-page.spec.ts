@@ -440,8 +440,12 @@ describe("GamePage", () => {
 		await click(tile("k01a"));
 		await click(button("New meld"));
 		expect(mainButton()?.getAttribute("aria-disabled")).toBe("true");
-		expect(text("#turn-reason")).toBe("This meld needs 3 tiles.");
-		expect(text(".meld .problem")).toBe("This meld needs 3 tiles.");
+		expect(text("#turn-reason")).toBe("1 meld to fix");
+		// Once on the page, at its meld.
+		expect(element.textContent.split("This meld needs 3 tiles.").length).toBe(2);
+		expect(text('app-table-meld:has([data-meld="2"]) .problem')).toBe(
+			"This meld needs 3 tiles.",
+		);
 		await click(mainButton()!);
 		expect(socket.sent).toEqual([]);
 
@@ -453,6 +457,20 @@ describe("GamePage", () => {
 		expect(socket.sent).toEqual([
 			{ type: "play", table: [[...RUN, "r10a"], GROUP, ["k01a", "k02a", "k03a"]] },
 		]);
+	});
+
+	it("leads to the first meld to fix: the focus goes there, and it says why", async () => {
+		await openGame(["k01a", "b05a", "p02a"]);
+		for (const id of ["k01a", "b05a"]) {
+			await click(tile(id));
+			await click(button("New meld"));
+		}
+		expect(document.activeElement).toBe(tile("b05a"));
+		announced();
+		await click(button("2 melds to fix"));
+		expect(document.activeElement).toBe(tile("k01a"));
+		expect(announced()).toBe("Meld 3 is not valid: this meld needs 3 tiles.");
+		expect(socket.sent).toEqual([]);
 	});
 
 	it("selects several tiles with a long press", async () => {
@@ -685,42 +703,87 @@ describe("GamePage", () => {
 
 		afterEach(() => vi.useRealTimers());
 
-		it("shows a hint for 3 seconds, moves nothing, and waits 5 seconds for the next", async () => {
+		it("shows and says a hint for 8 seconds, and moves nothing", async () => {
 			await openGame(["r10a", "k01a"]);
 			announced();
 			await click(button("Hint"));
 			expect(hinted()).toEqual(["r10a"]);
 			const glowing = [...element.querySelectorAll(".meld.rq-hinted")];
 			expect(glowing.map((one) => one.getAttribute("data-meld"))).toEqual(["0"]);
-			expect(announced()).toBe("Hint: red 10 fits meld 1");
+			expect(text(".last")).toBe("Add red 10 to the red run.");
+			expect(announced()).toBe("Add red 10 to the red run.");
 			expect(melds()).toEqual([RUN, GROUP]);
 			expect(rack()).toEqual(["r10a", "k01a"]);
 
-			vi.advanceTimersByTime(3000);
+			vi.advanceTimersByTime(8000);
 			await settle();
 			expect(hinted()).toEqual([]);
 			expect(element.querySelector(".rq-hinted")).toBeNull();
-			// The old news isn't read again.
+			expect(text(".last")).toBe("");
 			expect(announced()).toBe("");
-			await click(button("Hint"));
-			await key("h");
-			expect(hinted()).toEqual([]);
-
-			vi.advanceTimersByTime(2000);
-			await settle();
+			// It is gone, so this shows it again and plays nothing.
 			await key("h");
 			expect(hinted()).toEqual(["r10a"]);
+			expect(melds()).toEqual([RUN, GROUP]);
 		});
 
-		it("says when there is no hint, and clears a hint with a move", async () => {
+		it.each<[string, string[], string[][], string[]]>([
+			["a tile", ["r10a", "k01a"], [[...RUN, "r10a"], GROUP], ["k01a"]],
+			[
+				"a new meld",
+				["k03a", "k01a", "p09a", "k02a"],
+				[RUN, GROUP, ["k01a", "k02a", "k03a"]],
+				["p09a"],
+			],
+		])("plays %s with a second press, and Undo takes it back", async (_, mine, table, left) => {
+			await openGame(mine);
+			const ways = [() => click(button("Play the hint")), () => key("h")];
+			for (const press of ways) {
+				await key("h");
+				await press();
+				expect(melds()).toEqual(table);
+				expect(rack()).toEqual(left);
+				expect(hinted()).toEqual([]);
+				expect(text(".last")).toBe("");
+				expect(document.activeElement?.closest(".meld")).not.toBeNull();
+				// Too early for the next one.
+				expect(button("Hint").getAttribute("aria-disabled")).toBe("true");
+				await click(button("Undo"));
+				expect(melds()).toEqual([RUN, GROUP]);
+				expect(rack()).toEqual(mine);
+				expect(button("Undo").disabled).toBe(true);
+				vi.advanceTimersByTime(5000);
+				await settle();
+			}
+		});
+
+		it("shows the last news again when the hint goes", async () => {
+			await openGame(["r10a", "k01a"], { game: { ...playing.game!, turn_seat: 0 } });
+			const last: LastMove = { seat: 0, action: "draw", tiles: [] };
+			await receive({
+				...playing,
+				version: 42,
+				you: { ...playing.you, rack: ["r10a", "k01a"] },
+				game: { ...playing.game!, last },
+			});
+			expect(text(".last")).toBe("Ada drew a tile");
+			await key("h");
+			expect(text(".last")).toBe("Add red 10 to the red run.");
+			await key("h");
+			expect(text(".last")).toBe("Ada drew a tile");
+		});
+
+		it("says when there is no hint, until I move a tile", async () => {
 			await openGame(["k01a"]);
 			announced();
 			await click(button("Hint"));
-			expect(text("#turn-reason")).toBe("No move found. Draw a tile.");
-			expect(announced()).toBe("No move found. Draw a tile.");
+			expect(text(".last")).toBe("Nothing to play. Draw a tile.");
+			expect(announced()).toBe("Nothing to play. Draw a tile.");
+			expect(button("Hint").getAttribute("aria-disabled")).toBe("true");
 			await click(tile("k01a"));
 			await click(button("New meld"));
-			expect(text("#turn-reason")).toBe("This meld needs 3 tiles.");
+			expect(text(".last")).toBe("");
+			expect(text("#turn-reason")).toBe("1 meld to fix");
 		});
 
 		it("does everything with keys", async () => {
@@ -818,8 +881,8 @@ describe("GamePage", () => {
 			expect(selected()).toBe(0);
 			const badges = [...element.querySelectorAll("app-meld-badge")];
 			expect(badges.map((one) => one.getAttribute("aria-label"))).toEqual([
-				"This meld needs 3 tiles.",
-				"This meld needs 3 tiles.",
+				"This meld isn't valid.",
+				"This meld isn't valid.",
 			]);
 
 			await click(element.querySelectorAll<HTMLElement>(".meld .line")[1]);

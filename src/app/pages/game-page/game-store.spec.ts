@@ -752,9 +752,15 @@ describe("GameStore", () => {
 	});
 
 	describe("the main button", () => {
-		const DRAW = { kind: "draw", blocked: false, reason: null };
-		const END = { kind: "end", blocked: false, reason: null };
-		const blocked = (reason: string) => ({ kind: "end", blocked: true, reason });
+		const DRAW = { kind: "draw", blocked: false, toFix: 0, reason: null };
+		const END = { kind: "end", blocked: false, toFix: 0, reason: null };
+		const blocked = (reason: string) => ({ kind: "end", blocked: true, toFix: 0, reason });
+		const toFix = (count: number) => ({
+			kind: "end",
+			blocked: true,
+			toFix: count,
+			reason: null,
+		});
 
 		it("is Draw until I move something, and again when all is back", () => {
 			start();
@@ -767,12 +773,27 @@ describe("GameStore", () => {
 			expect(action()).toEqual(DRAW);
 		});
 
-		it("says what is wrong, also at the meld", () => {
+		it("counts the melds that are wrong, and says why only at the meld", () => {
 			start();
 			select("r08a");
 			store.pressNewMeld();
-			expect(action()).toEqual(blocked("This meld needs 3 tiles."));
+			expect(action()).toEqual(toFix(1));
 			expect([...store.meldProblems()]).toEqual([[2, "This meld needs 3 tiles."]]);
+			for (const id of ["r04a", "k01a"]) {
+				select(id);
+				store.pressNewMeld();
+			}
+			expect(action()).toEqual(toFix(3));
+			network.set(false);
+			expect(action()).toEqual(blocked("You're offline"));
+		});
+
+		it("counts the melds first when the turn has a problem of its own too", () => {
+			start({ melded: false });
+			select("r08a");
+			store.pressNewMeld();
+			// It isn't worth 30 either.
+			expect(action()).toEqual(toFix(1));
 		});
 
 		it("needs a tile from my rack", () => {
@@ -808,7 +829,10 @@ describe("GameStore", () => {
 			start({ melded: false });
 			select("r08a");
 			store.pressMeld(0, "end");
-			expect(action()).toEqual(blocked("Play your first meld without changing the table."));
+			expect(action()).toEqual(toFix(1));
+			expect([...store.meldProblems()]).toEqual([
+				[0, "Play your first meld without changing the table."],
+			]);
 		});
 
 		it("has no first-meld value once I have melded, or when it isn't my turn", () => {
@@ -824,7 +848,7 @@ describe("GameStore", () => {
 		])("waits for the connection: %s", (reason, connect) => {
 			start();
 			connect(false);
-			expect(action()).toEqual({ kind: "draw", blocked: true, reason });
+			expect(action()).toEqual({ kind: "draw", blocked: true, toFix: 0, reason });
 			connect(true);
 			expect(action()).toEqual(DRAW);
 			select("r08a");
@@ -902,7 +926,7 @@ describe("GameStore", () => {
 			store.draw();
 			store.draw();
 			expect(socket.sent).toEqual([{ type: "draw" }]);
-			expect(action()).toEqual({ kind: "draw", blocked: true, reason: null });
+			expect(action()).toEqual({ kind: "draw", blocked: true, toFix: 0, reason: null });
 		});
 
 		it("plays the whole table once, without empty melds", () => {

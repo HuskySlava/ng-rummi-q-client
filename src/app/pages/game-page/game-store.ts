@@ -220,9 +220,15 @@ export class GameStore {
 			};
 		}
 		const kind = hasMoved(draft) ? "end" : "draw";
-		const problem = kind === "end" ? this.checked()?.problems[0] : undefined;
-		const reason = this.connectionProblem() ?? (problem ? problemText(problem, draft) : null);
-		return { kind, reason, blocked: reason !== null || this.pending() };
+		const offline = this.connectionProblem();
+		const toFix = kind === "end" && offline === null ? this.meldProblems().size : 0;
+		// What is wrong with a meld is said at the meld. Here those are only counted.
+		const problem =
+			kind === "end" && toFix === 0
+				? this.checked()?.problems.find(({ meld }) => meld === undefined)
+				: undefined;
+		const reason = offline ?? (problem ? problemText(problem, draft) : null);
+		return { kind, toFix, reason, blocked: toFix > 0 || reason !== null || this.pending() };
 	});
 	/** What my first melds are worth so far, or `null` when that doesn't matter. */
 	readonly firstMeld = computed(() => {

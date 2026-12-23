@@ -70,7 +70,7 @@
 		</header>
 		<!-- Over the table and without a height, so nothing moves when a text comes or goes. -->
 		<p class="last">
-			@if (news.line(); as line) {
+			@if (pill(); as line) {
 				@for (one of [line]; track one.id) {
 					<span class="last-move"><rq-message [message]="one.text" /></span>
 				}
@@ -147,13 +147,14 @@
 					[canUndo]="store.canUndo()"
 					[sortBy]="store.sortBy()"
 					[hintCooling]="hints.coolingDown()"
-					[message]="hints.message()"
+					[hintPlayable]="hints.hint() !== null"
 					[locked]="!store.connected()"
 					(draw)="run('draw')"
 					(endTurn)="run('end')"
 					(undo)="run('undo')"
 					(sort)="run('sort')"
 					(hint)="run('hint')"
+					(fix)="showProblem()"
 				/>
 			} @else if (resultClosed()) {
 				<div class="result" role="region" [attr.aria-label]="words.actions">

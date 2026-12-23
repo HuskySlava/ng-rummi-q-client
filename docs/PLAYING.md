@@ -40,7 +40,7 @@ Do one of two things:
 
 **After that, rearrange anything.** You can add to melds, split them, and move tiles from one to another. When you end your turn, every meld must be valid, and every tile that was on the table must still be there.
 
-The app shows how you are doing. Before your first play it counts the points of your new melds. After it, each meld that you changed gets a check mark or a cross. If you end your turn while something is wrong, the wrong melds shake, and a text says why.
+The app shows how you are doing. Before your first play it counts the points of your new melds. After it, each meld that you changed gets a check mark or a cross. A text under each wrong meld says why. Below "End turn" you see how many there are, such as "2 melds to fix". Press that to go to the first one. If you end your turn while melds are wrong, they shake.
 
 If you moved tiles but want to draw, press D or choose "Draw" in the menu. The app asks if it should take your tiles back.
 
@@ -62,7 +62,7 @@ After the game, the host can start another one with the same players.
 
 ## Help
 
-- **Hint** lights up a meld in your rack, or one tile that fits a meld on the table. It shows for 3 seconds, and the next one can come 5 seconds after the last. It finds simple moves only, so there can be a move when it says there is none.
+- **Hint** lights up a meld in your rack, or one tile that fits a meld on the table, and says what to do, such as "Add red 7 to the red run." It shows for 8 seconds. Press Hint again in that time to play it. "Undo" takes that back in one step. After you moved a tile, the next hint can come 5 seconds after the last one. It finds simple moves only, so there can be a move when it says "Nothing to play."
 - **Undo** takes back your last move, and "Reset" in the menu takes back all of them.
 - **Sort** puts your rack in order by colour. Press it again to sort by number, and again to put runs and groups together.
 - **Tips** in your first game say what to do next. You can bring them back in the settings.
@@ -107,7 +107,7 @@ These keys work anywhere in the game:
 - **D** draws, and **Enter** ends the turn.
 - **Z** takes back the last move.
 - **S** sorts your rack.
-- **H** shows a hint.
+- **H** shows a hint. Press it again to play the hint.
 - **Esc** clears the selection.
 
 When you went to a button or a tile with the keyboard, Enter presses that. Go to the main button to end your turn.

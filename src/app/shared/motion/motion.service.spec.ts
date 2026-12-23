@@ -4,7 +4,7 @@ import { type MotionSetting, SettingsService } from "../services/settings.servic
 import { FakeAnimator } from "../testing/fake-animator";
 import { ANIMATOR } from "./animator";
 import type { Box } from "./flip-math";
-import { EASE, EASE_SPRING, T_BASE, T_FAST } from "./motion-tokens";
+import { EASE, EASE_SPRING, T_BASE, T_FAST, T_SLOW } from "./motion-tokens";
 import { type ItemMotion, MotionService } from "./motion.service";
 
 describe("MotionService", () => {
@@ -386,6 +386,43 @@ describe("MotionService", () => {
 		});
 	});
 
+	describe("a pulse", () => {
+		it("grows and shrinks back once, after a delay", async () => {
+			start();
+			motion.pulse(page, 30);
+			const [pulse] = animator.all;
+			expect(pulse.element).toBe(page);
+			expect(pulse.frames).toEqual([
+				{ transform: "scale(1)" },
+				{ transform: "scale(1.04)" },
+				{ transform: "scale(1)" },
+			]);
+			expect(pulse.options).toEqual({ delay: 30, duration: T_SLOW, easing: EASE });
+			await animator.finishAll();
+			expectClean();
+		});
+
+		it("only fades with reduced motion", () => {
+			setting.set("off");
+			start();
+			motion.pulse(page);
+			const [pulse] = animator.all;
+			expect(pulse.frames).toEqual([{ opacity: 1 }, { opacity: 0.5 }, { opacity: 1 }]);
+			expect(pulse.options).toEqual({ delay: 0, duration: 2 * T_FAST, easing: EASE });
+		});
+
+		it("gives way to a shake and to a move", () => {
+			start();
+			motion.pulse(page);
+			motion.shake(page);
+			expect(animator.all.map((one) => one.status)).toEqual(["cancelled", "running"]);
+			motion.pulse(page);
+			expect(animator.running.length).toBe(1);
+			flipNow(() => undefined);
+			expectClean();
+		});
+	});
+
 	describe("reduced motion", () => {
 		function stubSystem(matches: boolean) {
 			const listeners = new Set<() => void>();
@@ -478,6 +515,7 @@ describe("MotionService", () => {
 			add("c", "rack", box(0, 90));
 		});
 		motion.shake(page);
+		motion.pulse(page);
 		motion.fly(box(0, 0), box(100, 0));
 		const names = animator.all.flatMap((one) =>
 			one.frames.flatMap((frame) => Object.keys(frame)),

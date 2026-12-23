@@ -33,11 +33,17 @@ export interface GameOverView {
 }
 
 /**
- * What the place of the main button shows. A `reason` says why the button can't be pressed.
- * Without one it can still be `blocked` for a moment, while the server answers.
+ * What the place of the main button shows. `toFix` counts the melds that are wrong. When it is 0, a
+ * `reason` says why the button can't be pressed. Without one it can still be `blocked` for a
+ * moment, while the server answers.
  */
 export type MainAction =
-	| { readonly kind: "draw" | "end"; readonly blocked: boolean; readonly reason: string | null }
+	| {
+			readonly kind: "draw" | "end";
+			readonly blocked: boolean;
+			readonly toFix: number;
+			readonly reason: string | null;
+	  }
 	| { readonly kind: "waiting"; readonly name: string };
 
 /** Which end of a meld tiles are added to. */

@@ -21,6 +21,7 @@ describe("GameAnnouncer", () => {
 	const draft = signal<Draft | null>(null);
 	const moved = signal<LatestMove | null>(null);
 	const table = signal<Table>([]);
+	const meldProblems = signal<ReadonlyMap<number, string>>(new Map());
 	const notice = signal<string | null>(null);
 	const hint = signal("");
 
@@ -35,6 +36,7 @@ describe("GameAnnouncer", () => {
 		draft.set(null);
 		moved.set(null);
 		table.set([]);
+		meldProblems.set(new Map());
 		notice.set(null);
 		hint.set("");
 		speech = new FakeWait();
@@ -42,9 +44,9 @@ describe("GameAnnouncer", () => {
 			providers: [
 				GameAnnouncer,
 				{ provide: RoomConnection, useValue: { state, online } },
-				{ provide: GameStore, useValue: { draft, moved, table } },
+				{ provide: GameStore, useValue: { draft, moved, table, meldProblems } },
 				{ provide: ConnectionNotice, useValue: { text: notice } },
-				{ provide: HintService, useValue: { announcement: hint } },
+				{ provide: HintService, useValue: { text: hint } },
 				speech.provider,
 			],
 		});
@@ -127,18 +129,30 @@ describe("GameAnnouncer", () => {
 	});
 
 	it("says why the turn can't end", () => {
-		table.set([["r05a", "r06a"]]);
+		table.set([["r05a", "r06a"], [], ["r07a", "r08a", "r09a"]]);
+		meldProblems.set(
+			new Map([
+				[0, "This meld needs 3 tiles."],
+				[2, "Play your first meld without changing the table."],
+			]),
+		);
+		const first = "Meld 1 is not valid: this meld needs 3 tiles.";
+		const second = "Meld 2 is not valid: play your first meld without changing the table.";
 		announcer.refuseEnd("Move a tile first.");
-		expect(speech.heard()).toBe("Meld 1 is not valid: this meld needs 3 tiles.");
-		table.set([]);
+		expect(speech.heard()).toBe(`${first} ${second}`);
+		announcer.sayProblem(2);
+		expect(speech.heard()).toBe(second);
+		announcer.sayProblem(1);
+		expect(speech.heard()).toBe("");
+		meldProblems.set(new Map());
 		announcer.refuseEnd("Move a tile first.");
 		expect(speech.heard()).toBe("Move a tile first.");
 	});
 
 	it("says hints, and news of the connection", () => {
-		hint.set("Hint: red 8 fits meld 2");
+		hint.set("Add red 8 to the red run.");
 		TestBed.tick();
-		expect(speech.heard()).toBe("Hint: red 8 fits meld 2");
+		expect(speech.heard()).toBe("Add red 8 to the red run.");
 		notice.set("Reconnecting…");
 		TestBed.tick();
 		expect(speech.heard()).toBe("Reconnecting…");

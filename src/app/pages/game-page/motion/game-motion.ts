@@ -132,6 +132,23 @@ export class GameMotion {
 		this.shakeMelds([...this.store.meldProblems().keys()]);
 	}
 
+	/** Scrolls to a meld and its problem text, and lets the meld pulse once. */
+	showMeld(index: number): void {
+		const meld = this.find(`[data-meld="${index}"]`);
+		const whole = meld?.closest("app-table-meld");
+		if (!meld || !whole) {
+			return;
+		}
+		const smooth = !untracked(this.motion.reduced);
+		const away = isCutOff(whole);
+		// The DOM of the tests can't scroll.
+		if (typeof whole.scrollIntoView === "function") {
+			whole.scrollIntoView({ block: "nearest", behavior: smooth ? "smooth" : "auto" });
+		}
+		// Not before it is there to be seen.
+		this.motion.pulse(meld, away && smooth ? T_SLOW : 0);
+	}
+
 	private shakeRefused(): void {
 		const bad = [...this.store.meldProblems().keys()];
 		if (bad.length > 0) {
@@ -272,7 +289,14 @@ export class GameMotion {
 		);
 }
 
-/** Asks only the first time. Measuring between two animations would lay the page out again. */
+/** Whether a part of an element is scrolled out of its zone. */
+function isCutOff(element: Element): boolean {
+	const zone = element.closest("[data-motion-zone]")?.getBoundingClientRect();
+	const { top, bottom } = element.getBoundingClientRect();
+	return zone !== undefined && (top < zone.top || bottom > zone.bottom);
+}
+
+/** Asks only the first time.Measuring between two animations would lay the page out again. */
 function once<T>(ask: () => T): () => T {
 	let answer: { readonly value: T } | undefined;
 	return () => (answer ??= { value: ask() }).value;

@@ -39,9 +39,15 @@ const SAMPLES: Samples<typeof TEXT> = {
 		splitBetween: ["orange 12", "orange 13"],
 		worth: [30],
 	},
-	actions: { firstMeld: [24, 30] },
+	actions: { firstMeld: [24, 30], toFix: [3] },
 	problems: { firstMeldLow: [30] },
-	hints: { meld: ["red 7, red 8, red 9"], extend: ["red 7", 12] },
+	hints: {
+		run: ["orange 6, joker, 8, 9, 10", 40],
+		group: ["red 8, blue 8, black 8, orange 8", 32],
+		addToRun: ["orange 13", "orange"],
+		addToOneRun: ["orange 13", "orange", 10, 12],
+		addToGroup: ["orange 13", 13],
+	},
 	news: {
 		played: ["Ada", 3],
 		drew: ["Ada"],

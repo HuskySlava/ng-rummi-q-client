@@ -27,7 +27,8 @@
 	align-items: flex-start;
 	align-self: center;
 	justify-content: center;
-	gap: var(--space-16);
+	/* Little between the rows, because each meld keeps room below it for the text of a problem. */
+	gap: var(--space-4) var(--space-16);
 	width: 100%;
 	max-width: var(--table-max);
 }

@@ -237,18 +237,33 @@
 	}
 }
 
+/*
+ * At the right end of the line, with its middle on it. It begins right below the tiles, so with
+ * larger text it grows downwards and never covers one.
+ */
 .badge {
 	position: absolute;
 	z-index: 1;
-	top: calc(var(--space-8) * -1);
-	right: calc(var(--space-8) * -1);
+	right: 0;
 }
 
-/* As wide as the tiles above it, however long the text is. */
+.row > .badge {
+	top: calc(100% - var(--space-8));
+}
+
+.slot > .badge {
+	top: calc(100% + var(--line-w));
+}
+
+/*
+ * As wide as the tiles above it and half of the space beside them, however long the text is. It
+ * always has room for two lines below the badge, so no meld moves when a text comes or goes.
+ */
 .problem {
 	width: 0;
-	min-width: 100%;
-	padding-top: var(--space-4);
+	min-width: calc(100% + var(--space-8));
+	min-height: calc(var(--space-8) + 2em * var(--lh-text));
+	padding-top: var(--space-8);
 	color: var(--bad);
 	font-size: var(--fs-13);
 }

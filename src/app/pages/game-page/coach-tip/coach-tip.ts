@@ -105,7 +105,7 @@ export class CoachTip {
 		if (!table || !shelf) {
 			return null;
 		}
-		const about = meld === null ? null : this.find(`[data-meld="${meld}"]`);
+		const about = meld === null ? null : this.findMeld(meld);
 		const anchors: Record<Tip, Box | null> = {
 			drag: null,
 			thirty: about,
@@ -122,6 +122,25 @@ export class CoachTip {
 			shelf,
 			anchor: anchors[tip],
 		});
+	}
+
+	/** The box of a meld, together with the text of its problem when there is one. */
+	private findMeld(index: number): Box | null {
+		const meld = this.document.querySelector(`[data-meld="${index}"]`);
+		const box = meld?.getBoundingClientRect() ?? null;
+		const problem = meld?.parentElement?.querySelector(".problem");
+		if (!box || !problem?.textContent) {
+			return box;
+		}
+		const below = problem.getBoundingClientRect();
+		const left = Math.min(box.left, below.left);
+		const top = Math.min(box.top, below.top);
+		return {
+			left,
+			top,
+			width: Math.max(box.right, below.right) - left,
+			height: Math.max(box.bottom, below.bottom) - top,
+		};
 	}
 
 	private find(selector: string): Box | null {

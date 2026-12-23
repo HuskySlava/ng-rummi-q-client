@@ -14,7 +14,16 @@ import {
 import { SettingsService } from "../services/settings.service";
 import { ANIMATOR, type MotionHandle } from "./animator";
 import { type Box, boxOf, flipFrames, nearestInside, sameBox } from "./flip-math";
-import { EASE, SHAKE_MS, SHAKE_PX, SHAKE_TIMES, T_BASE, T_FAST } from "./motion-tokens";
+import {
+	EASE,
+	PULSE_SCALE,
+	SHAKE_MS,
+	SHAKE_PX,
+	SHAKE_TIMES,
+	T_BASE,
+	T_FAST,
+	T_SLOW,
+} from "./motion-tokens";
 
 /** The elements that can move, by a key that stays the same when the element is a new one. */
 export type ElementsByKey = () => ReadonlyMap<string, HTMLElement>;
@@ -94,6 +103,7 @@ export class MotionService {
 	readonly reduced = computed(() => this.systemReduced() || this.settings.motion() === "off");
 
 	private readonly running = new Map<string, Run>();
+	/** What shakes or pulses. An element does only one of them at a time. */
 	private readonly shaking = new Map<Element, MotionHandle>();
 	/** Copies that no element waits for. */
 	private readonly loose = new Map<HTMLElement, MotionHandle>();
@@ -177,8 +187,7 @@ export class MotionService {
 
 	/** Shakes an element that is wrong. Reduced motion leaves it still. */
 	shake(element: Element): void {
-		this.shaking.get(element)?.cancel();
-		this.shaking.delete(element);
+		this.stopShakingOf(element);
 		if (untracked(this.reduced)) {
 			return;
 		}
@@ -187,6 +196,28 @@ export class MotionService {
 			duration: SHAKE_MS / SHAKE_TIMES,
 			iterations: SHAKE_TIMES,
 		});
+		this.trackShaking(element, handle);
+	}
+
+	/** Lets an element grow and shrink back once, to show where it is. Reduced motion fades it. */
+	pulse(element: Element, delay = 0): void {
+		this.stopShakingOf(element);
+		const reduced = untracked(this.reduced);
+		const frames: Keyframe[] = reduced
+			? [1, 0.5, 1].map((opacity) => ({ opacity }))
+			: [1, PULSE_SCALE, 1].map((scale) => ({ transform: `scale(${scale})` }));
+		const duration = reduced ? 2 * T_FAST : T_SLOW;
+		const handle = this.animator.animate(element, frames, { delay, duration, easing: EASE });
+		this.trackShaking(element, handle);
+	}
+
+	private stopShakingOf(element: Element): void {
+		this.shaking.get(element)?.cancel();
+		this.shaking.delete(element);
+	}
+
+	/** Remembers what shakes or pulses until it ends. */
+	private trackShaking(element: Element, handle: MotionHandle): void {
 		this.shaking.set(element, handle);
 		void handle.finished.then(() => {
 			if (this.shaking.get(element) === handle) {

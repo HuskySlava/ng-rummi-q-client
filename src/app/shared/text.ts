@@ -172,11 +172,13 @@ export const TEXT = {
 		undo: "Undo",
 		sort: "Sort",
 		hint: "Hint",
+		playHint: "Play the hint",
 		clear: "Clear selection",
 		sortByColor: "Sort by colour",
 		sortByNumber: "Sort by number",
 		sortIntoSets: "Sort into sets",
 		firstMeld: (points: number, needed: number) => `First meld: ${points} of ${needed}`,
+		toFix: (melds: number) => `${melds} ${melds === 1 ? "meld" : "melds"} to fix`,
 	},
 
 	/** What is written on the keys. */
@@ -202,10 +204,17 @@ export const TEXT = {
 		other: "Reset your turn and try again.",
 	},
 
+	/** What a hint says to do. `src/app/game/hint-text.ts` puts the tiles in. */
 	hints: {
-		none: "No move found. Draw a tile.",
-		meld: (tiles: string) => `Hint: ${tiles}`,
-		extend: (tiles: string, meld: number) => `Hint: ${tiles} fits meld ${meld}`,
+		none: "Nothing to play. Draw a tile.",
+		run: (tiles: string, points: number) => `Try ${tiles} as a run: ${points} points.`,
+		group: (tiles: string, points: number) => `Try ${tiles} as a group: ${points} points.`,
+		joker: "a joker",
+		addToRun: (tile: string, color: string) => `Add ${tile} to the ${color} run.`,
+		/** With the numbers, when there are several runs of this colour. */
+		addToOneRun: (tile: string, color: string, from: number, to: number) =>
+			`Add ${tile} to the ${color} run ${from} to ${to}.`,
+		addToGroup: (tile: string, number: number) => `Add ${tile} to the group of ${number}s.`,
 	},
 
 	/** The tips of the first game. */
