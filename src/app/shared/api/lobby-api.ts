@@ -22,12 +22,20 @@ export class LobbyApi {
 	private readonly session = inject(SessionService);
 
 	/** Creates a lobby. Needs a player: call `SessionService.ensurePlayer()` first. */
-	async createLobby(turnSeconds: TurnSeconds, hints: boolean): Promise<LobbyCreated> {
+	async createLobby(
+		turnSeconds: TurnSeconds,
+		hints: boolean,
+		tileCounts: boolean,
+	): Promise<LobbyCreated> {
 		const player = this.session.player();
 		if (!player) {
 			throw ownError("unauthorized");
 		}
-		const body: CreateLobbyRequest = { turn_seconds: turnSeconds, hints };
+		const body: CreateLobbyRequest = {
+			turn_seconds: turnSeconds,
+			hints,
+			tile_counts: tileCounts,
+		};
 		return request(
 			this.http.post<unknown>(`${this.base}/lobbies`, body, {
 				headers: bearer(player.token),

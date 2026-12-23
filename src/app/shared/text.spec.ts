@@ -36,6 +36,7 @@ const SAMPLES: Samples<typeof TEXT> = {
 		players: [3, 4, 2],
 		turnTime: [60],
 		withoutHints: [TEXT.lobby.turnTime(120)],
+		hiddenCounts: [TEXT.lobby.withoutHints(TEXT.lobby.turnTime(120))],
 		removeBot: ["Ada"],
 	},
 	game: { tileWord: [2] },

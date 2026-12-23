@@ -204,7 +204,7 @@ Everything in `src/app/shared` that Angular creates. A spec checks that each one
 
 ### `SoundButton`
 
-`rq-sound-button`, in `sound/sound-button/sound-button.ts`. A switch that turns sound and vibration on and off, in the look of `Choice`. It has no inputs and no outputs: it uses `SoundService`. The look of a switch is in `src/styles/_switch.css`, and the welcome page uses it for the hints too.
+`rq-sound-button`, in `sound/sound-button/sound-button.ts`. A switch that turns sound and vibration on and off, in the look of `Choice`. It has no inputs and no outputs: it uses `SoundService`. The look of a switch is in `src/styles/_switch.css`, and the welcome page uses it for the hints and the tile counts too.
 
 ```html
 <rq-sound-button />
@@ -340,13 +340,13 @@ In `api/lobby-api.ts`. The HTTP calls about lobbies and the leaderboard. Every m
 
 | Member | What it does |
 |---|---|
-| `createLobby(turnSeconds, hints)` | Creates a lobby and gives its code. Needs a player |
+| `createLobby(turnSeconds, hints, tileCounts)` | Creates a lobby and gives its code. Needs a player |
 | `lobbyInfo(code)` | Looks a lobby up |
 | `health()` | Asks whether the server is there |
 | `leaderboard()` | Gets the best players |
 
 ```ts
-const { code } = await inject(LobbyApi).createLobby(60, true);
+const { code } = await inject(LobbyApi).createLobby(60, true, true);
 ```
 
 ### `SessionService`
@@ -409,7 +409,7 @@ const offline = computed(() => !this.network.online());
 
 ### `SettingsService`
 
-In `services/settings.service.ts`. Holds the settings for motion, sound, the size of the tiles, and the time per turn and the hints of a new game, and remembers them.
+In `services/settings.service.ts`. Holds the settings for motion, sound, the size of the tiles, and the time per turn, the hints and the tile counts of a new game, and remembers them.
 
 | Member | What it is |
 |---|---|
@@ -418,6 +418,7 @@ In `services/settings.service.ts`. Holds the settings for motion, sound, the siz
 | `tileSize()`, `setTileSize(tileSize)` | `"auto"` or `"larger"` |
 | `turnSeconds()`, `setTurnSeconds(turnSeconds)` | One of `TURN_TIMES`: `30`, `60`, `120`, or `0` for no timer. The welcome page shows it, not the settings sheet |
 | `hints()`, `setHints(hints)` | `boolean`. Also on the welcome page only |
+| `tileCounts()`, `setTileCounts(tileCounts)` | `boolean`. Also on the welcome page only |
 
 ```ts
 inject(SettingsService).setTileSize("larger");

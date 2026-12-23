@@ -66,6 +66,7 @@ export interface Me {
 export interface CreateLobbyRequest {
 	readonly turn_seconds: TurnSeconds;
 	readonly hints: boolean;
+	readonly tile_counts: boolean;
 }
 
 /** The answer to `POST /api/lobbies`. */
@@ -184,6 +185,11 @@ export interface LobbyState {
 	readonly turn_seconds: TurnSeconds;
 	/** Whether this game offers hints. An older server doesn't send it, and that counts as true. */
 	readonly hints?: boolean;
+	/**
+	 * Whether the players see how many tiles the others hold. An older server doesn't send it, and
+	 * that counts as true.
+	 */
+	readonly tile_counts?: boolean;
 }
 
 /** My own seat and rack. */
@@ -200,7 +206,8 @@ export interface SeatState {
 	readonly bot: boolean;
 	readonly ready: boolean;
 	readonly connected: boolean;
-	readonly tiles: number;
+	/** `null` for the others while a game with hidden tile counts is `playing`. */
+	readonly tiles: number | null;
 	readonly melded: boolean;
 }
 

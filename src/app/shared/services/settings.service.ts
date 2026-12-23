@@ -27,6 +27,7 @@ export class SettingsService {
 	);
 	private readonly currentTurnSeconds = signal<TurnSeconds>(this.loadTurnSeconds());
 	private readonly currentHints = signal(this.load()["hints"] !== false);
+	private readonly currentTileCounts = signal(this.load()["tileCounts"] !== false);
 
 	/** Whether things may move. */
 	readonly motion = this.currentMotion.asReadonly();
@@ -38,6 +39,8 @@ export class SettingsService {
 	readonly turnSeconds = this.currentTurnSeconds.asReadonly();
 	/** Whether the next game that the player creates offers hints. */
 	readonly hints = this.currentHints.asReadonly();
+	/** Whether the next game that the player creates shows how many tiles each player holds. */
+	readonly tileCounts = this.currentTileCounts.asReadonly();
 
 	constructor() {
 		this.applyTileSize(this.currentTileSize());
@@ -72,6 +75,12 @@ export class SettingsService {
 	setHints(hints: boolean): void {
 		this.currentHints.set(hints);
 		this.save({ hints });
+	}
+
+	/** Shows or hides the tile counts in the next new game and remembers it. */
+	setTileCounts(tileCounts: boolean): void {
+		this.currentTileCounts.set(tileCounts);
+		this.save({ tileCounts });
 	}
 
 	/** What is saved, or a minute when that is none of the times to choose from. */

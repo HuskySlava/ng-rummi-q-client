@@ -68,13 +68,14 @@ An avatar has the tile colour of its seat, with a letter in `--tile-face`. On or
 - The thumb glides to the new choice in `--t-base` with `--ease`. With reduced motion it is there at once.
 - Four answers are two by two below 480 px, and on a screen of at most 500 px high, still in one track.
 - The focus ring is around the segment. A disabled control is at half opacity, and keeps its thumb.
-- On and off is a switch with the same track and thumb. The thumb is 32 px wide with an icon in it, on the left for off and on the right for on. The sound is one, and the hints of a new game are another.
+- On and off is a switch with the same track and thumb. The thumb is 32 px wide with an icon in it, on the left for off and on the right for on. The sound is one, and the hints and the tile counts of a new game are two more.
 - The browser's own look of such inputs is never seen.
 
 ## Layout of the game
 - Top bar: every player as a pill (avatar, name, tile count) in seat order, me included as "You". The pills are centred, with the pool count and a menu at the right.
 - The pill of the player on turn is larger, on `--surface` with `--shadow-1`. An `--accent` ring around it shows the time left and turns `--bad` in the last 10 seconds. With no turn timer the ring is whole and still. The other pills are quiet: no background, and text in `--text-2`.
 - On a phone the pills have a row of their own above the pool and the menu. They show the avatar and the tile count, and the one on turn also shows the name. A tap shows the name of another player.
+- In a game with hidden tile counts, only my own pill has a count. The pill of another player has no number, no word "tiles" and no gap for them: the name is in the middle of its height. On a phone it is only the avatar, in the middle. Nothing else hints at the count, also not for a screen reader. When the game is finished, all counts are there again.
 - When my turn starts, a "Your turn" banner in `--accent`, 22 px, slides down from the top centre, stays 1.2 s and leaves. It takes no focus and lets presses through. With reduced motion it only fades. It shows once per turn.
 - The news of the last move is 15 px in `--text`, in a `--surface` pill with `--shadow-1` at the top centre of the table. It stays 4 s, takes no room and lets presses through.
 - While another player moves tiles, the table shows each step, and the same pill says "Ada is moving tiles". That stays until their turn ends, and then the news of the finished move takes its place. I can't touch the table then, but my rack as always. The tile count in their pill changes only when the turn ends.
@@ -101,13 +102,15 @@ An avatar has the tile colour of its seat, with a letter in `--tile-face`. On or
 - A tip of the first game is a small `--surface` card with `--shadow-2`, next to what it is about and never over it. One at a time, with "Got it" and "Skip tips". It takes no focus, lets taps through, and hides while a tile is held or a dialog is open. The one about seams also hides while a tile is selected.
 
 ## Layout of the welcome card and the lobby
-- The welcome card, from top to bottom: the name, "Time per turn", "Hints", **Play with bots**, **Create a game**, and joining with a code. On a phone on its side the name is in one row with the time and "Hints", at the top of it, and the two buttons share the next row.
+- The welcome card, from top to bottom: the name, "Time per turn", "Game options", **Play with bots**, **Create a game**, and joining with a code. On a phone on its side the name is in one row with the time and "Game options", at the top of it, and the two buttons share the next row.
 - "Time per turn" is one segmented control: **30 s**, **1 min**, **2 min** and **No timer**. 1 min is chosen the first time, and after that the last choice. Below 480 px, and on a phone on its side, they are two by two.
-- "Hints" is one switch, with its name at the left. It is on the first time, and after that as the last choice. Its icon is a light bulb, with a line through it when the hints are off.
+- "Game options" is a quiet row, 44 px high, with no background, the words in `--text-2` and an arrow that points down at the right. A press opens the switches under it, and the arrow turns up in `--t-base`. With reduced motion it is turned at once. The row is closed on every visit, so that the two buttons fit on a small phone.
+- "Hints" is one switch in it, with its name at the left. It is on the first time, and after that as the last choice. Its icon is a light bulb, with a line through it when the hints are off.
+- "Show tile counts" is the switch under it, and works the same. Its icon is a tile with a 1 on it, with a line through it when the counts are hidden.
 - Joining with a code is the third thing on the card, so it takes little room: from 480 px the six boxes and **Join** are one row, all 44 px high. Below that the button is under the boxes.
 - A few faint tiles drift behind the welcome page, in a lane on each side of the column with the logo, the line under it and the card. They stay at least 24 px away from the column. Where a lane is too narrow for a tile, below 768 px, there are none, and also none on a screen of at most 500 px high.
-- While a request runs, the time and the hints are disabled like the buttons.
-- The lobby says the time in one quiet line in `--text-2` above the seats: "1 minute per turn" or "No turn timer". In a game without hints the line says that too: "1 minute per turn · No hints". Everyone sees it, and nobody can change it there.
+- While a request runs, the time and the two switches are disabled like the buttons. "Game options" still opens and closes.
+- The lobby says the time in one quiet line in `--text-2` above the seats: "1 minute per turn" or "No turn timer". In a game without hints the line says that too: "1 minute per turn · No hints". Hidden tile counts come last: "1 minute per turn · No hints · Hidden tile counts". Everyone sees it, and nobody can change it there.
 - A free seat shows the host **Add bot** and **Invite**, one above the other. "Invite" copies the link, as the button at the top does, and says "Copied" for 2 s. The others see "Waiting…" there.
 - **Start game** is a quiet, disabled button until the game can start, with the reason beside it in `--text-2`: "Add a bot or invite a player", "Waiting for everyone to be ready", or "Reconnecting…" while the connection is down. Then the reason goes, and it is the one accent button. Below 600 px the reason is under the buttons, in a line that keeps its height.
 

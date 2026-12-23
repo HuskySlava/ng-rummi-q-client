@@ -74,7 +74,7 @@ The players see each other's moves before they are final. That is only a picture
 - **The state stays** while it reconnects and after `close()`. Look at `status` to know if it is current.
 - **After `leave`, call `close()`.** Otherwise a reconnect can take a seat again.
 - **A draft can survive a reconnect.** `refreshDraft` keeps the moves if the table and the rack are still those that the turn started from.
-- **A message that breaks the protocol is refused.** `protocol-guards.ts` checks every message, and the screen stays as it was.
+- **A message that breaks the protocol is refused.** `message-guards.ts` checks every message, and the screen stays as it was.
 
 ## Why the rules are here too
 

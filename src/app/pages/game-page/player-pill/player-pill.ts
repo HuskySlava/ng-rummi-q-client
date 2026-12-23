@@ -25,16 +25,18 @@ import { RollingCount } from "../rolling-count/rolling-count";
 /**
  * A player in the top bar, me included: name, tile count, whether it is their turn, and the time
  * left. The pill of the player on turn is larger. On a small screen the names of the others show
- * only after a tap.
+ * only after a tap. A hidden tile count leaves no trace.
  */
 @Component({
 	selector: "app-player-pill",
 	imports: [Avatar, MessageText, NgTemplateOutlet, PlayerName, RollingCount, TimerRing],
 	template: `
+		@let tiles = player().tiles;
 		@if (compact()) {
 			<button
 				type="button"
 				class="player compact press"
+				[class.bare]="bare()"
 				[class.current]="player().onTurn"
 				[class.on-turn]="player().onTurn && !ring()"
 				[class.offline]="!player().connected"
@@ -45,17 +47,21 @@ import { RollingCount } from "../rolling-count/rolling-count";
 				(click)="open.set(!open())"
 			>
 				<rq-avatar [name]="player().name" [seat]="player().seat" />
-				<span class="text">
-					@if (player().onTurn) {
-						<span class="name"><ng-container [ngTemplateOutlet]="name" /></span>
-					}
-					<span class="count"
-						><rq-rolling-count [value]="player().tiles" [delay]="countDelay()"
-					/></span>
-					@if (!player().connected) {
-						<span class="away">{{ words.away }}</span>
-					}
-				</span>
+				@if (!bare()) {
+					<span class="text">
+						@if (player().onTurn) {
+							<span class="name"><ng-container [ngTemplateOutlet]="name" /></span>
+						}
+						@if (tiles !== null) {
+							<span class="count"
+								><rq-rolling-count [value]="tiles" [delay]="countDelay()"
+							/></span>
+						}
+						@if (!player().connected) {
+							<span class="away">{{ words.away }}</span>
+						}
+					</span>
+				}
 				<ng-container [ngTemplateOutlet]="turn" />
 			</button>
 			@if (open()) {
@@ -77,10 +83,12 @@ import { RollingCount } from "../rolling-count/rolling-count";
 					<span class="name" [attr.title]="player().isYou ? null : player().name"
 						><ng-container [ngTemplateOutlet]="name"
 					/></span>
-					<span class="count"
-						><rq-rolling-count [value]="player().tiles" [delay]="countDelay()" />
-						<span class="unit"> {{ words.tileWord(player().tiles) }}</span></span
-					>
+					@if (tiles !== null) {
+						<span class="count"
+							><rq-rolling-count [value]="tiles" [delay]="countDelay()" />
+							<span class="unit"> {{ words.tileWord(tiles) }}</span></span
+						>
+					}
 					@if (!player().connected) {
 						<span class="away">{{ words.away }}</span>
 					}
@@ -130,6 +138,11 @@ export class PlayerPill {
 	protected readonly open = linkedSignal({ source: this.compact, computation: () => false });
 
 	protected readonly ring = computed(() => (this.player().onTurn ? this.time() : null));
+	/** Whether a compact pill has only the avatar. An empty text beside it would leave a gap. */
+	protected readonly bare = computed(() => {
+		const { tiles, onTurn, connected } = this.player();
+		return tiles === null && !onTurn && connected;
+	});
 	protected readonly nameId = computed(() => `player-name-${this.player().seat}`);
 	/** All of the pill in words. */
 	protected readonly spoken = computed(() => playerName(this.player()));

@@ -107,16 +107,18 @@ export class LobbyPage {
 	protected readonly canStart = computed(() => this.startReason() === null);
 
 	/**
-	 * The time per turn, in words, and also that there are no hints when they are off. Both were
-	 * chosen when the lobby was created.
+	 * The time per turn, in words, and also that there are no hints and that the tile counts are
+	 * hidden, when that is so. All of it was chosen when the lobby was created.
 	 */
 	protected readonly turnTime = computed(() => {
 		const state = this.state();
 		if (!state) {
 			return "";
 		}
-		const line = TEXT.lobby.turnTime(state.lobby.turn_seconds);
-		return state.lobby.hints === false ? TEXT.lobby.withoutHints(line) : line;
+		const { turn_seconds, hints, tile_counts } = state.lobby;
+		const time = TEXT.lobby.turnTime(turn_seconds);
+		const line = hints === false ? TEXT.lobby.withoutHints(time) : time;
+		return tile_counts === false ? TEXT.lobby.hiddenCounts(line) : line;
 	});
 
 	/** What a screen reader says about the lobby. */

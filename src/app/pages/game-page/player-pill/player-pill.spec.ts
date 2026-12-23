@@ -71,6 +71,59 @@ describe("PlayerPill", () => {
 		expect((await render()).querySelector(".away")).toBeNull();
 	});
 
+	/** Everything that anyone could see or hear of a pill, also in its attributes. */
+	function traces(element: HTMLElement): string {
+		const attributes = [...element.querySelectorAll("[aria-label], [title]")].flatMap((one) => [
+			one.getAttribute("aria-label") ?? "",
+			one.getAttribute("title") ?? "",
+		]);
+		return [element.textContent, ...attributes].join(" ");
+	}
+	const A_COUNT = /\d|tile|null|NaN/i;
+
+	describe("with a hidden tile count", () => {
+		it.each<[Partial<TablePlayer>, string, string]>([
+			[{}, "Ada", "Ada"],
+			[{ connected: false }, "Ada away", "Ada, away"],
+			[{ onTurn: true }, "Ada", "Ada, playing now"],
+			[{ connected: false, onTurn: true }, "Ada away", "Ada, away, playing now"],
+		])("leaves no trace of it: %o", async (more, seen, heard) => {
+			const element = await render({ tiles: null, ...more });
+			expect(element.querySelector(".count, .unit, rq-rolling-count")).toBeNull();
+			expect(traces(element)).not.toMatch(A_COUNT);
+			expect(
+				shown(element)
+					?.replace(/(Ada) ?/, "$1 ")
+					.trim(),
+			).toBe(seen);
+			expect(spoken(element)).toBe(heard);
+		});
+
+		it("still shows a count of 0, and mine", async () => {
+			expect(shown(await render({ tiles: 0 }))).toMatch(/^Ada ?0 tiles$/);
+			expect(shown(await render({ isYou: true, tiles: 6 }))).toMatch(/^You ?6 tiles$/);
+		});
+
+		it("shows the count at once when it comes back, without a roll", async () => {
+			const fixture = TestBed.createComponent(PlayerPill);
+			fixture.componentRef.setInput("player", { ...ADA, tiles: null });
+			await fixture.whenStable();
+			fixture.componentRef.setInput("player", { ...ADA, tiles: 3 });
+			await fixture.whenStable();
+			const element = fixture.nativeElement as HTMLElement;
+			expect(shown(element)).toMatch(/^Ada ?3 tiles$/);
+			expect(element.querySelector(".old")).toBeNull();
+		});
+
+		it("has the name in the middle, and the avatar alone in the middle", async () => {
+			const css = await readText("src/app/pages/game-page/player-pill/player-pill.css");
+			expect(css).toMatch(/^\.name:last-child \{\s*padding-top: var\(--space-4\);/m);
+			expect(css).toMatch(
+				/^\.compact\.bare \{\s*justify-content: center;\s*padding-inline: var\(--space-4\);/m,
+			);
+		});
+	});
+
 	describe("the time", () => {
 		async function renderTime(onTurn: boolean, time: TurnTime | null): Promise<HTMLElement> {
 			const fixture = TestBed.createComponent(PlayerPill);
@@ -159,6 +212,38 @@ describe("PlayerPill", () => {
 			expect(element.querySelector(".count")?.textContent).toBe("9");
 			expect(button.classList).toContain("current");
 			expect(button.getAttribute("aria-label")).toBe(`${expected}, 9 tiles, playing now`);
+		});
+
+		it("shows only the avatar when the count is hidden, and the name after a tap", async () => {
+			const { element, button, name, act } = await show({ tiles: null });
+			expect(element.querySelector(".text")).toBeNull();
+			expect(button.classList).toContain("bare");
+			expect(button.getAttribute("aria-label")).toBe("Ada");
+			expect(traces(element)).not.toMatch(A_COUNT);
+			await act(() => button.click());
+			expect(name()).toBe("Ada");
+			expect(traces(element)).not.toMatch(A_COUNT);
+		});
+
+		it.each<[Partial<TablePlayer>, string, string]>([
+			[{ onTurn: true }, "Ada", "Ada, playing now"],
+			[{ connected: false }, "away", "Ada, away"],
+			[{ connected: false, onTurn: true }, "Adaaway", "Ada, away, playing now"],
+		])("still shows the rest when the count is hidden: %o", async (more, seen, heard) => {
+			const { element, button } = await show({ tiles: null, ...more });
+			expect(shown(element)?.replace(/\s/g, "")).toBe(seen);
+			expect(element.querySelector(".count")).toBeNull();
+			expect(button.classList).not.toContain("bare");
+			expect(button.getAttribute("aria-label")).toBe(heard);
+			expect(traces(element)).not.toMatch(A_COUNT);
+		});
+
+		it("still shows a count of 0, and mine", async () => {
+			for (const more of [{ tiles: 0 }, { tiles: 6, isYou: true }]) {
+				const { element, button } = await show(more);
+				expect(element.querySelector(".count")?.textContent).toBe(`${more.tiles}`);
+				expect(button.classList).not.toContain("bare");
+			}
 		});
 
 		it("says and shows who is away, and says who is on turn", async () => {

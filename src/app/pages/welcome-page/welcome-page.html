@@ -57,27 +57,63 @@
 					[disabled]="busy() !== null"
 					(valueChange)="settings.setTurnSeconds($event)"
 				/>
-				<div class="hints">
-					<label for="hints">{{ words.hints }}</label>
-					<button
-						id="hints"
-						type="button"
-						role="switch"
-						class="switch press"
-						[attr.aria-checked]="settings.hints()"
-						[disabled]="busy() !== null"
-						(click)="settings.setHints(!settings.hints())"
-					>
-						<span class="track" aria-hidden="true">
-							<span class="thumb">
-								<rq-icon
-									[name]="settings.hints() ? 'hint' : 'hint-off'"
-									[size]="16"
-								/>
-							</span>
-						</span>
-					</button>
-				</div>
+				<!-- Closed at first, so the buttons fit on a small phone. -->
+				<button
+					type="button"
+					class="more-options"
+					[attr.aria-expanded]="optionsOpen()"
+					[attr.aria-controls]="optionsOpen() ? 'game-options' : null"
+					(click)="optionsOpen.set(!optionsOpen())"
+				>
+					{{ words.options }}
+					<rq-icon class="chevron" name="expand" />
+				</button>
+				@if (optionsOpen()) {
+					<div id="game-options" class="options">
+						<div class="option">
+							<label for="hints">{{ words.hints }}</label>
+							<button
+								id="hints"
+								type="button"
+								role="switch"
+								class="switch press"
+								[attr.aria-checked]="settings.hints()"
+								[disabled]="busy() !== null"
+								(click)="settings.setHints(!settings.hints())"
+							>
+								<span class="track" aria-hidden="true">
+									<span class="thumb">
+										<rq-icon
+											[name]="settings.hints() ? 'hint' : 'hint-off'"
+											[size]="16"
+										/>
+									</span>
+								</span>
+							</button>
+						</div>
+						<div class="option">
+							<label for="tile-counts">{{ words.tileCounts }}</label>
+							<button
+								id="tile-counts"
+								type="button"
+								role="switch"
+								class="switch press"
+								[attr.aria-checked]="settings.tileCounts()"
+								[disabled]="busy() !== null"
+								(click)="settings.setTileCounts(!settings.tileCounts())"
+							>
+								<span class="track" aria-hidden="true">
+									<span class="thumb">
+										<rq-icon
+											[name]="settings.tileCounts() ? 'count' : 'count-off'"
+											[size]="16"
+										/>
+									</span>
+								</span>
+							</button>
+						</div>
+					</div>
+				}
 			</div>
 
 			<button

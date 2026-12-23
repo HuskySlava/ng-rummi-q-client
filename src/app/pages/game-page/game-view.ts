@@ -6,7 +6,8 @@ import type { Message } from "../../shared/ui/message/message-parts";
 export interface TablePlayer {
 	readonly seat: number;
 	readonly name: string;
-	readonly tiles: number;
+	/** How many tiles they hold, or `null` when this game hides it. Mine is always there. */
+	readonly tiles: number | null;
 	readonly connected: boolean;
 	readonly onTurn: boolean;
 	readonly isYou: boolean;
@@ -61,15 +62,16 @@ export function seatName(state: StateMessage, seat: number): string {
 
 /** Every player, me included, by seat. So the order is the same for everyone at the table. */
 export function players(state: StateMessage): TablePlayer[] {
+	const { you } = state;
 	return [...state.seats]
 		.sort((a, b) => a.seat - b.seat)
 		.map(({ seat, name, tiles, connected }) => ({
 			seat,
 			name,
-			tiles,
+			tiles: seat === you.seat ? (tiles ?? you.rack.length) : tiles,
 			connected,
 			onTurn: state.lobby.status === "playing" && state.game?.turn_seat === seat,
-			isYou: seat === state.you.seat,
+			isYou: seat === you.seat,
 		}));
 }
 

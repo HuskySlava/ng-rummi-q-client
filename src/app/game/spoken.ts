@@ -77,10 +77,13 @@ export function rackName(count: number): string {
 	return WORDS.rack(count);
 }
 
-/** What a player is called, such as "Ada, 9 tiles, playing now", or "You, 9 tiles" for me. */
+/**
+ * What a player is called, such as "Ada, 9 tiles, playing now", or "You, 9 tiles" for me. With a
+ * hidden count, which is `null`, nothing says that there is one: "Ada, playing now".
+ */
 export function playerName(player: {
 	readonly name: string;
-	readonly tiles: number;
+	readonly tiles: number | null;
 	readonly connected: boolean;
 	readonly onTurn: boolean;
 	readonly isYou: boolean;

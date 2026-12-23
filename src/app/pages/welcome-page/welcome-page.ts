@@ -98,6 +98,8 @@ export class WelcomePage {
 	protected readonly blocked = computed(() => this.busy() !== null || this.problem() !== null);
 	protected readonly error = signal<{ message: string; wrongCode: boolean } | null>(null);
 
+	/** Whether the switches for a new game show. */
+	protected readonly optionsOpen = signal(false);
 	protected readonly settingsOpen = signal(false);
 
 	/** Set while the server can't be reached. It takes the place of the form. */
@@ -283,6 +285,7 @@ export class WelcomePage {
 		const { code } = await this.api.createLobby(
 			this.settings.turnSeconds(),
 			this.settings.hints(),
+			this.settings.tileCounts(),
 		);
 		await this.open(code, queryParams);
 	}

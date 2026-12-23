@@ -84,7 +84,9 @@ export const TEXT = {
 		settingsFailed: "Can't open the settings. Reload the page.",
 		turnTime: "Time per turn",
 		turnTimes: { 30: "30 s", 60: "1 min", 120: "2 min", 0: "No timer" },
+		options: "Game options",
 		hints: "Hints",
+		tileCounts: "Show tile counts",
 		playWithBots: "Play with bots",
 		create: "Create a game",
 		joinTitle: "Join with a code",
@@ -109,6 +111,8 @@ export const TEXT = {
 		},
 		/** The line with the time per turn, in a game without hints. */
 		withoutHints: (line: string) => `${line} · No hints`,
+		/** The same line, in a game that hides how many tiles the others hold. */
+		hiddenCounts: (line: string) => `${line} · Hidden tile counts`,
 		ready: "Ready",
 		notReady: "Not ready",
 		start: "Start game",
@@ -252,15 +256,24 @@ export const TEXT = {
 		hiddenTile: "hidden tile",
 		hiddenTiles: (count: number) => `${count} hidden ${count === 1 ? "tile" : "tiles"}`,
 		rack: (count: number) => `Your rack, ${tileCount(count)}`,
-		/** `null` stands for me. */
+		/** A `name` of `null` stands for me. `tiles` is `null` when the count is hidden. */
 		player: (
 			name: string | null,
-			tiles: number,
+			tiles: number | null,
 			connected: boolean,
 			onTurn: boolean,
 		): Message => {
-			const about = `${tileCount(tiles)}${connected ? "" : ", away"}${onTurn ? ", playing now" : ""}`;
-			return name === null ? `You, ${about}` : [{ name }, `, ${about}`];
+			const about = [
+				...(tiles === null ? [] : [tileCount(tiles)]),
+				...(connected ? [] : ["away"]),
+				...(onTurn ? ["playing now"] : []),
+			]
+				.map((part) => `, ${part}`)
+				.join("");
+			if (name === null) {
+				return `You${about}`;
+			}
+			return about === "" ? [{ name }] : [{ name }, about];
 		},
 		run: (meld: number, color: string, from: number, to: number) =>
 			`Meld ${meld}, run, ${color} ${from} to ${to}, valid`,

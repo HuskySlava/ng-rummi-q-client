@@ -65,10 +65,21 @@ export function cuesFor(earlier: StateMessage | null, next: StateMessage): Cue[]
 			}
 		}
 
-		// Not from `last`: who runs out of time also draws.
+		// Not from `last`: who runs out of time also draws. Only when the counts are hidden, `last`
+		// and the pool have to tell.
 		const counts = new Map(prev.seats.map(({ seat, tiles }) => [seat, tiles]));
+		const poolShrank = game.pool < prev.game.pool;
+		const tookOne = last?.action === "draw" || last?.action === "timeout";
 		for (const { seat, tiles } of next.seats) {
-			if (seat !== you.seat && tiles > (counts.get(seat) ?? tiles)) {
+			if (seat === you.seat) {
+				continue;
+			}
+			const before = counts.get(seat);
+			const drew =
+				tiles === null || before === null
+					? poolShrank && tookOne && last.seat === seat
+					: tiles > (before ?? tiles);
+			if (drew) {
 				cues.push({ kind: "draw", seat });
 			}
 		}
