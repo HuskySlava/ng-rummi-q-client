@@ -477,7 +477,8 @@ describe("GamePage", () => {
 			put("app-game-table", 0, 0, 1000, 300);
 			put(".meld", 0, 100, 200, 50, 300);
 			put(".new-meld", 700, 100, 200);
-			put(".meld .rq-draggable", 0, 100, 40, 50, 44);
+			put('[data-meld="0"] .rq-draggable', 0, 100, 40, 50, 44);
+			put('[data-meld="1"] .rq-draggable', 300, 100, 40, 50, 44);
 			put("app-tile-rack", 0, 400, 1000);
 			put("app-tile-rack .rq-draggable", 0, 400, 40, 50, 44);
 		}
@@ -510,6 +511,57 @@ describe("GamePage", () => {
 			await dragTo("r10a", 180, 125);
 			expect(melds()).toEqual([[...RUN, "r10a"], GROUP]);
 			expect(mainButton()?.textContent?.trim()).toBe("End turn");
+		});
+
+		it("adds a selection that is dropped just right of a meld", async () => {
+			await openGame(["r10a", "r11a", "r12a", "k01a"]);
+			await click(tile("r10a"));
+			await click(tile("r11a"), true);
+			await click(tile("r12a"), true);
+			layOut();
+			pointer(tile("r10a"), "pointerdown", 20, 425);
+			pointer(tile("r10a"), "pointermove", 150, 125);
+			pointer(tile("r10a"), "pointerup", 150, 125);
+			await settle();
+			expect(melds()).toEqual([[...RUN, "r10a", "r11a", "r12a"], GROUP]);
+		});
+
+		it("marks exactly one target while a tile is held", async () => {
+			await openGame(["r10a", "k01a"]);
+			layOut();
+			// Close to the first one, so that their bands meet.
+			put('[data-meld="0"]', 0, 100, 128);
+			put('[data-meld="1"]', 160, 100, 128);
+			put('[data-meld="1"] .rq-draggable', 160, 100, 40, 50, 44);
+			const targets = [".meld", ".new-meld", "app-tile-rack"]
+				.map((one) => `${one}.rq-drop-active`)
+				.join();
+			const marked = () =>
+				[...element.querySelectorAll(targets)].map(
+					(one) => one.getAttribute("data-meld") ?? one.localName,
+				);
+			vi.useFakeTimers({ toFake: ["requestAnimationFrame", "cancelAnimationFrame"] });
+			try {
+				expect(marked()).toEqual([]);
+				pointer(tile("r10a"), "pointerdown", 20, 425);
+				for (const [x, y, target] of [
+					[60, 125, "0"],
+					[140, 125, "0"],
+					[148, 125, "1"],
+					[500, 250, "button"],
+					[500, 425, "app-tile-rack"],
+				] as const) {
+					pointer(tile("r10a"), "pointermove", x, y);
+					vi.advanceTimersByTime(16);
+					await settle();
+					expect(marked()).toEqual([target]);
+				}
+				pointer(tile("r10a"), "pointerup", 500, 425);
+				await settle();
+				expect(marked()).toEqual([]);
+			} finally {
+				vi.useRealTimers();
+			}
 		});
 
 		it("moves a whole meld by its line onto another one, as one step", async () => {

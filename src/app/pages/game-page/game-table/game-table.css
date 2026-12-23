@@ -53,6 +53,8 @@
 .new-meld {
 	width: calc(var(--tile-w) * 3 + var(--space-8));
 	min-height: calc(var(--tile-w) * 4 / 3);
+	/* The meld before it takes a drop up to one tile from its end. */
+	margin-left: var(--tile-w);
 	padding: 0;
 	border: var(--ring-w) dashed var(--line);
 	border-radius: var(--radius-control);
@@ -61,6 +63,23 @@
 	cursor: pointer;
 	/* `.press` has one all the time. */
 	transition: none;
+	animation: new-meld-in var(--t-fade) var(--ease);
+}
+
+.new-meld:only-child {
+	margin: 0 auto;
+}
+
+/* Nothing is held or selected. It keeps its room, so the melds stay where they are. */
+.new-meld.away {
+	visibility: hidden;
+	animation: none;
+}
+
+@keyframes new-meld-in {
+	from {
+		opacity: 0;
+	}
 }
 
 /* Not after a press or a drag: then the tiles and this place move with `MotionService`. */

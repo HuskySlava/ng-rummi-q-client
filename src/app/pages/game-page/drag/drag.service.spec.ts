@@ -44,6 +44,7 @@ describe("DragService", () => {
 	let rack: HTMLElement;
 	let overlay: HTMLElement;
 	let removeTile: Map<TileId, () => void>;
+	let removeZones: (() => void)[];
 
 	beforeEach(() => {
 		vi.useFakeTimers();
@@ -58,6 +59,7 @@ describe("DragService", () => {
 		moving = new Map();
 		elements = new Map();
 		removeTile = new Map();
+		removeZones = [];
 		const store: Pick<GameStore, "canLift" | "canPlace" | "dragIds" | "place"> = {
 			canLift: (ids) => ids.every((id) => !locked.has(id)),
 			canPlace: (_, kind) => kinds.has(kind),
@@ -110,8 +112,15 @@ describe("DragService", () => {
 
 	function zone(parent: HTMLElement, rect: DOMRect, spec: DropZoneSpec): HTMLElement {
 		const element = box(parent, rect);
-		drag.registerZone({ element, spec: () => spec });
+		removeZones.push(drag.registerZone({ element, spec: () => spec }));
 		return element;
+	}
+
+	/** A meld with tiles of 40 by 50, 4 px apart. */
+	function addMeld(index: number, ids: readonly TileId[], x: number, y: number): void {
+		const rect = new DOMRect(x, y, ids.length * 44 - 4, 50);
+		const meld = zone(table, rect, { kind: "meld", meld: index });
+		ids.forEach((id, i) => tile(meld, id, x + i * 44, y));
 	}
 
 	function tile(parent: HTMLElement, id: TileId, x: number, y: number): HTMLElement {
@@ -311,13 +320,13 @@ describe("DragService", () => {
 
 	describe("a whole meld", () => {
 		const RUN = ["r05a", "r06a", "r07a"];
-		const OTHER = new DOMRect(200, 200, 128, 50);
+		const OTHER = ["b05a", "b06a", "b07a"];
 		let line: HTMLElement;
 
 		beforeEach(() => {
 			line = document.createElement("button");
 			line.setPointerCapture = vi.fn();
-			zone(table, OTHER, { kind: "meld", meld: 4 });
+			addMeld(4, OTHER, 200, 200);
 			// Under the second tile.
 			drag.pressMeld(2, RUN, line, event("pointerdown", 84, 155));
 		});
@@ -333,7 +342,7 @@ describe("DragService", () => {
 		it("joins another meld", () => {
 			move(260, 225);
 			frame();
-			const target = { kind: "meld", meld: 4, index: 0 };
+			const target = { kind: "meld", meld: 4, index: 1 };
 			expect(drag.target()).toEqual(target);
 			up(260, 225);
 			expect(place).toHaveBeenCalledExactlyOnceWith(RUN, target);
@@ -351,6 +360,17 @@ describe("DragService", () => {
 			up(x, y);
 			expect(place).not.toHaveBeenCalled();
 			expect(release).toHaveBeenCalledExactlyOnceWith(expect.any(Map), false);
+		});
+
+		it("doesn't jump to a neighbour from over itself", () => {
+			addMeld(5, ["k05a", "k06a", "k07a"], 164, 100);
+			// Over its own last tile, and in the band of the neighbour.
+			move(146, 125);
+			frame();
+			expect(drag.target()).toBeNull();
+			move(158, 125);
+			frame();
+			expect(drag.target()).toEqual({ kind: "meld", meld: 5, index: 0 });
 		});
 
 		it("doesn't lift when one of its tiles is locked", () => {
@@ -510,6 +530,112 @@ describe("DragService", () => {
 		});
 	});
 
+	describe.each(["mouse", "touch", "pen"])("a drop near a meld with a %s", (pointerType) => {
+		const init = { pointerType };
+
+		function dropAt(x: number, y: number): void {
+			press("k01a", init);
+			move(x, y, init);
+			frame();
+			const target = drag.target();
+			up(x, y, init);
+			expect(place).toHaveBeenCalledExactlyOnceWith(["k01a"], target);
+		}
+
+		it.each([
+			["left of it", 5, 125, 0],
+			["left of the middle of its first tile", 38, 125, 0],
+			["right of it", 185, 125, 3],
+			["above its start", 25, 80, 0],
+			["above its end", 140, 80, 3],
+			["below its middle", 90, 170, 2],
+		])("joins it from %s", (_, x, y, index) => {
+			dropAt(x, y);
+			expect(place.mock.calls[0][1]).toEqual({ kind: "meld", meld: 2, index });
+		});
+
+		it.each([
+			["right of the band", 195, 125],
+			["above the band", 100, 70],
+			["below the band", 100, 180],
+			["far from every meld", 300, 250],
+		])("starts a new meld from %s", (_, x, y) => {
+			dropAt(x, y);
+			expect(place.mock.calls[0][1]).toEqual({ kind: "newMeld" });
+		});
+
+		it.each<[number, DropTarget]>([
+			[155, { kind: "meld", meld: 2, index: 3 }],
+			[157, { kind: "meld", meld: 5, index: 0 }],
+		])("joins the nearer of two melds at x = %i", (x, target) => {
+			addMeld(5, ["k05a", "k06a", "k07a"], 164, 100);
+			dropAt(x, 125);
+			expect(place.mock.calls[0][1]).toEqual(target);
+		});
+	});
+
+	it("prefers the new-meld slot to the band of a meld above it", () => {
+		addMeld(5, ["k05a", "k06a", "k07a"], 200, 34);
+		press("k01a");
+		move(210, 95);
+		frame();
+		expect(drag.target()).toEqual({ kind: "meld", meld: 5, index: 0 });
+		move(210, 105);
+		frame();
+		expect(drag.target()).toEqual({ kind: "newMeld" });
+	});
+
+	describe("past the edge of the table", () => {
+		beforeEach(() => {
+			removeZones.forEach((remove) => remove());
+			document.body.replaceChildren();
+			table = box(document.body, new DOMRect(100, 60, 400, 240));
+			drag.registerScroller(table);
+			addMeld(0, ["r05a", "r06a", "r07a"], 116, 76);
+			rack = zone(document.body, new DOMRect(0, 320, 600, 60), { kind: "rack" });
+			tile(rack, "k01a", 20, 325);
+			press("k01a");
+		});
+
+		function targetAt(x: number, y: number): DropTarget | null {
+			move(x, y);
+			frame();
+			return drag.target();
+		}
+
+		it.each([
+			["above", 126, 55],
+			["left of", 98, 100],
+		])("joins a meld from just %s the table", (_, x, y) => {
+			const target: DropTarget = { kind: "meld", meld: 0, index: 0 };
+			expect(targetAt(x, y)).toEqual(target);
+			up(x, y);
+			expect(place).toHaveBeenCalledExactlyOnceWith(["k01a"], target);
+		});
+
+		it.each([
+			["above", 126, 45],
+			["left of", 90, 100],
+		])("flies back from %s the table and every band", (_, x, y) => {
+			expect(targetAt(x, y)).toBeNull();
+			up(x, y);
+			expect(place).not.toHaveBeenCalled();
+			expect(release).toHaveBeenCalledExactlyOnceWith(expect.any(Map), false);
+		});
+
+		it("joins a meld between the table and the rack, but not over the rack", () => {
+			addMeld(1, ["b05a", "b06a", "b07a"], 116, 248);
+			expect(targetAt(126, 310)).toEqual({ kind: "meld", meld: 1, index: 0 });
+			expect(targetAt(126, 321)?.kind).toBe("rack");
+		});
+
+		it("doesn't join a meld that is scrolled out", () => {
+			addMeld(1, ["b05a", "b06a", "b07a"], 300, 5);
+			expect(targetAt(310, 58)).toBeNull();
+			expect(targetAt(310, 65)).toEqual({ kind: "newMeld" });
+		});
+	});
+
 	describe("the keyboard", () => {
 		it("shows where the tiles would land, and leaves them in their places", () => {
 			drag.carry(["k01a"], { kind: "meld", meld: 2, index: 3 });
@@ -543,10 +669,10 @@ describe("DragService", () => {
 
 		it("flies back from anywhere else", () => {
 			press("k01a");
-			move(200, 30);
+			move(450, 100);
 			frame();
 			expect(drag.target()).toBeNull();
-			up(200, 30);
+			up(450, 100);
 			expect(place).not.toHaveBeenCalled();
 			expectFlight("k01a");
 		});
@@ -640,6 +766,7 @@ describe("DragService", () => {
 			for (const [x, y] of [
 				[100, 125],
 				[260, 125],
+				[300, 250],
 			]) {
 				move(x, y);
 				frame();
@@ -759,7 +886,7 @@ describe("DragService", () => {
 
 		it("leave out what is scrolled out of the table", () => {
 			// This meld is behind the rack, and the rack is what the player sees.
-			zone(table, new DOMRect(200, 310, 130, 50), { kind: "meld", meld: 5 });
+			addMeld(5, ["k05a", "k06a", "k07a"], 200, 310);
 			press("k01a");
 			move(260, 315);
 			frame();
@@ -834,7 +961,7 @@ describe("DragService", () => {
 
 		it.each<[string, () => void]>([
 			["a drop", () => up(260, 125)],
-			["a release elsewhere", () => up(200, 30)],
+			["a release elsewhere", () => up(450, 100)],
 			["pointercancel", () => window.dispatchEvent(event("pointercancel", 0, 0))],
 			[
 				"Escape and the release",

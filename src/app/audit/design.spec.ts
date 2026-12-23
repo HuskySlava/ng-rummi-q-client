@@ -57,6 +57,11 @@ const EXCEPTIONS = {
 			reason: "On a wide screen the shelf is in the middle, under the table.",
 		},
 		{
+			file: "src/app/pages/game-page/game-table/game-table.css",
+			value: "var(--tile-w)",
+			reason: "DESIGN.md: a meld takes a drop up to one tile from its end, so the next place is after that.",
+		},
+		{
 			file: "src/app/pages/game-page/tile-rack/tile-rack.css",
 			value: "var(--break-gap)",
 			reason: "The gap between the sets of a sorted rack shrinks when there is no room.",

@@ -82,6 +82,11 @@
 	}
 }
 
+/* While tiles are held, only the meld that would take them is marked. */
+:host-context(.rq-dragging) .line::before {
+	opacity: 0;
+}
+
 /* Over the gap in question. In the middle of the tiles, so the table never cuts it off. */
 .split-here {
 	position: absolute;

@@ -74,7 +74,7 @@ So the client never treats its own check as the last word. The server checks the
 
 Four parts work together on the game page.
 
-1. **`DragService`** follows the pointer. The `rqDraggable` directive registers tiles, and `rqDropZone` registers the places that take them. The real tile stays where it is: `rq-drag-layer` shows copies at the pointer. On a drop the service calls `GameStore.place`.
+1. **`DragService`** follows the pointer. The `rqDraggable` directive registers tiles, and `rqDropZone` registers the places that take them. The real tile stays where it is: `rq-drag-layer` shows copies at the pointer. A meld takes a drop in a band around its tiles, which `meldPlaces` works out, and free space on the table means a new meld. On a drop the service calls `GameStore.place`.
 2. **`GameMotion`** turns changes into motion. The store runs each of the player's changes through the function that `GameMotion` gave to `wrapChanges`. For a new state of the server, `cuesFor` compares it with the last one and says what happened: a deal, a draw, a play or a new turn.
 3. **`MotionService`** does the FLIP. `flip` measures the elements, runs the change, and after the next render measures again. Then each element moves from its old box to its new one with `transform`. After a drop, `GameMotion.release` gives the box at the pointer as the start.
 4. **`GameSounds`** decides which sound belongs to what. `GameMotion` tells it when a tile lands, so a drop is heard when it is seen. `SoundService` plays the notes and vibrates.
