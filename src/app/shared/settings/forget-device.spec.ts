@@ -97,6 +97,38 @@ describe("ForgetDevice", () => {
 		expect(stores).toBe(6);
 	});
 
+	it("knows every key in the sources, also of what is only read", async () => {
+		const files = [...(await listFiles("src/app")), ...(await listFiles("public"))].filter(
+			(path) => /\.[jt]s$/.test(path) && !/\.spec\.ts$|\/testing\//.test(path),
+		);
+		const keys: string[] = [];
+		for (const path of files) {
+			const code = await readText(path);
+			const uses = code.matchAll(/\b(?:getItem|setItem|removeItem)\(\s*([^,)]+)/g);
+			for (const [, argument] of uses) {
+				if (argument === "STORAGE_KEY") {
+					keys.push(/\bSTORAGE_KEY = "([^"]+)"/.exec(code)?.[1] ?? `${path}: no key`);
+				} else if (argument.startsWith("storageKey(")) {
+					keys.push(/function storageKey[^`]*`([^`]+)`/.exec(code)?.[1] ?? path);
+				} else if (/^"[^"]+"$/.test(argument)) {
+					keys.push(argument.slice(1, -1));
+				} else if (argument !== "key" || !path.endsWith("/forget-device.ts")) {
+					keys.push(`${path}: ${argument}`);
+				}
+			}
+			// The other ways to store something.
+			expect(code, path).not.toMatch(/indexedDB|\.cookie\b|caches\.open|Storage\[/);
+		}
+		expect([...new Set(keys)].sort()).toEqual([
+			"rq-coach",
+			"rq-last-game",
+			"rq-rack-${code}",
+			"rq-theme",
+			"rummi-q.player",
+			"rummi-q.settings",
+		]);
+	});
+
 	it("leaves an open lobby, then closes the connection", () => {
 		socket.status.set("open");
 		forget();

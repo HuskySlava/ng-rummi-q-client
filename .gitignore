@@ -38,6 +38,11 @@ testem.log
 /typings
 __screenshots__/
 
+# Settings and keys of a deployment
+.env
+*.pem
+*.key
+
 # System files
 .DS_Store
 Thumbs.db

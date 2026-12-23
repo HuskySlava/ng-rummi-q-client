@@ -16,6 +16,8 @@ You can play against bots, or create a game and send its link to friends. The ap
 
 This starts Redis, the server and the client. If the server is in another folder, set `SERVER_CONTEXT` to its path, such as `SERVER_CONTEXT=../go-rummi-q-server docker compose up --build`.
 
+This is for your own computer. To put the game on the internet, follow the [deploy notes](docs/DEPLOY.md).
+
 ### For development
 
 1. Start the server from `go-rummi-q-server`. `proxy.conf.json` sends every call to `/api` on to `http://localhost:3000`.
@@ -97,5 +99,7 @@ For developers:
 - [Design](docs/DESIGN.md): how it looks, moves and sounds
 - [Protocol](docs/PROTOCOL.md): the contract with the server
 - [Security](docs/SECURITY.md): what the client protects and what it doesn't
+- [Deploying](docs/DEPLOY.md): a VPS behind Cloudflare, step by step
+- [Security audit](docs/AUDIT.md): what was checked before the first deployment, and what is left open
 - [Changelog](CHANGELOG.md): what each version brought
 - [CLAUDE.md](CLAUDE.md): layout and conventions, in short

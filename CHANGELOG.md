@@ -44,8 +44,10 @@ The first version.
 - Names of players are always shown as text.
 - Messages of the server are checked before they are used.
 - "Forget me on this device" removes everything that the app stored in the browser.
+- A strict content policy: only our own scripts and styles run, and the page connects only to its own host.
 
 ### Running it
 
 - One command starts Redis, the server and the client with Docker.
+- Settings and notes to run it on a VPS behind Cloudflare, where each player keeps their own limits.
 - The app can be installed on phones and computers.

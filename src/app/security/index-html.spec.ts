@@ -2,7 +2,7 @@ import { listFiles, readText } from "../shared/testing/files";
 
 const POLICY =
 	"default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; " +
-	"img-src 'self' data:; connect-src 'self' ws: wss:; object-src 'none'; base-uri 'self'; " +
+	"img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'; " +
 	"form-action 'none'";
 
 describe("index.html", () => {
@@ -36,6 +36,26 @@ describe("index.html", () => {
 			expect(files).toContain(`public${script.getAttribute("src")}`);
 			expect(script.getAttributeNames()).toEqual(["src"]);
 		}
+	});
+
+	it("has the place for the nonce of the styles, which nginx fills in", async () => {
+		expect(page.querySelector("app-root")?.getAttribute("ngCspNonce")).toBe("__CSP_NONCE__");
+		expect(await readText("docker/nginx.conf.template")).toContain(
+			'sub_filter "__CSP_NONCE__" "$request_id";',
+		);
+	});
+
+	it("is shipped without comments and source maps", async () => {
+		const served = ["src/index.html", ...(await listFiles("public"))];
+		expect(served.length).toBeGreaterThan(4);
+		for (const file of served) {
+			expect(await readText(file), file).not.toMatch(/<!--|\/\*|(^|\s)\/\//);
+		}
+		const { projects } = JSON.parse(await readText("angular.json"));
+		const [project] = Object.values<{
+			architect: { build: { configurations: { production: { sourceMap: unknown } } } };
+		}>(projects);
+		expect(project.architect.build.configurations.production.sourceMap).toBe(false);
 	});
 
 	it("has no inline handler, and the build adds none", async () => {

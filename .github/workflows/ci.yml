@@ -3,17 +3,19 @@ name: CI
 on:
   pull_request:
   push:
-    branches: [main]
+  schedule:
+    - cron: "17 5 * * 1"
 
 permissions:
   contents: read
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
   test:
+    if: github.event_name == 'pull_request' || (github.event_name == 'push' && github.ref == 'refs/heads/main')
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -28,7 +30,19 @@ jobs:
       - run: npm test -- --watch=false
       - run: npm run build
 
+  # On every push and once a week: a hole can become known without a change here.
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+      - run: npm audit --omit=dev --audit-level=high
+
   docker:
+    if: github.event_name == 'pull_request' || (github.event_name == 'push' && github.ref == 'refs/heads/main')
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -38,5 +52,8 @@ jobs:
         with:
           context: .
           push: false
+          load: true
+          tags: rummi-q-client:check
           cache-from: type=gha
           cache-to: type=gha,mode=max
+      - run: sh docker/check-image.sh rummi-q-client:check

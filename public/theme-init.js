@@ -1,5 +1,3 @@
-// Applies the saved settings before the first paint. ThemeService and SettingsService use the same
-// keys. It is a file of its own because the content policy of the page blocks inline scripts.
 try {
 	var theme = localStorage.getItem("rq-theme");
 	if (theme === "light" || theme === "dark") {

@@ -1,0 +1,56 @@
+# The entrypoint of the image sources this before it fills in the nginx template. Plain POSIX sh.
+#
+# In:  TRUSTED_PROXIES  addresses and ranges of the proxies in front, split by commas or spaces
+#      TLS_DIR          a folder with cert.pem and key.pem, or empty for no TLS here
+# Out: REAL_IP_RANGES, TRUSTED_RANGES, TLS_LISTEN
+
+rq_refuse() {
+	echo "16-trusted-proxies: $1" >&2
+	exit 1
+}
+
+# Only an address with an optional prefix. A prefix of 0 would trust everyone.
+rq_is_range() {
+	rq_octet='(25[0-5]|2[0-4][0-9]|1[0-9][0-9]|[1-9]?[0-9])'
+	rq_group='[0-9a-fA-F]{1,4}'
+	rq_v4="$rq_octet(\\.$rq_octet){3}(/([1-9]|[12][0-9]|3[0-2]))?"
+	rq_full="($rq_group:){7}$rq_group"
+	rq_short="($rq_group(:$rq_group){0,6})?::($rq_group(:$rq_group){0,6})?"
+	rq_v6="($rq_full|$rq_short)(/([1-9]|[1-9][0-9]|1[01][0-9]|12[0-8]))?"
+	printf '%s\n' "$1" | grep -Eq "^($rq_v4|$rq_v6)\$"
+}
+
+# Prints one line for each range: $1, the range, $2. The body is a subshell, so the changes to the
+# shell end with it.
+rq_lines() (
+	set -f
+	IFS=$(printf ', \t\r\v\f\n.')
+	IFS=${IFS%.}
+	for range in ${TRUSTED_PROXIES:-}; do
+		[ -n "$range" ] || continue
+		rq_is_range "$range" || rq_refuse "TRUSTED_PROXIES has a value that is no range: $range"
+		printf '%s%s%s\n' "$1" "$range" "$2"
+	done
+)
+
+REAL_IP_RANGES=$(rq_lines 'set_real_ip_from ' ';') || exit 1
+TRUSTED_RANGES=$(rq_lines '' ' 1;') || exit 1
+
+TLS_LISTEN=
+if [ -n "${TLS_DIR:-}" ]; then
+	case $TLS_DIR in
+		*[!A-Za-z0-9/_.-]*) rq_refuse "TLS_DIR has a character that isn't allowed" ;;
+		/*) ;;
+		*) rq_refuse "TLS_DIR must be an absolute path" ;;
+	esac
+	for rq_file in cert.pem key.pem; do
+		[ -f "$TLS_DIR/$rq_file" ] && [ -r "$TLS_DIR/$rq_file" ] ||
+			rq_refuse "can't read $TLS_DIR/$rq_file"
+	done
+	TLS_LISTEN="listen 8443 ssl;
+	ssl_certificate $TLS_DIR/cert.pem;
+	ssl_certificate_key $TLS_DIR/key.pem;
+	ssl_protocols TLSv1.2 TLSv1.3;"
+fi
+
+export REAL_IP_RANGES TRUSTED_RANGES TLS_LISTEN

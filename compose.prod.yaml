@@ -1,0 +1,43 @@
+# For the VPS behind Cloudflare, on top of compose.yaml. docs/DEPLOY.md has all steps.
+#   docker compose -f compose.yaml -f compose.prod.yaml up -d --build
+# Needs Docker Compose 2.24.4 or newer, for `!override`.
+#
+# These come from a file `.env` next to this one, which is never committed:
+#   RQ_DOMAIN        the domain of the game, without https://
+#   TRUSTED_PROXIES  who may say what the address of a player is, as ranges split by commas.
+#                    With a Cloudflare Tunnel: 172.30.58.1, the gateway of the network below.
+#                    With an open port: the ranges on https://www.cloudflare.com/ips/. They change,
+#                    so they aren't written here.
+
+services:
+  redis:
+    # The server needs a policy that removes only what has an end date.
+    command: ["redis-server", "--maxmemory", "128mb", "--maxmemory-policy", "volatile-lru"]
+    restart: unless-stopped
+    logging: &logging
+      driver: json-file
+      options:
+        max-size: 10m
+        max-file: "5"
+
+  server:
+    environment:
+      RQ_ALLOWED_ORIGINS: https://${RQ_DOMAIN:?Set RQ_DOMAIN in .env}
+    restart: unless-stopped
+    logging: *logging
+
+  client:
+    # Without `!override` the port of compose.yaml would stay open too.
+    ports: !override ["127.0.0.1:8080:8080"]
+    environment:
+      TRUSTED_PROXIES: ${TRUSTED_PROXIES:?Set TRUSTED_PROXIES in .env}
+    restart: unless-stopped
+    logging: *logging
+
+networks:
+  # Fixed, because a tunnel on the VPS reaches nginx from the gateway of this network.
+  game:
+    ipam:
+      config:
+        - subnet: 172.30.58.0/24
+          gateway: 172.30.58.1
