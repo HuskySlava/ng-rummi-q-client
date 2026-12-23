@@ -101,6 +101,22 @@
 		forced-color-adjust: none;
 	}
 
+	/* The answers of a choice, and the switch for the sound. */
+	rq-choice .track[class],
+	rq-sound-button .track[class] {
+		border: var(--line-w) solid CanvasText;
+	}
+
+	rq-choice .thumb[class],
+	rq-sound-button .thumb[class] {
+		outline: var(--ring-w) solid Highlight;
+	}
+
+	/* The input that has the focus isn't seen, so its segment shows it. */
+	rq-choice .radio[class]:focus-visible + .segment[class] {
+		outline-color: Highlight;
+	}
+
 	/* Where the table ends and the rack begins. */
 	.shelf .backing[class] {
 		border-top: var(--line-w) solid CanvasText;

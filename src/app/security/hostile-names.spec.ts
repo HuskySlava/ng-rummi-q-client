@@ -110,7 +110,11 @@ describe("a hostile name", () => {
 				{ provide: FRAMES, useValue: new FakeFrames().source },
 				{
 					provide: LayoutService,
-					useValue: { compact: signal(compact), orientation: signal("landscape") },
+					useValue: {
+						compact: signal(compact),
+						orientation: signal("landscape"),
+						touch: signal(false),
+					},
 				},
 			],
 		});

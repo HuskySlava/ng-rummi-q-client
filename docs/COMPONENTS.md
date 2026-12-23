@@ -23,7 +23,7 @@ Everything in `src/app/shared` that Angular creates. A spec checks that each one
 
 ### `Choice`
 
-`rq-choice`, in `ui/choice/choice.ts`. Lets the player pick one of a few answers, with native radio buttons. The answers are texts or numbers. Each is as wide as its words; the CSS variable `--choice-option-w` gives all of them one width, to get columns.
+`rq-choice`, in `ui/choice/choice.ts`. A segmented control: lets the player pick one of a few answers, side by side in one track. The answers are texts or numbers, and all have the same width. Four of them are two by two on a small screen. Native radio inputs are inside, unseen, so the arrow keys work. Home and End pick the first and the last answer.
 
 | Input | Type | Default |
 |---|---|---|
@@ -204,7 +204,7 @@ Everything in `src/app/shared` that Angular creates. A spec checks that each one
 
 ### `SoundButton`
 
-`rq-sound-button`, in `sound/sound-button/sound-button.ts`. A switch that turns sound and vibration on and off. It has no inputs and no outputs: it uses `SoundService`.
+`rq-sound-button`, in `sound/sound-button/sound-button.ts`. A switch that turns sound and vibration on and off, in the look of `Choice`. It has no inputs and no outputs: it uses `SoundService`.
 
 ```html
 <rq-sound-button />
@@ -436,12 +436,13 @@ inject(ThemeService).set("dark");
 
 ### `LayoutService`
 
-In `layout/layout.service.ts`. Tells the shape of the screen, for the few places where CSS isn't enough.
+In `layout/layout.service.ts`. Tells the shape of the screen and whether it takes touch, where CSS isn't enough.
 
 | Member | What it is |
 |---|---|
 | `compact()` | Whether the screen is less than 600 px wide |
 | `orientation()` | `"portrait"` or `"landscape"` |
+| `touch()` | Whether the device has a touch screen, also next to a mouse |
 
 ```ts
 const columns = computed(() => (this.layout.compact() ? 1 : 2));

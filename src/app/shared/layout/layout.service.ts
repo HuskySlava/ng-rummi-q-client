@@ -13,8 +13,9 @@ export type Orientation = "portrait" | "landscape";
 
 const COMPACT = "(max-width: 599.98px)";
 const PORTRAIT = "(orientation: portrait)";
+const TOUCH = "(any-pointer: coarse)";
 
-/** Tells the shape of the screen, for the few places where CSS alone isn't enough. */
+/** Tells the shape of the screen and whether it takes touch, where CSS alone isn't enough. */
 @Injectable({ providedIn: "root" })
 export class LayoutService {
 	private readonly view = inject(DOCUMENT).defaultView;
@@ -27,6 +28,9 @@ export class LayoutService {
 	readonly orientation = computed((): Orientation =>
 		this.portrait() ? "portrait" : "landscape",
 	);
+
+	/** Whether a finger can press the screen, also when there is a mouse or a touchpad too. */
+	readonly touch = this.matches(TOUCH);
 
 	/** Follows a media query. `matchMedia` is missing where nothing is drawn, such as in specs. */
 	private matches(media: string): Signal<boolean> {

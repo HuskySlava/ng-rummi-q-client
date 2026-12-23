@@ -347,6 +347,25 @@ describe("WelcomePage", () => {
 			expect(timeGroup().compareDocumentPosition(buttons()[0]) & after).toBeTruthy();
 		});
 
+		it("is one track, which can be two by two", async () => {
+			await open();
+			const tracks = timeGroup().querySelectorAll(".track");
+			expect(tracks.length).toBe(1);
+			expect(tracks[0].classList).toContain("two-by-two");
+			expect(tracks[0].querySelectorAll("input").length).toBe(4);
+		});
+
+		it("still shows the choice while a request runs", async () => {
+			createLobby.mockReturnValue(deferred<LobbyCreated>().promise);
+			await open();
+			await pickTime("2 min");
+			await press("Create a game");
+			expect(timeGroup().disabled).toBe(true);
+			expect(chosenTime()).toEqual(["2 min"]);
+			expect(timeGroup().querySelector(".chosen")?.textContent).toBe("2 min");
+			expect(timeGroup().querySelector(".thumb")).not.toBeNull();
+		});
+
 		it.each(BUTTONS.flatMap((text) => TIMES.map((time) => [text, ...time] as const)))(
 			"%s sends %s as %s",
 			async (text, label, seconds) => {

@@ -1,6 +1,7 @@
 import { signal } from "@angular/core";
 import { ComponentFixture, TestBed } from "@angular/core/testing";
 import { SessionService } from "../../../shared/api/session.service";
+import { LayoutService } from "../../../shared/layout/layout.service";
 import { SoundService } from "../../../shared/sound/sound.service";
 import { fakeDialog } from "../../../shared/testing/fake-dialog";
 import { ThemeService } from "../../../shared/theme/theme-service";
@@ -12,7 +13,12 @@ describe("GameMenu", () => {
 	let element: HTMLElement;
 	let soundToggle: ReturnType<typeof vi.fn>;
 
-	beforeEach(() => fakeDialog());
+	const touch = signal(false);
+
+	beforeEach(() => {
+		touch.set(false);
+		fakeDialog();
+	});
 
 	async function render(canReset = true): Promise<void> {
 		const theme = { theme: signal("system"), set: vi.fn() };
@@ -21,6 +27,7 @@ describe("GameMenu", () => {
 			providers: [
 				{ provide: ThemeService, useValue: theme },
 				{ provide: SessionService, useValue: { player: signal(null) } },
+				{ provide: LayoutService, useValue: { touch } },
 				{ provide: SoundService, useValue: { on: signal(true), toggle: soundToggle } },
 			],
 		});
@@ -38,6 +45,8 @@ describe("GameMenu", () => {
 		[...element.querySelectorAll<HTMLElement>("#game-menu button, #game-menu a")].find(
 			(one) => one.textContent?.trim() === label,
 		);
+
+	const escape = () => panel()?.dispatchEvent(new Event("cancel", { cancelable: true }));
 
 	async function press(target: HTMLElement | null | undefined): Promise<void> {
 		target?.focus();
@@ -57,17 +66,38 @@ describe("GameMenu", () => {
 		expect(panel()?.contains(document.activeElement)).toBe(true);
 	});
 
-	it.each<[string, () => void]>([
-		["Escape", () => panel()?.dispatchEvent(new Event("cancel", { cancelable: true }))],
-		["its button", () => item("Close menu")?.click()],
-		["a click beside it", () => panel()?.click()],
-	])("closes with %s and gives the focus back", async (_, act) => {
+	it.each<[string, boolean, () => void]>([
+		["Escape", false, escape],
+		["Escape", true, escape],
+		["a click beside it", false, () => panel()?.click()],
+		["a click beside it", true, () => panel()?.click()],
+		["its button", true, () => item("Close menu")?.click()],
+	])("closes with %s (touch: %s) and gives the focus back", async (_, touches, act) => {
+		touch.set(touches);
 		await render();
 		await press(toggle());
 		act();
 		await fixture.whenStable();
 		expect(panel()).toBeNull();
 		expect(document.activeElement).toBe(toggle());
+	});
+
+	it("has a button to close it only for touch", async () => {
+		await render();
+		await press(toggle());
+		expect(item("Close menu")).toBeUndefined();
+		touch.set(true);
+		await fixture.whenStable();
+		expect(item("Close menu")).toBeDefined();
+	});
+
+	it("has a line between the actions of the turn and the rest", async () => {
+		await render();
+		await press(toggle());
+		const lines = panel()!.querySelectorAll("hr");
+		expect(lines.length).toBe(1);
+		expect(lines[0].previousElementSibling).toBe(item("Reset"));
+		expect(lines[0].nextElementSibling?.querySelector('[role="switch"]')).not.toBeNull();
 	});
 
 	it("shows every key, and does what it does", async () => {
@@ -85,7 +115,9 @@ describe("GameMenu", () => {
 			["Hint", "H"],
 			["Clear selection", "Esc"],
 		]);
-		await press(item("Close menu"));
+		escape();
+		await fixture.whenStable();
+		expect(panel()).toBeNull();
 		for (let i = 0; i < all.length; i++) {
 			await press(toggle());
 			await press(rows()[i]);

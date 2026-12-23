@@ -70,6 +70,7 @@ describe("GamePage", () => {
 	const tileSize = signal("auto");
 	const compact = signal(false);
 	const orientation = signal<Orientation>("landscape");
+	const touch = signal(false);
 
 	beforeAll(async () => {
 		playing = await playingExample();
@@ -81,6 +82,7 @@ describe("GamePage", () => {
 		motion.set("on");
 		compact.set(false);
 		orientation.set("landscape");
+		touch.set(false);
 		canvas = new FakeConfettiCanvas();
 		frames = new FakeFrames();
 		socket = new FakeGameSocket();
@@ -125,7 +127,7 @@ describe("GamePage", () => {
 				{ provide: SettingsService, useValue: { motion, sound: signal(false), tileSize } },
 				{ provide: ConfettiCanvas, useValue: canvas },
 				{ provide: FRAMES, useValue: frames.source },
-				{ provide: LayoutService, useValue: { compact, orientation } },
+				{ provide: LayoutService, useValue: { compact, orientation, touch } },
 				speech.provider,
 			],
 		});
@@ -346,6 +348,7 @@ describe("GamePage", () => {
 		});
 
 		it("hides under a dialog, without a connection and when it isn't my turn", async () => {
+			touch.set(true);
 			await openFirst();
 			await click(button("Menu"));
 			expect(tip()).toBeUndefined();
