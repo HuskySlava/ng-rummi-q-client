@@ -1,4 +1,5 @@
 import { TestBed } from "@angular/core/testing";
+import { readText } from "../../../shared/testing/files";
 import { GameTable } from "./game-table";
 
 describe("GameTable", () => {
@@ -110,5 +111,33 @@ describe("GameTable", () => {
 		await render({ table: TABLE, editable: false, selection: new Set(["r01a"]) });
 		expect(element.querySelector("button")).toBeNull();
 		expect(element.querySelectorAll("rq-tile").length).toBe(4);
+	});
+
+	describe("the surface", () => {
+		let css: string;
+
+		beforeAll(async () => {
+			css = await readText("src/app/pages/game-page/game-table/game-table.css");
+		});
+
+		it("has a light in the middle and a line at the top and the bottom", () => {
+			const host = /^:host \{([^}]*)\}/m.exec(css)?.[1];
+			expect(host).toContain("background-color: var(--table);");
+			expect(host).toMatch(/radial-gradient\([^;]*var\(--table-light\), var\(--table\)/);
+			expect(host?.match(/inset [^;,]*var\(--table-edge\)/g)?.length).toBe(2);
+		});
+
+		it("holds the first row a third of the way down, until the melds need the room", () => {
+			expect(css).toMatch(/^:host::before \{\s*content: "";\s*flex: 0 1 33\.333%;/m);
+			expect(css).toMatch(/^\.melds \{[^}]*\sflex: none;/m);
+			expect(css).toMatch(/^\.empty \{[^}]*\sflex: none;/m);
+		});
+
+		it("has the melds in the middle of a column", () => {
+			const melds = /^\.melds \{([^}]*)\}/m.exec(css)?.[1];
+			expect(melds).toContain("justify-content: center;");
+			expect(melds).toContain("align-self: center;");
+			expect(melds).toContain("max-width: var(--table-max);");
+		});
 	});
 });

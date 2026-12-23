@@ -31,6 +31,8 @@
 	--shadow-1: 0 1px 2px rgb(0 0 0 / 0.12);
 	--shadow-2: 0 6px 16px rgb(0 0 0 / 0.16);
 	--shadow-3: 0 18px 40px rgb(0 0 0 / 0.28);
+	/* Falls upwards, from the shelf onto the table. */
+	--shadow-up: 0 -6px 16px rgb(0 0 0 / 0.16);
 
 	--t-fast: 120ms;
 	--t-base: 220ms;
@@ -65,7 +67,7 @@
 	/* The widest a single column, a page of content, and the table may grow. */
 	--width-column: 420px;
 	--width-page: 900px;
-	--table-max: 1100px;
+	--table-max: 1200px;
 
 	/* What the notch, the round corners and the home bar cover. */
 	--safe-top: env(safe-area-inset-top, 0px);
@@ -141,6 +143,9 @@ html[data-theme="light"],
 	--surface: #ffffff;
 	--surface-2: #e9e9ed;
 	--table: #e4e6ea;
+	--table-light: #eff1f4;
+	--table-edge: #c9ccd3;
+	--shelf-edge: #ffffff;
 	--text: #111114;
 	--text-2: #5c5c66;
 	--line: #d6d6dc;
@@ -149,7 +154,7 @@ html[data-theme="light"],
 	--good: #0a7640;
 	--bad: #c4262e;
 	--tile-face: #fbf8f1;
-	--tile-edge: #d9d3c4;
+	--tile-edge: #857e6e;
 	--tile-red: #c8102e;
 	--tile-blue: #0b5fd6;
 	--tile-black: #17171a;
@@ -164,6 +169,9 @@ html[data-theme="light"],
 		--surface: #1a1a1e;
 		--surface-2: #25252b;
 		--table: #15161a;
+		--table-light: #1f2127;
+		--table-edge: #2e3038;
+		--shelf-edge: #3a3a43;
 		--text: #f4f4f6;
 		--text-2: #a0a0ab;
 		--line: #33333b;
@@ -187,6 +195,9 @@ html[data-theme="dark"],
 	--surface: #1a1a1e;
 	--surface-2: #25252b;
 	--table: #15161a;
+	--table-light: #1f2127;
+	--table-edge: #2e3038;
+	--shelf-edge: #3a3a43;
 	--text: #f4f4f6;
 	--text-2: #a0a0ab;
 	--line: #33333b;

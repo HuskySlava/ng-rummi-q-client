@@ -38,6 +38,17 @@ const GROUP = ["b11a", "k11a", "j1"];
 @Component({ template: "" })
 class Blank {}
 
+describe("the styles of the game page", () => {
+	it("have a table from edge to edge, and a shelf that rises from it", async () => {
+		const css = await readText("src/app/pages/game-page/game-page.css");
+		const table = /^\.table \{([^}]*)\}/m.exec(css)?.[1];
+		expect(table).toContain("overflow-y: auto;");
+		expect(table).not.toMatch(/max-width|align-self/);
+		const backing = /^\.backing \{([^}]*)\}/m.exec(css)?.[1];
+		expect(backing).toMatch(/box-shadow:[^;]*var\(--shelf-edge\),\s*var\(--shadow-up\);/);
+	});
+});
+
 describe("GamePage", () => {
 	let playing: StateMessage;
 	let finished: StateMessage;

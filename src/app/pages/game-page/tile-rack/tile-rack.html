@@ -1,5 +1,6 @@
 <!-- An application, or a screen reader would keep the arrow keys for itself. -->
 <div
+	#content
 	role="application"
 	[attr.aria-label]="words.yourTiles"
 	aria-describedby="keys-help"
@@ -7,6 +8,8 @@
 >
 	<ul
 		class="rows"
+		[class.two-rows]="rows().length > 1"
+		[class.three-rows]="rows().length > 2"
 		role="list"
 		[attr.aria-label]="name()"
 		[style.--rack-cols]="columns()"
@@ -15,6 +18,7 @@
 		@for (tile of rack(); track tile.id) {
 			<li
 				class="slot"
+				[style.order]="tile.row * 2"
 				[class.break]="tile.afterBreak"
 				[class.before-break]="tile.beforeBreak"
 				[class.rq-line-before]="zone?.lineBefore(tile.index)"

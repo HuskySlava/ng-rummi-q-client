@@ -50,6 +50,15 @@ describe("nearestGap", () => {
 		expect(nearestGap(tiles(5, 3), { x, y })).toBe(gap);
 	});
 
+	it.each([
+		["the end of the first row", 900, 25, 7, { start: 0, end: 7 }],
+		["the start of the second row", 0, 85, 7, { start: 7, end: 14 }],
+		["the second place of the second row", 42, 85, 8, { start: 7, end: 14 }],
+	])("finds %s of two even rows", (_, x, y, gap, row) => {
+		expect(nearestGap(tiles(14, 7), { x, y })).toBe(gap);
+		expect(nearestRow(tiles(14, 7), { x, y })).toEqual(row);
+	});
+
 	it("is 0 in an empty list", () => {
 		expect(nearestGap([], { x: 100, y: 100 })).toBe(0);
 	});

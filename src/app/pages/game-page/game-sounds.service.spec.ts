@@ -142,7 +142,10 @@ describe("GameSounds", () => {
 				{ provide: ConfettiCanvas, useValue: new FakeConfettiCanvas() },
 				{ provide: FRAMES, useValue: new FakeFrames().source },
 				{ provide: AudioEngine, useValue: engine },
-				{ provide: SettingsService, useValue: { motion, sound } },
+				{
+					provide: SettingsService,
+					useValue: { motion, sound, tileSize: signal("auto") },
+				},
 				{ provide: GameSocket, useValue: socket },
 				{ provide: LobbyApi, useValue: { lobbyInfo: () => Promise.resolve() } },
 				{ provide: SessionService, useValue: { forget: () => undefined } },

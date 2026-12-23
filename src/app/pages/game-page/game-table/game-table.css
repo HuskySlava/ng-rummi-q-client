@@ -1,15 +1,35 @@
+/*
+ * A soft light in the middle, and a fine line where the table meets the bar and the shelf. They
+ * belong to the element that scrolls, so they stay still while the melds move.
+ */
 :host {
-	display: block;
+	display: flex;
+	flex-direction: column;
 	padding: var(--space-16) calc(var(--space-16) + var(--safe-right)) var(--space-16)
 		calc(var(--space-16) + var(--safe-left));
 	background-color: var(--table);
+	background-image: radial-gradient(ellipse at center, var(--table-light), var(--table) 75%);
+	box-shadow:
+		inset 0 var(--line-w) 0 var(--table-edge),
+		inset 0 calc(var(--line-w) * -1) 0 var(--table-edge);
+}
+
+/* Holds the first row a third of the way down. It gives way when the melds need the room. */
+:host::before {
+	content: "";
+	flex: 0 1 33.333%;
 }
 
 .melds {
 	display: flex;
+	flex: none;
 	flex-wrap: wrap;
 	align-items: flex-start;
+	align-self: center;
+	justify-content: center;
 	gap: var(--space-16);
+	width: 100%;
+	max-width: var(--table-max);
 }
 
 /* No boxes, so the melds and the place for a new one wrap together. */
@@ -23,6 +43,7 @@
 }
 
 .empty {
+	flex: none;
 	padding: var(--space-24) 0;
 	color: var(--text-2);
 	text-align: center;
@@ -63,11 +84,6 @@ button.new-meld.rq-drop-active {
 
 :host-context([data-motion="reduced"]) button.new-meld.rq-drop-active {
 	transform: none;
-}
-
-/* In the middle when it is alone. */
-.new-meld:only-child {
-	margin: 0 auto;
 }
 
 @media (hover: hover) {

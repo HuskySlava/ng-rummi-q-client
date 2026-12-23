@@ -1,7 +1,10 @@
-import { signal } from "@angular/core";
+import { afterNextRender, Injector, signal } from "@angular/core";
 import { ComponentFixture, TestBed } from "@angular/core/testing";
 import { LayoutService, type Orientation } from "../../../shared/layout/layout.service";
+import { rackRows } from "../../../shared/layout/tile-width";
 import { ALL_TILE_IDS } from "../../../shared/models/tile";
+import { SettingsService } from "../../../shared/services/settings.service";
+import { fakeStorage } from "../../../shared/testing/fake-storage";
 import { readText } from "../../../shared/testing/files";
 import { TileRack } from "./tile-rack";
 
@@ -92,6 +95,117 @@ describe("TileRack", () => {
 		expect(tilesWith(".before-break")).toEqual([tiles[2], tiles[6], tiles[11]]);
 		// No row of seven has all three.
 		expect(style("--rack-breaks")).toBe(2);
+	});
+
+	describe("the rows", () => {
+		let width: number;
+
+		beforeEach(() => {
+			vi.stubGlobal("localStorage", fakeStorage(new Map()));
+			vi.spyOn(Element.prototype, "clientWidth", "get").mockImplementation(() => width);
+		});
+
+		afterEach(() => {
+			vi.restoreAllMocks();
+			vi.unstubAllGlobals();
+			document.documentElement.removeAttribute("data-tile-size");
+		});
+
+		/** The rack before its first render, on a screen with this room and this largest tile. */
+		function create(tiles: readonly string[], room: number, maxTile: number): void {
+			width = room;
+			fixture = TestBed.createComponent(TileRack);
+			element = fixture.nativeElement as HTMLElement;
+			element.style.setProperty("--tile-max", `${maxTile}px`);
+			fixture.componentRef.setInput("tiles", tiles);
+		}
+
+		const slots = () => [...element.querySelectorAll<HTMLElement>(".slot")];
+		/** How many slots have each order: 0 for the first row, then 2, then 4. */
+		const rows = () => {
+			const orders = slots().map((slot) => Number(slot.style.order));
+			expect(orders).toEqual([...orders].sort((a, b) => a - b));
+			return [0, 2, 4]
+				.map((order) => orders.filter((one) => one === order).length)
+				.filter((length) => length > 0);
+		};
+		const breaks = () => {
+			const list = element.querySelector(".rows")?.classList;
+			return ["two-rows", "three-rows"].filter((name) => list?.contains(name)).length;
+		};
+
+		it.each<[number, number, Orientation]>([
+			[344, 36, "portrait"],
+			[568, 36, "landscape"],
+			[736, 44, "portrait"],
+			[780, 56, "landscape"],
+			[880, 56, "landscape"],
+		])("are even in %i px with tiles of %i px, %s", async (room, maxTile, way) => {
+			orientation.set(way);
+			create([], room, maxTile);
+			for (let count = 1; count <= 30; count++) {
+				const tiles = ALL_TILE_IDS.slice(0, count);
+				fixture.componentRef.setInput("tiles", tiles);
+				await fixture.whenStable();
+				const expected = rackRows(count, room, way === "landscape" ? 2 : 3, maxTile);
+				expect(rows()).toEqual(expected);
+				expect(breaks()).toBe(expected.length - 1);
+				expect(style("--rack-cols")).toBe(Math.max(7, expected[0]));
+				expect(tilesWith(".slot")).toEqual(tiles);
+			}
+		});
+
+		it("follow the size of the window and of the tiles", async () => {
+			create(ALL_TILE_IDS.slice(0, 14), 880, 56);
+			await fixture.whenStable();
+			expect(rows()).toEqual([14]);
+			width = 780;
+			window.dispatchEvent(new Event("resize"));
+			await fixture.whenStable();
+			expect(rows()).toEqual([7, 7]);
+			width = 880;
+			window.dispatchEvent(new Event("resize"));
+			await fixture.whenStable();
+			expect(rows()).toEqual([14]);
+			// In the app, the styles do this for the setting.
+			element.style.setProperty("--tile-max", "68px");
+			TestBed.inject(SettingsService).setTileSize("larger");
+			await fixture.whenStable();
+			expect(rows()).toEqual([7, 7]);
+		});
+
+		it("keep the elements of the tiles in a new order", async () => {
+			const tiles = ALL_TILE_IDS.slice(0, 15);
+			create(tiles, 880, 56);
+			await fixture.whenStable();
+			const before = new Map(slots().map((slot, index) => [tiles[index], slot]));
+			const turned = [...tiles].reverse();
+			fixture.componentRef.setInput("tiles", turned);
+			await fixture.whenStable();
+			expect(tilesWith(".slot")).toEqual(turned);
+			expect(rows()).toEqual([8, 7]);
+			expect(slots().every((slot, index) => slot === before.get(turned[index]))).toBe(true);
+		});
+
+		it("are right before anything measures the first render", async () => {
+			create(ALL_TILE_IDS.slice(0, 14), 880, 56);
+			let seen: number[] = [];
+			afterNextRender(
+				{ mixedReadWrite: () => (seen = rows()) },
+				{ injector: TestBed.inject(Injector) },
+			);
+			await fixture.whenStable();
+			expect(seen).toEqual([14]);
+		});
+
+		it("end with an empty line", async () => {
+			const css = await readText("src/app/pages/game-page/tile-rack/tile-rack.css");
+			expect(css).toMatch(
+				/\.two-rows::before,\s*\.three-rows::after \{\s*content: "";\s*flex: 0 0 100%;/,
+			);
+			expect(css).toMatch(/^\.two-rows::before \{\s*order: 1;/m);
+			expect(css).toMatch(/^\.three-rows::after \{\s*order: 3;/m);
+		});
 	});
 
 	it("lifts the tiles of a hint", async () => {

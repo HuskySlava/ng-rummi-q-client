@@ -75,6 +75,11 @@
 		border-bottom: var(--ring-w) dashed CanvasText;
 	}
 
+	/* Where the table ends and the rack begins. */
+	.shelf .backing[class] {
+		border-top: var(--line-w) solid CanvasText;
+	}
+
 	/* Where tiles would land. */
 	.rq-line-before::before,
 	.rq-line-after::after {
