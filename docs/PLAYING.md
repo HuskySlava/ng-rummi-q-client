@@ -16,7 +16,7 @@ Enter your name on the first screen. Then choose one:
 
 ## The tiles
 
-There are 106 tiles: the numbers 1 to 13 in red, blue, black and purple, two of each, and 2 jokers. Every colour also has its own mark: a circle for red, a square for blue, a triangle for black and a diamond for purple. The joker is a star.
+There are 106 tiles: the numbers 1 to 13 in red, blue, black and orange, two of each, and 2 jokers. Every colour also has its own mark: a circle for red, a square for blue, a triangle for black and a diamond for orange. The colours were chosen so that colour-blind players can tell them apart too. The joker is a star.
 
 Everyone starts with 14 tiles in their rack. The rest is the pool.
 

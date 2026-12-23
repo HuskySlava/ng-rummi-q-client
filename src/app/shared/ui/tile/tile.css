@@ -21,7 +21,7 @@
 .face {
 	contain: layout paint;
 	display: grid;
-	grid-template-rows: 2fr 1fr;
+	grid-template-rows: 5fr 3fr;
 	place-items: center;
 	height: 100%;
 	border: var(--unit) solid var(--tile-edge);
@@ -58,8 +58,8 @@
 	--ink: var(--tile-black);
 }
 
-:host(.color-purple) {
-	--ink: var(--tile-purple);
+:host(.color-orange) {
+	--ink: var(--tile-orange);
 }
 
 :host(.color-joker) {
@@ -75,8 +75,8 @@
 
 .mark {
 	display: block;
-	width: calc(var(--tile-w) * 0.16);
-	height: calc(var(--tile-w) * 0.16);
+	width: calc(var(--tile-w) * 0.22);
+	height: calc(var(--tile-w) * 0.22);
 	fill: currentColor;
 }
 

@@ -28,7 +28,7 @@ describe("tiles", () => {
 		["r07a", 7, "red"],
 		["b01b", 1, "blue"],
 		["k13b", 13, "black"],
-		["p10a", 10, "purple"],
+		["p10a", 10, "orange"],
 	])("reads %s", (id, number, color) => {
 		expect(tileNumber(id)).toBe(number);
 		expect(tileColor(id)).toBe(color);

@@ -13,7 +13,7 @@ The specs run with Vitest in jsdom, through the Angular CLI. `describe`, `it`, `
 - **Next to their file.** `tile.ts` has `tile.spec.ts`. Every component and service has a spec.
 - **`src/app/audit`** checks the whole repo: the design, the deployment, doc comments, links and names in documents.
 - **`src/app/security`** checks the promises of [SECURITY.md](SECURITY.md).
-- **`src/styles`** has the specs of the tokens and of the contrast.
+- **`src/styles`** has the specs of the tokens, of the contrast, and of the palette: `palette.spec.ts` checks that colour-blind players can tell the tile colours apart.
 
 A name of a spec says what the thing does, as a sentence: `it("shows a message for 4 seconds")`.
 
@@ -94,7 +94,7 @@ const theirTurn = { ...example, game: { ...example.game!, turn_seat: 0 } };
 | `pathExists(path)` | Whether a file or folder is there. Upper and lower case count |
 | `runScript(path, globals)` | Runs a script as a page would, with only these globals |
 
-Two more read the styles: `readTokens(selector)` in `tokens.ts` gives the variables of `_tokens.css`, and `contrast(a, b)` in `contrast.ts` compares two colours.
+Three more are for the styles: `readTokens(selector)` in `tokens.ts` gives the variables of `_tokens.css`, `contrast(a, b)` in `contrast.ts` compares two colours, and `seenDifference(a, b, as)` in `color-vision.ts` says how different they look to someone with a colour blindness, such as `"deuteranopia"`.
 
 ## How to add a case
 

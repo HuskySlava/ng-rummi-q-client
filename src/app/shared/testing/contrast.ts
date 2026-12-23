@@ -8,12 +8,17 @@ function channels(hex: string): number[] {
 	return match.slice(1).map((part) => parseInt(part, 16));
 }
 
-/** The relative luminance of WCAG 2. */
-function luminance(hex: string): number {
-	const [red, green, blue] = channels(hex).map((channel) => {
+/** For specs only: red, green and blue of a colour as amounts of light, from 0 to 1. */
+export function linearChannels(hex: string): number[] {
+	return channels(hex).map((channel) => {
 		const part = channel / 255;
 		return part <= 0.04045 ? part / 12.92 : ((part + 0.055) / 1.055) ** 2.4;
 	});
+}
+
+/** The relative luminance of WCAG 2. */
+function luminance(hex: string): number {
+	const [red, green, blue] = linearChannels(hex);
 	return 0.2126 * red + 0.7152 * green + 0.0722 * blue;
 }
 

@@ -6,7 +6,7 @@ export const CONFETTI_COLORS = [
 	"--tile-red",
 	"--tile-blue",
 	"--tile-black",
-	"--tile-purple",
+	"--tile-orange",
 ] as const;
 
 /** One piece of confetti as it is now. The place is that of its middle, in CSS pixels. */

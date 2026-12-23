@@ -38,7 +38,7 @@ describe("Avatar", () => {
 	it("has a tile colour for every seat", async () => {
 		const css = await readText("src/app/shared/ui/avatar/avatar.css");
 		expect(
-			[...css.matchAll(/--tile-(red|blue|black|purple)/g)].map((match) => match[1]),
-		).toEqual(["red", "blue", "black", "purple"]);
+			[...css.matchAll(/background-color: var\(--tile-(\w+)\)/g)].map((match) => match[1]),
+		).toEqual(["red", "blue", "black", "orange"]);
 	});
 });

@@ -1,5 +1,6 @@
 import { ComponentFixture, TestBed } from "@angular/core/testing";
 import { readText } from "../../testing/files";
+import { readTokens } from "../../testing/tokens";
 import { Tile, TileSize, TileState } from "./tile";
 
 type Inputs = { tile?: string; state?: TileState; faceDown?: boolean; size?: TileSize };
@@ -30,7 +31,7 @@ describe("Tile", () => {
 		["r07a", "red 7", "7", "circle", "color-red"],
 		["b01b", "blue 1", "1", "square", "color-blue"],
 		["k13b", "black 13", "13", "triangle", "color-black"],
-		["p10a", "purple 10", "10", "diamond", "color-purple"],
+		["p10a", "orange 10", "10", "diamond", "color-orange"],
 		["j1", "joker", "", "star", "color-joker"],
 		["j2", "joker", "", "star", "color-joker"],
 	])("draws %s as %s", async (tile, label, text, mark, color) => {
@@ -80,6 +81,38 @@ describe("Tile", () => {
 	it.each(SIZES)("has a class for the size %s", async (size) => {
 		const element = await render({ tile: "r07a", size });
 		expect(classesWith(element, "size-")).toEqual([`size-${size}`]);
+	});
+
+	// jsdom has no layout, so the sizes are worked out from the styles.
+	it.each<[TileSize, number]>([
+		["s", 7.92],
+		["m", 9.68],
+		["l", 12.32],
+	])("has a mark of 22%% of the width at the size %s: %d px", async (size, expected) => {
+		const css = await readText("src/app/shared/ui/tile/tile.css");
+		const find = (pattern: RegExp) => pattern.exec(css) ?? expect.fail(`No ${pattern}`);
+		const rule = (start: RegExp) => css.slice(find(start).index).split("}")[0];
+		const share = (text: string, property: string) => {
+			const value = new RegExp(`\\s${property}: calc\\(var\\(--tile-w\\) \\* ([\\d.]+)\\);`);
+			return Number(value.exec(text)?.[1]);
+		};
+
+		const sizeRule = new RegExp(`\\.size-${size}\\) \\{\\s*--tile-w: var\\((--[\\w-]+)\\)`);
+		const token = find(sizeRule)[1];
+		const width = parseFloat((await readTokens(":root")).get(token) ?? "");
+		const mark = rule(/^\.mark \{/m);
+		expect(width * share(mark, "width")).toBeCloseTo(expected);
+		expect(width * share(mark, "height")).toBeCloseTo(expected);
+
+		const number = rule(/^\.number \{/m);
+		expect(share(number, "font-size")).toBe(0.52);
+		expect(number).toContain("line-height: 1;");
+
+		// Both fit in their row. The border is one of the 44 parts of the width, on each side.
+		const [, upper, lower] = find(/grid-template-rows: (\d+)fr (\d+)fr;/).map(Number);
+		const inside = (width * 4) / 3 - (width / 44) * 2;
+		expect(width * 0.52).toBeLessThan((inside * upper) / (upper + lower));
+		expect(expected).toBeLessThan((inside * lower) / (upper + lower));
 	});
 
 	it("has no size class without a size, so it inherits the width", async () => {

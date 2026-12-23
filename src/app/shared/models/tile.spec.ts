@@ -5,7 +5,7 @@ const LETTERS = [
 	["r", "red"],
 	["b", "blue"],
 	["k", "black"],
-	["p", "purple"],
+	["p", "orange"], // The client's own name for it. The rest is as in the rules.
 ] as const;
 const NUMBERS = ["01", "02", "03", "04", "05", "06", "07", "08", "09", "10", "11", "12", "13"];
 
@@ -64,7 +64,7 @@ describe("tile model", () => {
 		["r07a", "red 7"],
 		["b01b", "blue 1"],
 		["k13b", "black 13"],
-		["p10a", "purple 10"],
+		["p10a", "orange 10"],
 		["j1", "joker"],
 		["j2", "joker"],
 	])("says %s as %s", (id, name) => {
