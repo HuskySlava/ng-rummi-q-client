@@ -126,8 +126,14 @@ export const TEXT = {
 		invite: "Invite",
 		copyLink: "Copy invite link",
 		copied: "Copied",
-		share: "Share",
-		link: "Invite link",
+		share: "Share invite",
+		/** What the share sheet sends along with the link. */
+		shareText: `Join my game of ${APP_NAME}`,
+		/** Beside "Share invite". */
+		copyQuiet: "Copy link",
+		linkCopied: "Link copied",
+		/** The label of the link itself, where the browser can't copy it. */
+		copyByHand: "Copy this link",
 	},
 
 	game: {

@@ -10,7 +10,7 @@ The server decides every move, seat and score. The client checks moves only to g
 - **No dangerous sinks.** The code never turns a text into HTML or code. A spec scans `src/` and `public/` for that.
 - **Messages are checked.** `message-guards.ts` refuses a message that can't belong to a real game, such as one with an unknown tile, the same tile twice or a fifth seat. The screen stays as it was. The console gets one line with the count of refused messages, and never what was in them. Unknown extra fields are ignored.
 - **The token.** It leaves the app in two places only: the `Authorization` header and the `hello` message. It is never in an address or in the console. An error from the server that repeats it is replaced with our own text.
-- **Links.** A lobby code from an address must be a valid code, or it is ignored. The invite link is made of the page's own origin and a valid code. The app never goes to an address that comes from a parameter.
+- **Links.** A lobby code from an address must be a valid code, or it is ignored. The invite link is made of the page's own origin and a valid code. The app never goes to an address that comes from a parameter. The share sheet of the system receives only the title "Rummi Q", the sentence "Join my game of Rummi Q" and the invite link, and never the name or the token of the player.
 - **The content policy.** A `<meta>` in `src/index.html` allows only scripts from our own origin, and no inline ones. That is why the theme script is the file `public/theme-init.js`. Inline styles are allowed, because Angular adds the styles of components that way. The page sends no referrer.
 
 ## What it doesn't protect
@@ -30,4 +30,4 @@ Every key in the storage must start with `rq-` or `rummi-q.`, or it wouldn't be 
 A `<meta>` can't do everything, so the server that sends the page should add response headers:
 - **Framing.** `frame-ancestors` doesn't work in a `<meta>`. Send `Content-Security-Policy: frame-ancestors 'none'`, or another site can put the app in a frame.
 - **A stricter `connect-src`.** The `<meta>` allows a WebSocket to any host with `ws:` and `wss:`. A header can name the one host.
-- **HTTPS.** Without it, others on the network can read the token.
+- **HTTPS.** Without it, others on the network can read the token. The browser also has no share sheet and no clipboard then, except on localhost, so the app shows the invite link to copy by hand.

@@ -360,6 +360,33 @@ describe("LobbyPage", () => {
 			}
 		});
 
+		it("opens the share sheet from a free seat on touch, with the same data", async () => {
+			const share = vi.fn(() => Promise.resolve());
+			Object.defineProperty(navigator, "share", { value: share, configurable: true });
+			vi.stubGlobal("matchMedia", (media: string) => ({
+				matches: media === "(pointer: coarse)",
+				addEventListener: () => undefined,
+				removeEventListener: () => undefined,
+			}));
+			try {
+				await open();
+				await receive(0, [ADA, LINUS, bot(2)]);
+				expect(findButton("Copy link")).toBeDefined();
+				await press("Share invite");
+				element.querySelector<HTMLElement>(".free button:last-child")?.click();
+				await settle();
+				const data = {
+					title: "Rummi Q",
+					text: "Join my game of Rummi Q",
+					url: `${location.origin}/lobby/${CODE}`,
+				};
+				expect(share.mock.calls).toEqual([[data], [data]]);
+				expect(text(".free button:last-child")).toBe("Share invite");
+			} finally {
+				Reflect.deleteProperty(navigator, "share");
+			}
+		});
+
 		it("hides all of that from the others", async () => {
 			await open();
 			await receive(1, [ADA_READY, LINUS_READY, bot(2)]);

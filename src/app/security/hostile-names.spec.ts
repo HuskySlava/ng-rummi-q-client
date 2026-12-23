@@ -114,6 +114,7 @@ describe("a hostile name", () => {
 						compact: signal(compact),
 						orientation: signal("landscape"),
 						touch: signal(false),
+						touchFirst: signal(false),
 					},
 				},
 			],

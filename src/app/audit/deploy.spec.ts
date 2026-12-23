@@ -103,6 +103,8 @@ describe("the deployment", () => {
 			expect(headers.get("Permissions-Policy")).toBe(
 				"camera=(), microphone=(), geolocation=()",
 			);
+			// Not named, so our own pages may open the share sheet for an invite.
+			expect(headers.get("Permissions-Policy")).not.toContain("web-share");
 		});
 
 		it("sends every header with every response", () => {

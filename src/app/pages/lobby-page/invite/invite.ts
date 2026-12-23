@@ -13,12 +13,14 @@ import {
 	viewChild,
 } from "@angular/core";
 import { inviteLink } from "../../../shared/lobby-code";
+import { ShareService } from "../../../shared/share/share.service";
 import { TEXT } from "../../../shared/text";
 import { Icon } from "../../../shared/ui/icon/icon";
+import { ToastService } from "../../../shared/ui/toast/toast.service";
 
 const COPIED_MS = 2000;
 
-/** Gets the link to a lobby to other people: copy it, or share it from a phone. */
+/** Gets the link to a lobby to other people: share it from a phone, or copy it. */
 @Component({
 	selector: "app-invite",
 	imports: [Icon],
@@ -30,6 +32,8 @@ export class Invite {
 	private readonly destroyRef = inject(DestroyRef);
 	private readonly document = inject(DOCUMENT);
 	private readonly injector = inject(Injector);
+	private readonly sharing = inject(ShareService);
+	private readonly toasts = inject(ToastService);
 
 	/** The code of the lobby. */
 	readonly code = input.required<string>();
@@ -38,39 +42,62 @@ export class Invite {
 	private timer: ReturnType<typeof setTimeout> | undefined;
 
 	protected readonly words = TEXT.lobby;
-	/** `null` when the code isn't valid. Then there is nothing to share. */
-	protected readonly link = computed(() =>
-		inviteLink(this.document.location.origin, this.code()),
-	);
+	/** All that other apps get. `null` when the code isn't valid. Then there is nothing to share. */
+	protected readonly data = computed(() => {
+		const url = inviteLink(this.document.location.origin, this.code());
+		return url === null ? null : { title: TEXT.appName, text: TEXT.lobby.shareText, url };
+	});
+	/** Whether an invite opens the share sheet. Otherwise it copies the link. */
+	readonly shares = computed(() => {
+		const data = this.data();
+		return data !== null && this.sharing.canShare(data);
+	});
 	/** Whose button says that the link was copied: the one here, or that of a seat. */
 	readonly copiedFor = signal<"link" | number | null>(null);
+	protected readonly copiedHere = computed(() => this.copiedFor() === "link");
 	/** Shows the link itself, to copy by hand. */
 	protected readonly byHand = signal(false);
-	protected readonly canShare = typeof navigator.share === "function";
 
 	constructor() {
 		this.destroyRef.onDestroy(() => clearTimeout(this.timer));
 	}
 
-	/** Copies the link, or shows it to copy by hand. The parent gives the seat whose button it was. */
-	async copyLink(from: "link" | number = "link"): Promise<void> {
-		const link = this.link();
-		if (link === null) {
+	/** Shares the link, or copies it. The parent gives the seat whose button it was. */
+	async send(from: "link" | number = "link"): Promise<void> {
+		const data = this.data();
+		if (data === null || !this.shares()) {
+			return this.copyLink(from);
+		}
+		const result = await this.sharing.share(data);
+		if (this.destroyRef.destroyed || result === "closed") {
 			return;
 		}
-		// Only there on a secure page, whatever its type says.
-		const clipboard: Clipboard | undefined = navigator.clipboard;
-		if (!clipboard) {
-			this.showLink();
+		if (result === "failed") {
+			const copied = await this.sharing.copy(data.url);
+			if (this.destroyRef.destroyed) {
+				return;
+			}
+			if (!copied) {
+				this.showLink();
+				return;
+			}
+			this.toasts.show(TEXT.lobby.linkCopied);
+		}
+		this.byHand.set(false);
+	}
+
+	/** Copies the link, or shows it to copy by hand. */
+	protected async copyLink(from: "link" | number = "link"): Promise<void> {
+		const data = this.data();
+		if (data === null) {
 			return;
 		}
-		try {
-			await clipboard.writeText(link);
-		} catch {
-			this.showLink();
-			return;
-		}
+		const copied = await this.sharing.copy(data.url);
 		if (this.destroyRef.destroyed) {
+			return;
+		}
+		if (!copied) {
+			this.showLink();
 			return;
 		}
 		this.byHand.set(false);
@@ -79,21 +106,7 @@ export class Invite {
 		this.timer = setTimeout(() => this.copiedFor.set(null), COPIED_MS);
 	}
 
-	protected async share(link: string): Promise<void> {
-		try {
-			await navigator.share({ title: TEXT.appName, url: link });
-		} catch (error) {
-			// Closing the share sheet is a choice, not a failure.
-			if (!(error instanceof DOMException && error.name === "AbortError")) {
-				this.showLink();
-			}
-		}
-	}
-
 	private showLink(): void {
-		if (this.destroyRef.destroyed) {
-			return;
-		}
 		clearTimeout(this.timer);
 		this.copiedFor.set(null);
 		this.byHand.set(true);

@@ -1,22 +1,27 @@
-@if (link(); as url) {
-	<button type="button" class="btn copy" (click)="copyLink()">
-		@if (copiedFor() === "link") {
+@if (data(); as invitation) {
+	<button type="button" class="btn" [class.copy]="!shares()" (click)="send()">
+		@if (shares()) {
+			<rq-icon name="share" [size]="16" />{{ words.share }}
+		} @else if (copiedHere()) {
 			<rq-icon draws name="check" [size]="16" />{{ words.copied }}
 		} @else {
 			<rq-icon name="copy" [size]="16" />{{ words.copyLink }}
 		}
 	</button>
-	@if (canShare) {
-		<button type="button" class="btn share" (click)="share(url)">{{ words.share }}</button>
+	@if (shares()) {
+		<button type="button" class="btn btn-ghost btn-sm quiet" (click)="copyLink()">
+			{{ copiedHere() ? words.copied : words.copyQuiet }}
+		</button>
 	}
 	@if (byHand()) {
+		<label class="label" for="invite-link">{{ words.copyByHand }}</label>
 		<input
 			#linkField
+			id="invite-link"
 			class="input link"
 			type="text"
 			readonly
-			[attr.aria-label]="words.link"
-			[value]="url"
+			[value]="invitation.url"
 		/>
 	}
 }

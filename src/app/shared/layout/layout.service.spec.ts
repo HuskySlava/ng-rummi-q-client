@@ -5,6 +5,7 @@ import { LayoutService } from "./layout.service";
 const COMPACT = "(max-width: 599.98px)";
 const PORTRAIT = "(orientation: portrait)";
 const TOUCH = "(any-pointer: coarse)";
+const TOUCH_FIRST = "(pointer: coarse)";
 
 /** Media queries that the spec answers. */
 class FakeMedia {
@@ -67,12 +68,25 @@ describe("LayoutService", () => {
 		expect(layout.touch()).toBe(true);
 	});
 
+	it("knows whether touch comes first, and not only next to a mouse", () => {
+		const { media, layout } = start(TOUCH);
+		expect(layout.touchFirst()).toBe(false);
+		media.change(TOUCH_FIRST, true);
+		expect(layout.touchFirst()).toBe(true);
+		media.change(TOUCH_FIRST, false);
+		expect(layout.touchFirst()).toBe(false);
+	});
+
+	it("starts with touch first on a phone", () => {
+		expect(start(TOUCH, TOUCH_FIRST).layout.touchFirst()).toBe(true);
+	});
+
 	it("stops listening when it goes", () => {
 		const { media } = start();
 		const count = () => [...media.listeners.values()].map((listeners) => listeners.size);
-		expect(count()).toEqual([1, 1, 1]);
+		expect(count()).toEqual([1, 1, 1, 1]);
 		TestBed.resetTestingModule();
-		expect(count()).toEqual([0, 0, 0]);
+		expect(count()).toEqual([0, 0, 0, 0]);
 	});
 
 	it("is wide, on its side and without touch when there are no media queries", () => {
@@ -82,5 +96,6 @@ describe("LayoutService", () => {
 		expect(layout.compact()).toBe(false);
 		expect(layout.orientation()).toBe("landscape");
 		expect(layout.touch()).toBe(false);
+		expect(layout.touchFirst()).toBe(false);
 	});
 });

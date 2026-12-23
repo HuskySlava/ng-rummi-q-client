@@ -111,7 +111,10 @@ An avatar has the tile colour of its seat, with a letter in `--tile-face`. On or
 - A few faint tiles drift behind the welcome page, in a lane on each side of the column with the logo, the line under it and the card. They stay at least 24 px away from the column. Where a lane is too narrow for a tile, below 768 px, there are none, and also none on a screen of at most 500 px high.
 - While a request runs, the time and the two switches are disabled like the buttons. "Game options" still opens and closes.
 - The lobby says the time in one quiet line in `--text-2` above the seats: "1 minute per turn" or "No turn timer". In a game without hints the line says that too: "1 minute per turn · No hints". Hidden tile counts come last: "1 minute per turn · No hints · Hidden tile counts". Everyone sees it, and nobody can change it there.
-- A free seat shows the host **Add bot** and **Invite**, one above the other. "Invite" copies the link, as the button at the top does, and says "Copied" for 2 s. The others see "Waiting…" there.
+- The button at the top of the lobby is **Copy invite link**, and says "Copied" for 2 s. On a device that is used by touch and can share, it is **Share invite** instead, with an arrow that points up out of a box. It opens the share sheet of the system. Beside it is a small **Copy link** with no box, which says "Copied" for 2 s.
+- Closing the share sheet shows nothing. When sharing fails, the link is copied and a toast says "Link copied".
+- Where the link can't be copied either, a press shows it in a field under the buttons, focused and selected, with "Copy this link" above it in 13 px in `--text-2`. The field goes when the link is shared or copied after all.
+- A free seat shows the host **Add bot** and **Invite**, one above the other. "Invite" does the same as the button at the top: it copies the link and says "Copied" for 2 s, or it is **Share invite** with the icon and shares. The others see "Waiting…" there.
 - **Start game** is a quiet, disabled button until the game can start, with the reason beside it in `--text-2`: "Add a bot or invite a player", "Waiting for everyone to be ready", or "Reconnecting…" while the connection is down. Then the reason goes, and it is the one accent button. Below 600 px the reason is under the buttons, in a line that keeps its height.
 
 ## Motion

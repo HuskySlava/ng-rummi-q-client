@@ -5,18 +5,21 @@
 	gap: var(--space-8);
 }
 
-/* Wide enough for both of its labels, so nothing moves when they change. */
+/* Both are wide enough for each of their labels, so nothing moves when they change. */
 .copy {
 	min-width: calc(var(--space-48) * 4);
 }
 
+.quiet {
+	min-width: calc(var(--space-48) * 2);
+}
+
+.label,
 .link {
 	flex-basis: 100%;
 }
 
-/* Sharing is for phones. */
-@media (min-width: 600px) {
-	.share {
-		display: none;
-	}
+.label {
+	color: var(--text-2);
+	font-size: var(--fs-13);
 }

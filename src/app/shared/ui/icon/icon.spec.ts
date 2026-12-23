@@ -9,6 +9,7 @@ const NAMES: IconName[] = [
 	"menu",
 	"settings",
 	"copy",
+	"share",
 	"check",
 	"close",
 	"sound-on",
