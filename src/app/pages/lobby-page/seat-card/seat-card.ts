@@ -37,10 +37,12 @@ export class SeatCard {
 	readonly disabled = input(false);
 	/** Whether the link was just copied with the button of this seat. */
 	readonly copied = input(false);
+	/** Whether an invite opens the share sheet. Otherwise it copies the link. */
+	readonly shares = input(false);
 
 	/** The host wants a bot. */
 	readonly addBot = output<void>();
-	/** The host wants the link, to invite someone. */
+	/** The host wants to share or copy the link, to invite someone. */
 	readonly invite = output<void>();
 	/** The host wants the bot on this seat gone. */
 	readonly removeBot = output<void>();

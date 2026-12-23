@@ -47,7 +47,11 @@
 				</button>
 				<!-- Also without a connection: the link stays the same. -->
 				<button type="button" class="btn btn-sm" (click)="invite.emit()">
-					{{ copied() ? words.copied : words.invite }}
+					@if (shares()) {
+						<rq-icon name="share" [size]="16" />{{ words.share }}
+					} @else {
+						{{ copied() ? words.copied : words.invite }}
+					}
 				</button>
 			</div>
 		} @else {

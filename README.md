@@ -77,7 +77,7 @@ They are behind the button at the top of the first screen, and in the menu of th
 
 The repo has no browser list of its own, so the build uses the default of Angular. With the installed `@angular/build` 21.0.4 that is every browser version that is part of Baseline "widely available" on 2025-10-20: Chrome, Edge, Firefox and Safari, on computers and phones. This is what the build aims at, not a list of browsers that were tested.
 
-Some extras depend on the browser and the device: vibration, the "Share" button of an invite, and the fade between screens. The game works without them.
+Some extras depend on the browser and the device: vibration, the "Share invite" button, and the fade between screens. The game works without them. "Share invite" needs a device that is used by touch and a secure page (https, or localhost). Elsewhere the button copies the link, or shows it to copy by hand.
 
 The app needs a connection. Even when it is installed, it doesn't work offline.
 

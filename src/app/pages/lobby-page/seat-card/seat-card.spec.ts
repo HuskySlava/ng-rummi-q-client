@@ -1,4 +1,5 @@
 import { ComponentFixture, TestBed } from "@angular/core/testing";
+import { ICONS } from "../../../shared/ui/icon/icons";
 import type { SeatSlot, TakenSlot } from "../lobby-view";
 import { SeatCard } from "./seat-card";
 
@@ -89,6 +90,19 @@ describe("SeatCard", () => {
 		fixture.componentRef.setInput("copied", true);
 		await fixture.whenStable();
 		expect(labels()).toEqual(["Add bot", "Copied"]);
+	});
+
+	it("shares the invite where that is possible, also without a connection", async () => {
+		await render(FREE, true, true);
+		expect(buttons()[1].querySelector("svg")).toBeNull();
+		fixture.componentRef.setInput("shares", true);
+		await fixture.whenStable();
+		expect(labels()).toEqual(["Add bot", "Share invite"]);
+		expect(buttons()[1].querySelector("path")?.getAttribute("d")).toBe(ICONS.share);
+		const invited = vi.fn();
+		fixture.componentInstance.invite.subscribe(invited);
+		buttons()[1].click();
+		expect(invited).toHaveBeenCalledTimes(1);
 	});
 
 	it("lets only the host remove a bot, and never a person", async () => {

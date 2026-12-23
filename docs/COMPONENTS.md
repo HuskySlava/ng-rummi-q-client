@@ -446,9 +446,24 @@ In `layout/layout.service.ts`. Tells the shape of the screen and whether it take
 | `compact()` | Whether the screen is less than 600 px wide |
 | `orientation()` | `"portrait"` or `"landscape"` |
 | `touch()` | Whether the device has a touch screen, also next to a mouse |
+| `touchFirst()` | Whether a finger is the main pointer, as on a phone or a tablet |
 
 ```ts
 const columns = computed(() => (this.layout.compact() ? 1 : 2));
+```
+
+### `ShareService`
+
+In `share/share.service.ts`. Gives something to other apps, with the share sheet of the system or with the clipboard. Only this service uses those parts of `navigator`. Both need a secure page. Specs provide `FakeShare` from `testing/fake-share.ts` for it.
+
+| Member | What it does |
+|---|---|
+| `canShare(data)` | Whether to offer the share sheet for this data. Only on a device that is used by touch |
+| `share(data)` | Opens the share sheet, and gives `"shared"`, `"closed"` or `"failed"`. Call it right in a press |
+| `copy(text)` | Copies a text, and gives whether that worked |
+
+```ts
+const copied = await inject(ShareService).copy(link);
 ```
 
 ### `Coach`

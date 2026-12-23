@@ -47,8 +47,9 @@
 							[canManage]="isHost()"
 							[disabled]="!online()"
 							[copied]="invite.copiedFor() === slot.seat"
+							[shares]="invite.shares()"
 							(addBot)="addBot()"
-							(invite)="invite.copyLink(slot.seat)"
+							(invite)="invite.send(slot.seat)"
 							(removeBot)="removeBot(slot.seat)"
 						/>
 					</li>
