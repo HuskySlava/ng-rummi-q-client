@@ -7,6 +7,15 @@
 .meld {
 	position: relative;
 	min-width: calc(var(--tile-w) * 3 + var(--tile-gap) * 2);
+	--underline: var(--line);
+}
+
+.meld.bad {
+	--underline: var(--bad);
+}
+
+.meld.rq-drop-active {
+	--underline: var(--accent);
 }
 
 .row {
@@ -19,20 +28,118 @@
 	gap: var(--space-8) var(--tile-gap);
 	margin: 0;
 	padding: 0 0 var(--space-8);
-	border-bottom: var(--line-w) solid var(--line);
+	border-bottom: var(--line-w) solid var(--underline);
 	list-style: none;
 }
 
-.bad .tiles {
-	border-color: var(--bad);
-}
-
-.rq-drop-active .tiles {
-	border-color: var(--accent);
+/* Each row has a line of its own, with room under it for the grips. */
+.long .tiles {
+	row-gap: var(--space-24);
+	border-bottom-color: transparent;
 }
 
 .slot {
 	position: relative;
+}
+
+/*
+ * The line under one tile of a long meld, and the space around it that takes hold of the meld. An
+ * element, because the insertion line needs both pseudo-elements of the slot.
+ */
+.underline {
+	position: absolute;
+	top: 100%;
+	right: calc(var(--tile-gap) / -2);
+	left: calc(var(--tile-gap) / -2);
+	height: var(--space-24);
+	pointer-events: none;
+}
+
+.underline.pull {
+	cursor: grab;
+	pointer-events: auto;
+	/* Or the browser would scroll instead of drag. */
+	touch-action: none;
+	user-select: none;
+	-webkit-touch-callout: none;
+}
+
+/* A border and no background, so it is also there with the system's own colours. */
+.underline::before {
+	content: "";
+	position: absolute;
+	top: var(--space-8);
+	right: 0;
+	left: 0;
+	border-top: var(--pull-w, var(--line-w)) solid var(--pull, var(--underline));
+}
+
+/* The break around a grip. Only the line is shorter, not what can be pulled. */
+.underline.seam-before::before {
+	left: var(--space-8);
+}
+
+.underline.seam-after::before {
+	right: var(--space-8);
+}
+
+/* Splits the meld. It is all below the tiles, so it never takes a press that is meant for one. */
+.rq-seam {
+	position: absolute;
+	z-index: 1;
+	top: 100%;
+	left: calc((var(--touch) + var(--tile-gap)) / -2);
+	width: var(--touch);
+	height: var(--space-24);
+	padding: 0;
+	border: 0;
+	border-radius: var(--radius-control);
+	background: none;
+	cursor: pointer;
+	touch-action: manipulation;
+	user-select: none;
+	-webkit-touch-callout: none;
+	animation: seam-in var(--t-fade) var(--ease);
+}
+
+@keyframes seam-in {
+	from {
+		opacity: 0;
+	}
+}
+
+/* The grip, with its middle on the line. */
+.rq-seam::before {
+	content: "";
+	position: absolute;
+	top: calc(var(--space-4) + var(--line-w) / 2);
+	left: calc(50% - var(--space-4));
+	width: var(--space-8);
+	height: var(--space-8);
+	border-radius: var(--radius-pill);
+	background-color: var(--text-2);
+}
+
+.rq-seam.open::before {
+	background-color: var(--accent);
+}
+
+/* The hairline between the two tiles, as high as they are. */
+.rq-seam::after {
+	content: "";
+	position: absolute;
+	bottom: 100%;
+	left: calc(50% - var(--line-w) / 2);
+	width: var(--line-w);
+	height: calc(var(--tile-w) * 4 / 3);
+	background-color: var(--accent);
+	opacity: 0;
+	pointer-events: none;
+	transition: opacity var(--t-fast) var(--ease);
+}
+
+.rq-seam.open::after {
+	opacity: 1;
 }
 
 /* As round as the tile in it, for the focus ring. */
@@ -85,6 +192,30 @@
 /* While tiles are held, only the meld that would take them is marked. */
 :host-context(.rq-dragging) .line::before {
 	opacity: 0;
+}
+
+/* A long meld shows it with the lines of all its rows, so the breaks at the seams stay. */
+.long .line::before {
+	content: none;
+}
+
+.long .row:has(.line:focus-visible) {
+	--pull: var(--accent);
+	--pull-w: var(--ring-w);
+}
+
+@media (hover: hover) {
+	.long .row:has(.line:hover),
+	.long .row:has(.underline.pull:hover) {
+		--pull: var(--accent);
+		--pull-w: var(--ring-w);
+	}
+}
+
+/* Set on the lines themselves, so it wins over what they inherit from the row. */
+:host-context(.rq-dragging) .underline {
+	--pull: initial;
+	--pull-w: initial;
 }
 
 /* Over the gap in question. In the middle of the tiles, so the table never cuts it off. */

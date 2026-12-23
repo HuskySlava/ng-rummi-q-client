@@ -453,7 +453,7 @@ In `coach/coach-service.ts`. Knows which tip of the first game helps now, and re
 
 | Member | What it is |
 |---|---|
-| `tip()` | `"drag"`, `"thirty"`, `"end"` or `null` |
+| `tip()` | `"drag"`, `"thirty"`, `"seam"`, `"end"` or `null` |
 | `follow(state, draft)` | Tells it a new state or a change of the turn. `null` for both when the page goes |
 | `shown(tip)` | The tip is on the screen now. Returns whether that is new in this turn |
 | `gotIt()` | The current tip is done |

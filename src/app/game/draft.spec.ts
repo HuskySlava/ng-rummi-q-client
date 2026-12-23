@@ -306,10 +306,17 @@ describe("dropTiles", () => {
 describe("splitMeld", () => {
 	const start = draftOf("k01a", ["r05a r06a r07a r08a", "b11a k11a p11a"]);
 
-	it("keeps the first part in place and puts the second at the end, as one step", () => {
+	it("puts the second part right after the first, as one step", () => {
 		const next = deepFreeze(splitMeld(start, 0, 1));
-		expect(next.melds).toEqual(["r05a", "b11a k11a p11a", "r06a r07a r08a"].map(tiles));
+		expect(next.melds).toEqual(["r05a", "r06a r07a r08a", "b11a k11a p11a"].map(tiles));
+		expect(next.melds[2]).toBe(start.melds[1]);
+		expect(next.history.length).toBe(1);
 		expect(undo(next)).toEqual(start);
+	});
+
+	it("splits the last meld, and keeps an empty one before it", () => {
+		const table = withMelds(start, "", "r05a r06a r07a r08a");
+		expect(splitMeld(table, 1, 2).melds).toEqual([[], tiles("r05a r06a"), tiles("r07a r08a")]);
 	});
 
 	it.each([

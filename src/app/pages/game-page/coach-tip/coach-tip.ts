@@ -59,7 +59,7 @@ export class CoachTip {
 	readonly tip = input.required<Tip>();
 	/** The melds on the table. A change of them can move what the tip is about. */
 	readonly table = input.required<Table>();
-	/** The index of the meld that the tip about points is about, or `null`. */
+	/** The index of the meld that the tip about points or the one about seams is about, or `null`. */
 	readonly meld = input<number | null>(null);
 
 	/** I don't need this tip any more. */
@@ -105,9 +105,11 @@ export class CoachTip {
 		if (!table || !shelf) {
 			return null;
 		}
+		const about = meld === null ? null : this.find(`[data-meld="${meld}"]`);
 		const anchors: Record<Tip, Box | null> = {
 			drag: null,
-			thirty: meld === null ? null : this.find(`[data-meld="${meld}"]`),
+			thirty: about,
+			seam: about,
 			end: this.find('[data-motion-key="main"]'),
 		};
 		const { clientWidth, clientHeight } = this.document.documentElement;

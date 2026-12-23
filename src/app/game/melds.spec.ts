@@ -1,4 +1,4 @@
-import { classify } from "./melds";
+import { classify, seams } from "./melds";
 import { allTiles } from "./tiles";
 
 const SHORT = "This meld needs 3 tiles.";
@@ -23,6 +23,35 @@ function seededRandom(seed: number): () => number {
 		return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
 	};
 }
+
+describe("seams", () => {
+	const RUN = RED_1_TO_13.split(" ");
+
+	it.each<[number, number[]]>([
+		[3, []],
+		[4, []],
+		[5, []],
+		[6, [3]],
+		[7, [3, 4]],
+		[8, [3, 4, 5]],
+		[9, [3, 4, 5, 6]],
+		[10, [3, 4, 5, 6, 7]],
+		[11, [3, 4, 5, 6, 7, 8]],
+		[12, [3, 4, 5, 6, 7, 8, 9]],
+		[13, [3, 4, 5, 6, 7, 8, 9, 10]],
+	])("leave 3 tiles on both sides of a meld of %i", (length, expected) => {
+		const plain = RUN.slice(0, length);
+		expect(seams(plain)).toEqual(expected);
+		expect(seams(["j1", ...plain.slice(1)])).toEqual(expected);
+		expect(seams([...plain.slice(0, 2), "j1", ...plain.slice(3)])).toEqual(expected);
+		expect(seams(["j2", ...plain.slice(1, -1), "j1"])).toEqual(expected);
+	});
+
+	it("are also in a meld that isn't valid", () => {
+		expect(seams(meld("r01a k05a b09a r02a k07a b03a"))).toEqual([3]);
+		expect(seams([])).toEqual([]);
+	});
+});
 
 describe("classify", () => {
 	it.each<[string, string, number]>([

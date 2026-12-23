@@ -76,8 +76,29 @@
 		border-color: Highlight;
 	}
 
-	.meld.bad .tiles[class] {
+	.meld.bad:not(.long) .tiles[class] {
 		border-bottom: var(--ring-w) dashed CanvasText;
+	}
+
+	/* A long meld has a line under each row instead. Here a transparent border would show. */
+	.meld.meld.long .tiles[class] {
+		border-bottom-color: Canvas;
+	}
+
+	.meld.bad .underline[class]::before {
+		border-top: var(--ring-w) dashed CanvasText;
+	}
+
+	/* Where a meld can be split. */
+	.meld .rq-seam[class]::before {
+		background-color: CanvasText;
+		forced-color-adjust: none;
+	}
+
+	.meld .rq-seam.open[class]::before,
+	.meld .rq-seam.open[class]::after {
+		background-color: Highlight;
+		forced-color-adjust: none;
 	}
 
 	/* Where the table ends and the rack begins. */

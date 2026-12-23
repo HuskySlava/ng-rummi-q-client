@@ -154,6 +154,7 @@ export const TEXT = {
 		melds: "Melds",
 		meldsOnTable: "Melds on the table",
 		splitHere: "Split here",
+		splitBetween: (before: string, after: string) => `Split between ${before} and ${after}`,
 		moveMeld: "Move this meld",
 		yourTiles: "Your tiles",
 		insertBetween: (before: string, after: string) => `Insert between ${before} and ${after}`,
@@ -212,6 +213,7 @@ export const TEXT = {
 		label: "Tip",
 		drag: "Drag tiles to the table to make a meld.",
 		thirty: "Your first play needs 30 points. Add more or draw.",
+		seam: "Press a dot under a long meld to split it.",
 		end: "Looks good. End your turn.",
 		gotIt: "Got it",
 		skip: "Skip tips",
@@ -259,6 +261,9 @@ export const TEXT = {
 		droppedInNewMeld: (meld: number) => `Dropped in a new meld, meld ${meld}.`,
 		droppedInMeld: (meld: number, position: number) =>
 			`Dropped in meld ${meld}, position ${position}.`,
+		split: "Split.",
+		/** A part of a split that is too short to be a meld yet. */
+		shortPart: (meld: number, tiles: string) => `Meld ${meld}, ${tiles}`,
 		pickedUp: (tiles: string) => `You picked up ${tiles}.`,
 		notYourTurn: "You can move tiles on your turn.",
 		cantMove: "You can't move this now.",

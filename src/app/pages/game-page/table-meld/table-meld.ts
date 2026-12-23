@@ -13,6 +13,7 @@ import {
 	viewChild,
 } from "@angular/core";
 import type { MeldBadge as Badge } from "../../../game/badges";
+import { seams as seamsOf } from "../../../game/melds";
 import { meldName, tileName } from "../../../game/spoken";
 import type { TileId } from "../../../game/tiles";
 import { TEXT } from "../../../shared/text";
@@ -83,6 +84,20 @@ export class TableMeld {
 	protected readonly problemId = computed(() => `meld-problem-${this.index()}`);
 	protected readonly showGaps = computed(() => this.editable() && this.selection().size > 0);
 
+	/** Whether the meld could have seams: then each row of it has a line of its own. */
+	protected readonly long = computed(() => seamsOf(this.tiles()).length > 0);
+	/** The places with a grip that splits the meld, by the index of the tile after them. */
+	protected readonly seams = computed((): readonly number[] => {
+		const held = (this.drag?.dragged().length ?? 0) + (this.drag?.carried().length ?? 0) > 0;
+		const free = this.movable() && this.selection().size === 0 && !held;
+		return free ? seamsOf(this.tiles()) : [];
+	});
+	/** The seam that is pointed at or has the focus, or `null`. */
+	protected readonly previewAt = linkedSignal<unknown, number | null>({
+		source: () => [this.tiles(), this.seams()],
+		computation: () => null,
+	});
+
 	private readonly splitButton = viewChild<ElementRef<HTMLElement>>("splitButton");
 	/** Where "Split here" is, or `null`. Any change of the table and any drag closes it. */
 	protected readonly splitAt = linkedSignal<unknown, number | null>({
@@ -116,6 +131,47 @@ export class TableMeld {
 	protected gapLabel(index: number): string {
 		const tiles = this.tiles();
 		return TEXT.table.insertBetween(tileName(tiles[index - 1]), tileName(tiles[index]));
+	}
+
+	protected seamLabel(index: number): string {
+		const tiles = this.tiles();
+		return TEXT.table.splitBetween(tileName(tiles[index - 1]), tileName(tiles[index]));
+	}
+
+	/** Which way a tile makes room: for the preview of a split, or else for the dragged tiles. */
+	protected slide(index: number, zone: DropZone): -1 | 0 | 1 {
+		const seam = this.previewAt();
+		if (seam === null) {
+			return zone.slide(index);
+		}
+		return index < seam ? -1 : 1;
+	}
+
+	/** Another seam can have the preview by now, and keeps it. */
+	protected endPreview(index: number): void {
+		this.previewAt.update((at) => (at === index ? null : at));
+	}
+
+	/** The second click of a double-click can land on another grip, and means nothing there. */
+	protected pressSeam(index: number, event: MouseEvent): void {
+		if (event.detail <= 1) {
+			this.split.emit(index);
+		}
+	}
+
+	/** The line under a row takes hold of the whole meld, as the button in the last row does. */
+	protected pullPiece(piece: HTMLElement, event: PointerEvent): void {
+		if (this.movable()) {
+			this.drag?.pressMeld(this.index(), this.tiles(), piece, event);
+		}
+	}
+
+	protected pressPiece(event: Event): void {
+		if (this.movable()) {
+			// Or it would also be a press beside the tiles.
+			event.stopPropagation();
+			this.linePress.emit();
+		}
 	}
 
 	protected pressTile(id: TileId, index: number, { extend, half }: TilePress): void {

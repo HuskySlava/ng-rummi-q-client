@@ -4,6 +4,7 @@ import { joinMessages, plainText } from "../shared/ui/message/message-parts";
 import {
 	describeDrop,
 	describeProblems,
+	describeSplit,
 	describeState,
 	meldName,
 	meldNumber,
@@ -97,6 +98,28 @@ describe("describeDrop", () => {
 		// It was wrong before.
 		const wrong = ["r01a", "k05a", "b09a"];
 		expect(describeDrop([wrong], [wrong, ["r10a"]], "r10a")).toHaveLength(1);
+	});
+});
+
+describe("describeSplit", () => {
+	it("says both melds, with the numbers that are shown", () => {
+		const other = ["r10a", "r11a", "r12a"];
+		expect(describeSplit([[], GROUP, RUN, other], 2)).toEqual([
+			"Split.",
+			"Meld 2, run, red 7 to 9, valid.",
+			"Meld 3, run, red 10 to 12, valid.",
+		]);
+	});
+
+	it("doesn't call a part wrong that is too short, but one that is wrong", () => {
+		expect(describeSplit([["r07a"], ["r08a", "r09b"]], 0)).toEqual([
+			"Split.",
+			"Meld 1, red 7.",
+			"Meld 2, red 8, red 9.",
+		]);
+		expect(describeSplit([["r07a", "b09a", "k01a"], RUN], 0)[1]).toBe(
+			"Meld 1, not valid, red 7, blue 9, black 1.",
+		);
 	});
 });
 

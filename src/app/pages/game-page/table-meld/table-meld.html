@@ -4,6 +4,7 @@
 	class="meld"
 	[attr.data-meld]="index()"
 	[rqDropZone]="{ kind: 'meld', meld: index() }"
+	[class.long]="long()"
 	[class.bad]="problem() !== null"
 	[class.rq-hinted]="hinted()"
 	(click)="pressBeside($event, meld)"
@@ -12,14 +13,16 @@
 		<ul
 			class="tiles rq-slides"
 			role="list"
+			[class.rq-seam-slides]="seams().length > 0"
+			[class.rq-seam-open]="previewAt() !== null"
 			[attr.aria-label]="name()"
 			[attr.aria-describedby]="problem() === null ? null : problemId()"
 		>
 			@for (tile of tiles(); track tile; let i = $index) {
 				<li
 					class="slot"
-					[class.rq-slide-left]="zone.slide(i) < 0"
-					[class.rq-slide-right]="zone.slide(i) > 0"
+					[class.rq-slide-left]="slide(i, zone) < 0"
+					[class.rq-slide-right]="slide(i, zone) > 0"
 					[class.rq-line-before]="zone.lineBefore(i)"
 					[class.rq-line-after]="zone.lineAfter(i)"
 				>
@@ -64,6 +67,34 @@
 									[attr.data-motion-key]="tile"
 							/></span>
 						</span>
+					}
+					@if (long()) {
+						<!-- For a pointer only: the button after the list has the name. -->
+						<span
+							#piece
+							class="underline"
+							aria-hidden="true"
+							[class.pull]="movable()"
+							[class.seam-before]="seams().includes(i)"
+							[class.seam-after]="seams().includes(i + 1)"
+							(pointerdown)="pullPiece(piece, $event)"
+							(click)="pressPiece($event)"
+						></span>
+					}
+					@if (seams().includes(i)) {
+						<!-- Not a stop for Tab: with the keyboard, Shift and Enter do the same. -->
+						<button
+							type="button"
+							class="rq-seam"
+							tabindex="-1"
+							[class.open]="previewAt() === i"
+							[attr.aria-label]="seamLabel(i)"
+							(pointerenter)="previewAt.set(i)"
+							(pointerleave)="endPreview(i)"
+							(focus)="previewAt.set(i)"
+							(blur)="endPreview(i)"
+							(click)="pressSeam(i, $event)"
+						></button>
 					}
 					@if (splitAt() === i) {
 						<button

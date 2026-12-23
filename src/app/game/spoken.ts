@@ -105,6 +105,23 @@ export function describeDrop(before: Table, after: Table, tile: TileId): string[
 	return sentences.filter(Boolean);
 }
 
+/**
+ * The two melds that a split made. `first` is the index of the first part, and the second is the
+ * next one. A part with fewer than 3 tiles isn't called wrong yet, as in `describeDrop`.
+ */
+export function describeSplit(melds: Table, first: number): string[] {
+	const parts = [first, first + 1].map((index) => {
+		const tiles = melds[index];
+		const number = meldNumber(melds, index);
+		const name =
+			tiles.length < MIN_MELD
+				? WORDS.shortPart(number, tileNames(tiles))
+				: meldName(tiles, number);
+		return `${name}.`;
+	});
+	return [WORDS.split, ...parts];
+}
+
 /** What is wrong with each meld on the table, however short it is. */
 export function describeProblems(melds: Table): string[] {
 	return melds.flatMap((tiles, index) => {

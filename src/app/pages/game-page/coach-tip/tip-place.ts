@@ -30,8 +30,9 @@ export function placeTip(kind: Tip, around: TipSurroundings): Pick<Box, "left" |
 	let top = lowest;
 	if (kind === "end") {
 		top = shelf.top - gap - tip.height;
-	} else if (kind === "thirty" && around.anchor) {
-		const below = anchor.top + anchor.height + gap;
+	} else if ((kind === "thirty" || kind === "seam") && around.anchor) {
+		// What the tip about seams is about can be pressed a little below the meld.
+		const below = anchor.top + anchor.height + (kind === "seam" ? 2 * gap : gap);
 		top = below <= lowest ? below : anchor.top - gap - tip.height;
 	}
 	return {

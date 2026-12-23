@@ -93,6 +93,9 @@ describe("CoachTip", () => {
 		fixture.componentInstance.meld.set(1);
 		await fixture.whenStable();
 		expect(place()).toEqual(["150px", "258px"]);
+		fixture.componentInstance.tip.set("seam");
+		await fixture.whenStable();
+		expect(place()).toEqual(["150px", "266px"]);
 		fixture.componentInstance.tip.set("end");
 		await fixture.whenStable();
 		expect(place()).toEqual(["850px", "492px"]);

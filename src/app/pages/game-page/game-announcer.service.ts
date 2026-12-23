@@ -1,6 +1,6 @@
 import { effect, inject, Injectable, untracked } from "@angular/core";
 import type { Table } from "../../game/draft";
-import { describeDrop, describeProblems, describeState } from "../../game/spoken";
+import { describeDrop, describeProblems, describeSplit, describeState } from "../../game/spoken";
 import { AnnounceService } from "../../shared/a11y/announce.service";
 import type { StateMessage } from "../../shared/api/protocol";
 import { joinMessages, type Message } from "../../shared/ui/message/message-parts";
@@ -97,7 +97,11 @@ export class GameAnnouncer {
 		this.moved = moved;
 		// Without a change of the table I only put my rack in another order.
 		if (isNew && moved && before && melds && before !== melds) {
-			this.say(describeDrop(before, melds, moved.tile).join(" "));
+			const said =
+				moved.split === undefined
+					? describeDrop(before, melds, moved.tile)
+					: describeSplit(melds, moved.split);
+			this.say(said.join(" "));
 		}
 	}
 
