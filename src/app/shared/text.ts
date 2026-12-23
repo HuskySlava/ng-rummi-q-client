@@ -240,6 +240,7 @@ export const TEXT = {
 		drew: (name: string) => did(name, "drew a tile"),
 		passed: (name: string) => did(name, "passed"),
 		timedOut: (name: string) => did(name, "ran out of time"),
+		moving: (name: string) => did(name, "is moving tiles"),
 		timeoutDrew: "Time ran out. You drew a tile.",
 		timeoutPassed: "Time ran out. You passed.",
 	},
@@ -275,7 +276,7 @@ export const TEXT = {
 		droppedInMeld: (meld: number, position: number) =>
 			`Dropped in meld ${meld}, position ${position}.`,
 		split: "Split.",
-		/** A part of a split that is too short to be a meld yet. */
+		/** A meld that isn't one yet: a part of a split, or one that another player is building. */
 		shortPart: (meld: number, tiles: string) => `Meld ${meld}, ${tiles}`,
 		pickedUp: (tiles: string) => `You picked up ${tiles}.`,
 		notYourTurn: "You can move tiles on your turn.",

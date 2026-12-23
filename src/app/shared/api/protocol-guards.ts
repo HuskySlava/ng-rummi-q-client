@@ -6,6 +6,8 @@ import { isLobbyCode } from "../lobby-code";
 import { ALL_TILE_IDS, type TileId } from "../models/tile";
 import type {
 	AddBotMessage,
+	ArrangeMessage,
+	ArrangingMessage,
 	DrawMessage,
 	ErrorBody,
 	ErrorCode,
@@ -53,7 +55,12 @@ const RFC_3339 = /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(\.\d+)?(Z|[+-]\d\d:\d\d)$/;
 const isString: Guard<string> = (value) => typeof value === "string";
 const isBoolean: Guard<boolean> = (value) => typeof value === "boolean";
 const isInteger: Guard<number> = (value): value is number => Number.isInteger(value);
+
+// The functions that make guards are marked for the bundler: a guard that only specs use, such as
+// one for a message that the client sends, is then left out of the app.
+
 /** A guard with one more condition. */
+// @__NO_SIDE_EFFECTS__
 function where<T>(guard: Guard<T>, test: (value: T) => boolean): Guard<T> {
 	return (value): value is T => guard(value) && test(value);
 }
@@ -69,6 +76,7 @@ function allDifferent(values: readonly unknown[]): boolean {
 	return new Set(values).size === values.length;
 }
 
+// @__NO_SIDE_EFFECTS__
 function oneOf<const T>(...allowed: readonly T[]): Guard<T> {
 	const values: ReadonlySet<unknown> = new Set(allowed);
 	return (value): value is T => values.has(value);
@@ -83,6 +91,7 @@ function optional<T>(guard: Guard<T>): Guard<T | undefined> {
 }
 
 /** The length is checked first, so a huge list costs nothing. */
+// @__NO_SIDE_EFFECTS__
 function listOf<T>(guard: Guard<T>, max = Infinity): Guard<readonly T[]> {
 	return (value): value is readonly T[] =>
 		Array.isArray(value) && value.length <= max && value.every(guard);
@@ -94,6 +103,7 @@ function perSeat<T extends { readonly seat: number }>(guard: Guard<T>): Guard<re
 }
 
 /** An object with these fields. The compiler refuses a guard that forgets a field of `T`. */
+// @__NO_SIDE_EFFECTS__
 function shape<T>(fields: { readonly [K in keyof T]-?: Guard<T[K]> }): Guard<T> {
 	const checks = Object.entries<Guard<unknown>>(fields);
 	return (value): value is T => {
@@ -108,11 +118,11 @@ function shape<T>(fields: { readonly [K in keyof T]-?: Guard<T[K]> }): Guard<T> 
 const isLobbyStatus = oneOf<LobbyStatus>("waiting", "playing", "finished");
 const isTurnSeconds = oneOf<TurnSeconds>(0, 30, 60, 120);
 const isTiles = listOf(isTileId, MAX_TILES);
+const isFilledMeld = where(isTiles, (meld) => meld.length > 0);
 /** The table as the server sends it. */
-const isGameTable = listOf(
-	where(isTiles, (meld) => meld.length > 0),
-	MAX_MELDS,
-);
+const isGameTable = listOf(isFilledMeld, MAX_MELDS);
+/** The table in the middle of a turn, where a meld can have 1 tile. */
+const isOpenTable = where(listOf(isFilledMeld, MAX_TILES), (melds) => allDifferent(melds.flat()));
 const isErrorCode = oneOf<ErrorCode>(
 	"bad_request",
 	"unauthorized",
@@ -199,6 +209,12 @@ export const isPlayMessage = shape<PlayMessage>({
 /** Checks a `draw` message. */
 export const isDrawMessage = shape<DrawMessage>({ type: oneOf("draw") });
 
+/** Checks an `arrange` message. Like `play`, it has no limits. */
+export const isArrangeMessage = shape<ArrangeMessage>({
+	type: oneOf("arrange"),
+	table: listOf(listOf(isTileId)),
+});
+
 /** Checks a `rematch` message. */
 export const isRematchMessage = shape<RematchMessage>({ type: oneOf("rematch") });
 
@@ -268,3 +284,10 @@ export const isErrorMessage = shape<ErrorMessage>({
 
 /** Checks a `pong` message. */
 export const isPongMessage = shape<PongMessage>({ type: oneOf("pong") });
+
+/** Checks an `arranging` message. Its melds need not be valid, but no tile is there twice. */
+export const isArrangingMessage = shape<ArrangingMessage>({
+	type: oneOf("arranging"),
+	seat: isSeat,
+	table: isOpenTable,
+});

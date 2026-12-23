@@ -217,7 +217,7 @@ Everything in `src/app/shared` that Angular creates. A spec checks that each one
 | Input | Type | Default |
 |---|---|---|
 | `tile` | `TileId`. It can be left out when the tile is face down | `""` |
-| `state` | `"rest"`, `"selected"`, `"invalid"` or `"played"` | `"rest"` |
+| `state` | `"rest"`, `"selected"`, `"invalid"`, `"played"`, or `"placing"` for a tile that another player can still take back | `"rest"` |
 | `hinted` | `boolean`. The tile rises and glows | `false` |
 | `faceDown` | Flag. Hides what the tile is, also from the DOM | `false` |
 | `size` | `"s"`, `"m"` or `"l"`: 36, 44 or 56 px wide | None: it inherits `--tile-w` |
@@ -320,7 +320,8 @@ In `api/game-socket.ts`. The live connection to one lobby. It says `hello`, send
 |---|---|
 | `status()` | `"connecting"`, `"open"`, `"reconnecting"` or `"closed"` |
 | `state()` | The latest `StateMessage`, or `null` |
-| `lastError()` | The latest error with a `count`, or `null` |
+| `arranging()` | The latest `ArrangingMessage`: the table while another player moves tiles. `null` after every `state` |
+| `lastError()` | The latest error with a `count`, or `null`. Without the refusals of an `arrange` |
 | `drops()` | Goes up when the connection is lost, and with every new try that fails |
 | `refused()` | How many messages of the server broke the protocol |
 | `connect(code)` | Connects to a lobby, instead of the current one |

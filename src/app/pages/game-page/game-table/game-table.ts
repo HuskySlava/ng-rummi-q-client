@@ -42,6 +42,10 @@ export class GameTable {
 	readonly selection = input<ReadonlySet<TileId>>(new Set<TileId>());
 	/** The tiles that another player just put on the table. */
 	readonly played = input<ReadonlySet<TileId>>(new Set<TileId>());
+	/** The tiles that another player put on the table and can still take back. */
+	readonly placing = input<ReadonlySet<TileId>>(new Set<TileId>());
+	/** Whether another player is moving tiles, so that a meld need not be valid yet. */
+	readonly arranging = input(false);
 	/** What is wrong with a meld, by its index. */
 	readonly problems = input<ReadonlyMap<number, string>>(new Map<number, string>());
 	/** The badge of each meld, by its index. */

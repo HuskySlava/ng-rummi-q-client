@@ -136,6 +136,8 @@ export class GameStore {
 		source: () => [this.state(), this.socket.lastError(), this.socket.status()],
 		computation: () => false,
 	});
+	/** Whether the server still has to answer how I ended my turn. */
+	readonly awaitingAnswer = this.pending.asReadonly();
 	/** Whether the server would take a draw now: with moved tiles, these go back first. */
 	readonly canDraw = computed(() => this.draft() !== null && !this.pending() && this.connected());
 	/** I want to draw, but moved tiles. The question goes when I can't draw any more. */
@@ -146,13 +148,26 @@ export class GameStore {
 	private readonly nextSort = signal<SortBy>("color");
 	private readonly lastMoved = signal<LatestMove | null>(null);
 
+	/** Whether another player is moving tiles, so that `table` isn't the real one yet. */
+	readonly arranging = computed(() => this.connection.arranging() !== null);
 	/**
-	 * The melds to show. It can hold empty melds, so that a move doesn't change the index of the
-	 * others. A split does: the melds after it go up by one. A new state with the same melds changes
-	 * nothing here.
+	 * The melds to show: mine in my turn, and otherwise those that another player is arranging. It can
+	 * hold empty melds, so that a move doesn't change the index of the others. A split does: the melds
+	 * after it go up by one. A new state with the same melds changes nothing here.
 	 */
-	readonly table = computed<Table>(() => this.draft()?.melds ?? this.state()?.game?.table ?? [], {
-		equal: sameTable,
+	readonly table = computed<Table>(
+		() =>
+			this.draft()?.melds ??
+			this.connection.arranging()?.table ??
+			this.state()?.game?.table ??
+			[],
+		{ equal: sameTable },
+	);
+	/** The tiles in `table` that another player put there and can still take back. */
+	readonly placing = computed((): ReadonlySet<TileId> => {
+		const real = new Set(this.state()?.game?.table.flat());
+		const table = this.connection.arranging()?.table ?? [];
+		return new Set(table.flat().filter((id) => !real.has(id)));
 	});
 	/** The tiles in my rack, in my order. */
 	readonly rack = computed(() => this.draft()?.rack ?? this.board().order);

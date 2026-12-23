@@ -1199,6 +1199,70 @@ describe("GamePage", () => {
 			expect(text(".last")).toBe("");
 		});
 
+		describe("of another player", () => {
+			const PLAYED: LastMove = { seat: 0, action: "play", tiles: ["r10a"] };
+			const played = () => ({
+				...withGame({ last: PLAYED, table: [[...RUN, "r10a"], GROUP], turn_seat: 2 }),
+				version: 42,
+			});
+
+			async function arrange(table: string[][]): Promise<void> {
+				socket.arrange(0, table);
+				await settle();
+			}
+
+			it("shows the move while it is made, and then the finished one", async () => {
+				await openGame(undefined, withGame({ turn_seat: 0 }));
+				announced();
+				const step = [["r07a", "r08a"], GROUP, ["r09b", "r10a"]];
+				await arrange(step);
+				expect(melds()).toEqual(step);
+				expect(text(".last")).toBe("Ada is moving tiles");
+				expect(announced()).toBe("Ada is moving tiles");
+				expect(element.querySelector(".meld.bad, app-meld-badge")).toBeNull();
+				expect(element.querySelector("app-game-table button")).toBeNull();
+				expect(element.querySelectorAll("rq-tile.state-placing").length).toBe(1);
+
+				await pass(2 * LINE_MS);
+				await arrange([[...RUN, "r10a"], GROUP]);
+				expect(text(".last")).toBe("Ada is moving tiles");
+				expect(announced()).toBe("");
+
+				await receive(played());
+				expect(melds()).toEqual([[...RUN, "r10a"], GROUP]);
+				expect(text(".last")).toBe("Ada played 1 tile");
+				expect(announced()).toBe("Ada played red 10. Bot Juno's turn.");
+				expect(element.querySelector("rq-tile.state-placing")).toBeNull();
+				expect(element.querySelectorAll("rq-tile.state-played").length).toBe(1);
+				await pass(LINE_MS);
+				expect(text(".last")).toBe("");
+			});
+
+			it("shows only the finished move with a server that doesn't tell more", async () => {
+				await openGame(undefined, withGame({ turn_seat: 0 }));
+				announced();
+				expect(text(".last")).toBe("");
+				expect(melds()).toEqual([RUN, GROUP]);
+				await receive(played());
+				expect(melds()).toEqual([[...RUN, "r10a"], GROUP]);
+				expect(text(".last")).toBe("Ada played 1 tile");
+				expect(announced()).toBe("Ada played red 10. Bot Juno's turn.");
+			});
+		});
+
+		it("shows my table to the others while I build my turn", async () => {
+			await openGame(["r10a", "k01a"]);
+			await click(tile("r10a"));
+			await click(tile("r09b"));
+			expect(socket.arranged).toEqual([]);
+			await pass(1000);
+			expect(socket.arranged).toEqual([[[...RUN, "r10a"], GROUP]]);
+			await click(button("Undo"));
+			await pass(1000);
+			expect(socket.arranged.slice(1)).toEqual([[RUN, GROUP]]);
+			expect(socket.sent).toEqual([]);
+		});
+
 		it("drops my moves when my time runs out, and says so once", async () => {
 			await openGame(["r10a", "k01a"]);
 			await click(tile("r10a"));

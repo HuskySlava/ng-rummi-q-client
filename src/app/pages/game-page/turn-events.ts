@@ -31,7 +31,7 @@ export function describeLast(
 		return null;
 	}
 	const { news } = TEXT;
-	const who = seats.find((one) => one.seat === last.seat)?.name ?? news.someone;
+	const who = nameAt(last.seat, seats);
 	switch (last.action) {
 		case "play":
 			return news.played(who, last.tiles.length);
@@ -42,6 +42,15 @@ export function describeLast(
 		case "timeout":
 			return news.timedOut(who);
 	}
+}
+
+/** That another player is arranging the table now, in one line. */
+export function describeMoving(seat: number, seats: readonly SeatState[]): Message {
+	return TEXT.news.moving(nameAt(seat, seats));
+}
+
+function nameAt(seat: number, seats: readonly SeatState[]): string {
+	return seats.find((one) => one.seat === seat)?.name ?? TEXT.news.someone;
 }
 
 /** Whether my turn began, also when I missed the turns of the others or it is a new game. */

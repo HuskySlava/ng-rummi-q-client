@@ -42,19 +42,33 @@ flowchart TD
 	draft -->|"endTurn()"| message["toPlayMessage"]
 	message -->|"GameSocket.send"| socket
 	socket -->|"play message"| server
+	server -->|"arranging message"| socket
+	socket -->|"arranging()"| connection
+	connection -->|"arranging()"| store
+	store -->|"draft()"| sender["ArrangeSender"]
+	sender -->|"arrange message"| socket
 ```
 
-1. `GameSocket` holds the latest `state` message in a signal. The message is always the whole view of the player: there are no partial updates.
+1. `GameSocket` holds the latest `state` message in a signal. The message is always the whole view of the player: there are no partial updates of the state. The only other message about a game is `arranging`, below.
 2. `RoomConnection` passes it on when it belongs to the lobby in the address. It also knows why a lobby can't be opened. `RoomShell` provides both, so the lobby and the game use one connection, and it closes when the player leaves both screens.
 3. `GameStore` joins the state with what only the client knows: the order of the rack, the selection and the turn that is being built.
 4. That turn is a `Draft`. It is never changed in place: `dropTiles`, `splitMeld`, `undo` and `reset` return a new one. `check` says what stops it from ending.
 5. `GamePage` gives the parts of the screen their inputs from the store and passes their outputs back. Those parts don't talk to the server.
 6. `endTurn` sends the whole table with `toPlayMessage`. Until the server answers, the table can't be changed.
 
+### A move while it is made
+
+The players see each other's moves before they are final. That is only a picture: it never becomes part of the state.
+
+- **Mine, to the others.** `ArrangeSender` follows the draft. 150 ms after the last change it sends the table with `toArrangeMessage`, with at least 250 ms between two messages. The last change always goes out, also one that brings the first table back. It sends nothing for the order of the rack, for the table that the others see already, without a connection, or while the server answers a `play` or a `draw`.
+- **Theirs, to me.** `GameSocket.arranging` holds the latest `arranging` message, and every `state` clears it. `RoomConnection.arranging` passes it on only when it comes from the player on turn and that isn't me. `GameStore.table` then shows it instead of `game.table`, and `GameStore.placing` says which tiles aren't final.
+- **Everything else uses the real state.** Whoever needs to know what the table is, and not what it looks like, reads `state().game.table`.
+
 ### What can surprise you about the connection
 
 - **Older states are ignored.** Each state has a `version`, and one with a lower version than the known one is dropped.
 - **`send` can drop a message.** It sends only while the status is `open`, and nothing is kept for later.
+- **A refused `arrange` is silent.** An error doesn't say which message it is about, so `GameSocket` looks at the last action it sent. After an `arrange`, a `not_your_turn` or a `bad_request` isn't reported. After such a `bad_request` it also sends no more of them until it connects again, because an older server doesn't know the message.
 - **It connects again by itself,** after about 0.5, 1, 2, 4 and then every 8 seconds, with some randomness. The waits start again only when a state arrives, not when the socket opens.
 - **Some errors are final:** `unauthorized`, `not_found`, `lobby_full` and `game_in_progress`. After them the socket closes and doesn't try again.
 - **The state stays** while it reconnects and after `close()`. Look at `status` to know if it is current.
@@ -75,7 +89,7 @@ So the client never treats its own check as the last word. The server checks the
 Four parts work together on the game page.
 
 1. **`DragService`** follows the pointer. The `rqDraggable` directive registers tiles, and `rqDropZone` registers the places that take them. The real tile stays where it is: `rq-drag-layer` shows copies at the pointer. A meld takes a drop in a band around its tiles, which `meldPlaces` works out, and free space on the table means a new meld. On a drop the service calls `GameStore.place`.
-2. **`GameMotion`** turns changes into motion. The store runs each of the player's changes through the function that `GameMotion` gave to `wrapChanges`. For a new state of the server, `cuesFor` compares it with the last one and says what happened: a deal, a draw, a play or a new turn.
+2. **`GameMotion`** turns changes into motion. The store runs each of the player's changes through the function that `GameMotion` gave to `wrapChanges`. For a new state of the server, `cuesFor` compares it with the last one and says what happened: a deal, a draw, a play or a new turn. For the steps of another player, `tableChange` compares the table that was shown with the new one. What comes flies from their pill, and what goes flies back to it.
 3. **`MotionService`** does the FLIP. `flip` measures the elements, runs the change, and after the next render measures again. Then each element moves from its old box to its new one with `transform`. After a drop, `GameMotion.release` gives the box at the pointer as the start.
 4. **`GameSounds`** decides which sound belongs to what. `GameMotion` tells it when a tile lands, so a drop is heard when it is seen. `SoundService` plays the notes and vibrates.
 

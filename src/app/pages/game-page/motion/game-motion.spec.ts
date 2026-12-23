@@ -547,6 +547,190 @@ describe("GameMotion", () => {
 		});
 	});
 
+	describe("a move of another player while they make it", () => {
+		const SLOW = { duration: T_SLOW, easing: EASE };
+		const LONGER = [[...RUN, "r08b"], GROUP];
+		const PLAYED: Options = {
+			table: LONGER,
+			last: { seat: ADA, action: "play", tiles: ["r08b"] },
+			counts: [8, 3, 15],
+			turn_seat: JUNO,
+		};
+
+		async function arrange(table: string[][], seat = ADA): Promise<void> {
+			socket.arrange(seat, table);
+			await fixture.whenStable();
+		}
+
+		/** Copies that fly to a place where nothing waits for them, by the name of the tile. */
+		const leaving = () =>
+			animator.all.flatMap((one) => {
+				const name = one.element.querySelector("rq-tile")?.getAttribute("aria-label");
+				return one.frames.length === 3 && name
+					? [[name, one.frames[0]["transform"], one.options.duration]]
+					: [];
+			});
+		const placing = () =>
+			[...element.querySelectorAll("rq-tile.state-placing")].map((one) => keyOf(one));
+
+		beforeEach(async () => {
+			await open({ turn_seat: ADA });
+			animator.clear();
+		});
+
+		it("lets tiles of their rack fly from their pill, lifted and without a glow", async () => {
+			await arrange([["r04a", ...RUN], GROUP, ["k05a"]]);
+			expect(flights()).toEqual([
+				{ key: "r04a", from: "35, -100", delay: 0, ...SLOW },
+				{ key: "k05a", from: "-365, -100", delay: 60, ...SLOW },
+			]);
+			expect(moves()).toEqual(RUN.map((key) => ({ key, from: "-40, 0", ...SETTLE })));
+			expect(placing()).toEqual(["r04a", "k05a"]);
+			await expectClean();
+			expect(placing()).toEqual(["r04a", "k05a"]);
+			expect(glowing()).toEqual([]);
+		});
+
+		it("lets tiles of the table glide to their new place", async () => {
+			await arrange([["r05a", "r06a"], GROUP, ["r07a"]]);
+			expect(flights()).toEqual([]);
+			expect(leaving()).toEqual([]);
+			expect(moves()).toEqual([{ key: "r07a", from: "-320, 0", ...SETTLE }]);
+			expect(placing()).toEqual([]);
+			await expectClean();
+		});
+
+		it("lets a tile that they take back fly to their pill", async () => {
+			await arrange(LONGER);
+			await expectClean();
+			animator.clear();
+			await arrange([RUN, GROUP]);
+			expect(leaving()).toEqual([["red 8", "translate(85px, 100px)", T_SLOW]]);
+			expect(flights()).toEqual([]);
+			await expectClean();
+		});
+
+		it("lets it turn around in the air", async () => {
+			await arrange(LONGER);
+			seen.set(document.querySelector(".rq-flight")!, new DOMRect(60, 50, 30, 40));
+			animator.clear();
+			await arrange([RUN, GROUP]);
+			expect(leaving()).toEqual([["red 8", "translate(25px, 50px)", T_SLOW]]);
+			expect(document.querySelectorAll(".rq-flight").length).toBe(1);
+			await expectClean();
+		});
+
+		it("settles with a glow and no second flight when the play comes", async () => {
+			await arrange(LONGER);
+			await expectClean();
+			animator.clear();
+			await receive(PLAYED);
+			expect(flights()).toEqual([]);
+			expect(leaving()).toEqual([]);
+			expect(moves().map((one) => one.key)).toEqual(["turn"]);
+			expect(placing()).toEqual([]);
+			expect(glowing()).toEqual(["r08b"]);
+			await expectClean();
+			expect(glowing()).toEqual(["r08b"]);
+		});
+
+		it("lets a tile go on that is still in the air when the play comes", async () => {
+			await arrange(LONGER);
+			const copy = document.querySelector(".rq-flight");
+			await receive(PLAYED);
+			expect(flights().length).toBe(1);
+			expect(copy?.isConnected).toBe(true);
+			await expectClean();
+			expect(glowing()).toEqual(["r08b"]);
+		});
+
+		it("lets tiles fly that I didn't see before the play", async () => {
+			await arrange(LONGER);
+			await expectClean();
+			animator.clear();
+			await receive({
+				...PLAYED,
+				table: [["r04a", ...RUN, "r08b"], GROUP],
+				last: { seat: ADA, action: "play", tiles: ["r08b", "r04a"] },
+			});
+			expect(flights()).toEqual([{ key: "r04a", from: "35, -100", delay: 0, ...SLOW }]);
+			expect(glowing()).toEqual(["r08b"]);
+			await expectClean();
+			expect(glowing()).toEqual(["r04a", "r08b"]);
+		});
+
+		it.each(["draw", "timeout"] as const)("lets all fly back with a %s", async (action) => {
+			await arrange([["r05a", "r06a", "r08b"], GROUP, ["r07a"]]);
+			await expectClean();
+			animator.clear();
+			await receive({
+				last: { seat: ADA, action, tiles: [] },
+				counts: [10, 3, 15],
+				turn_seat: JUNO,
+			});
+			expect(leaving()).toEqual([["red 8", "translate(45px, 100px)", T_SLOW]]);
+			expect(moves()).toContainEqual({ key: "r07a", from: "320, 0", ...SETTLE });
+			expect(glowing()).toEqual([]);
+			await expectClean();
+		});
+
+		it("lets them fly back with a state in the same turn, and come again", async () => {
+			await arrange(LONGER);
+			await expectClean();
+			animator.clear();
+			await receive({ turn_seat: ADA });
+			expect(leaving().length).toBe(1);
+			await arrange(LONGER);
+			expect(flights().map((one) => one.key)).toEqual(["r08b"]);
+			await expectClean();
+		});
+
+		it("shows a play and the first step of the next player at once", async () => {
+			socket.receive(state(PLAYED));
+			await arrange([...LONGER, ["k05a"]], JUNO);
+			// Juno's pill is at 200 to 300.
+			expect(flights()).toEqual([
+				{ key: "r08b", from: "-85, -100", delay: 0, ...SLOW },
+				{ key: "k05a", from: "-165, -100", delay: 0, ...SLOW },
+			]);
+			expect(placing()).toEqual(["k05a"]);
+			await expectClean();
+			expect(glowing()).toEqual([]);
+		});
+
+		it("ends the glow of the move before", async () => {
+			await receive(PLAYED);
+			await expectClean();
+			expect(glowing()).toEqual(["r08b"]);
+			await arrange([...LONGER, ["k05a"]], JUNO);
+			expect(glowing()).toEqual([]);
+			await expectClean();
+		});
+
+		it("lets nothing fly back when a new game begins", async () => {
+			await arrange(LONGER);
+			await expectClean();
+			animator.clear();
+			await receive({ table: [], last: null, turn_seat: ADA });
+			expect(leaving()).toEqual([]);
+			await expectClean();
+		});
+
+		it("only changes the table with reduced motion", async () => {
+			setting.set("off");
+			await fixture.whenStable();
+			await arrange([["r05a", "r06a", "r08b"], GROUP, ["r07a"]]);
+			expect(fades()).toEqual([["r08b", T_FAST]]);
+			expect(placing()).toEqual(["r08b"]);
+			await arrange([RUN, GROUP]);
+			await arrange(LONGER);
+			await receive(PLAYED);
+			expect(glowing()).toEqual(["r08b"]);
+			expect(animator.travels).toEqual([]);
+			await expectClean();
+		});
+	});
+
 	describe("the turn", () => {
 		it("slides the marker from pill to pill", async () => {
 			await open({ turn_seat: ADA });

@@ -1,4 +1,4 @@
-/* What helps during my turn: the banner that begins it, and a hinted tile with reduced motion. */
+/* What helps during a turn: the banner that begins mine, and lifted tiles with reduced motion. */
 
 /* Slides in from the top when my turn starts, and out again. In nobody's way. */
 .rq-turn-banner {
@@ -68,7 +68,11 @@
 	animation: rq-turn-banner-fade-out var(--t-fade) var(--ease) forwards;
 }
 
-/* A hinted tile glows, but doesn't rise. `MotionService` sets the attribute for the system too. */
+/*
+ * A hinted tile glows and one that isn't final has its outline, but they don't rise. `MotionService`
+ * sets the attribute for the system too.
+ */
+[data-motion="reduced"] rq-tile.state-placing,
 [data-motion="reduced"] rq-tile.hinted {
 	translate: none;
 }

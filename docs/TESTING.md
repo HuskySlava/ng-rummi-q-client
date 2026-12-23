@@ -29,7 +29,7 @@ They are in `src/app/shared/testing`. The app must never import that folder.
 
 | What | Fake | How to use it |
 |---|---|---|
-| The connection, for a page | `FakeGameSocket` | `{ provide: GameSocket, useValue: socket }`. Play the server with `receive`, `drop` and `refuse`, and read `sent` |
+| The connection, for a page | `FakeGameSocket` | `{ provide: GameSocket, useValue: socket }`. Play the server with `receive`, `arrange`, `drop` and `refuse`, and read `sent`. The tables of the `arrange` messages are in `arranged` instead, because a timer sends them |
 | The WebSocket, for `GameSocket` itself | `FakeWebSocket` | Return one from `WEB_SOCKET_FACTORY`. Call `onopen`, `receive` and `onclose` |
 | The timers of `GameSocket` | `FakeClock` | `{ provide: SOCKET_CLOCK, useValue: clock }`, then `clock.advance(500)` |
 | Animations | `FakeAnimator` | `{ provide: ANIMATOR, useValue: animator }`. It records in `all`, and `finishAll` ends them |

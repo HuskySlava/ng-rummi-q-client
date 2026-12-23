@@ -235,6 +235,79 @@ describe("GameSocket", () => {
 			});
 		});
 
+		describe("about a table that is being arranged", () => {
+			const arranging = { type: "arranging", seat: 0, table: [["r07a"], ["r08a", "r09b"]] };
+			const arrange = { type: "arrange", table: [["r07a"]] } as const;
+
+			it("keeps the latest, and every state ends it, also an older one", () => {
+				const socket = open();
+				for (const version of [41, 41, 40]) {
+					socket.receive(arranging);
+					expect(game.arranging()).toEqual(arranging);
+					socket.receive(state(version));
+					expect(game.arranging()).toBeNull();
+				}
+				expect(game.state()?.version).toBe(41);
+				expect(game.refused()).toBe(0);
+			});
+
+			it("forgets it with another lobby", () => {
+				open().receive(arranging);
+				game.connect("ABCDEF");
+				expect(game.arranging()).toBeNull();
+			});
+
+			it("is silent when an arrange comes too late", () => {
+				const socket = open();
+				game.send(arrange);
+				socket.receive(error("not_your_turn"));
+				expect(game.lastError()).toBeNull();
+				game.send(arrange);
+				expect(socket.sent).toEqual([HELLO, arrange, arrange]);
+			});
+
+			it("sends no more of them to a server that doesn't know it, until a reconnect", () => {
+				const socket = open();
+				game.send(arrange);
+				socket.receive(error("bad_request"));
+				expect(game.lastError()).toBeNull();
+				game.send(arrange);
+				game.send({ type: "draw" });
+				expect(socket.sent).toEqual([HELLO, arrange, { type: "draw" }]);
+
+				socket.onclose?.();
+				clock.advance(500);
+				latest().onopen?.();
+				game.send(arrange);
+				expect(latest().sent).toEqual([HELLO, arrange]);
+			});
+
+			it.each(["bad_request", "not_your_turn"])("still reports %s for a play", (code) => {
+				const socket = open();
+				game.send(arrange);
+				game.send({ type: "play", table: [["r07a"]] });
+				socket.receive(error(code));
+				expect(game.lastError()?.error.code).toBe(code);
+			});
+
+			it("still reports any other error after an arrange", () => {
+				const socket = open();
+				game.send(arrange);
+				socket.receive(error("internal"));
+				expect(game.lastError()?.error.code).toBe("internal");
+			});
+
+			it("forgets what was sent before a reconnect", () => {
+				open();
+				game.send(arrange);
+				latest().onclose?.();
+				clock.advance(500);
+				latest().onopen?.();
+				latest().receive(error("bad_request"));
+				expect(game.lastError()?.error.code).toBe("bad_request");
+			});
+		});
+
 		it("sends an action only while open", () => {
 			game.send({ type: "draw" });
 			game.connect("K7QM2P");

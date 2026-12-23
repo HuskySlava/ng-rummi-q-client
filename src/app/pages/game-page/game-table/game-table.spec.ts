@@ -89,6 +89,19 @@ describe("GameTable", () => {
 		expect(newMeld()?.getAttribute("tabindex")).toBe("-1");
 	});
 
+	it("shows the melds that another player is building, without a word of what is wrong", async () => {
+		await render({ table: TABLE, arranging: true, placing: new Set(["k11a"]) });
+		const placing = [...element.querySelectorAll("rq-tile.state-placing")];
+		expect(placing.map((one) => one.getAttribute("aria-label"))).toEqual(["black 11"]);
+		const names = [...element.querySelectorAll(".meld ul")].map((one) =>
+			one.getAttribute("aria-label"),
+		);
+		expect(names).toEqual(["Meld 1, red 7, red 8", "Meld 2, blue 11, black 11"]);
+		expect(element.querySelector(".bad, app-meld-badge")).toBeNull();
+		const problems = [...element.querySelectorAll(".problem")];
+		expect(problems.map((one) => one.textContent)).toEqual(["", ""]);
+	});
+
 	it("is one stop for Tab, also when it isn't my turn", async () => {
 		await render({ table: TABLE, editable: false });
 		const stops = [...element.querySelectorAll("[tabindex='0']")];

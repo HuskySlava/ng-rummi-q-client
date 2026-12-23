@@ -9,6 +9,7 @@ import { ConnectionNotice } from "./connection-banner/connection-notice.service"
 import { GameStore } from "./game-store";
 import { gameOver } from "./game-view";
 import { HintService } from "./hint.service";
+import { describeMoving, isNewMove } from "./turn-events";
 
 /**
  * Says what happens in the game: the moves, whose turn it is, where my tiles went, hints, the
@@ -29,6 +30,11 @@ export class GameAnnouncer {
 	private endSeen = false;
 	private sheetOpen = false;
 
+	/** The state that `movingSaid` belongs to. */
+	private turn: StateMessage | null = null;
+	/** Whether it was said in this turn that someone is moving tiles. */
+	private movingSaid = false;
+
 	private melds: Table | null = null;
 	private moved = untracked(this.store.moved);
 
@@ -37,6 +43,12 @@ export class GameAnnouncer {
 			const online = this.connection.online();
 			const state = this.connection.state();
 			untracked(() => this.follow(state, online));
+		});
+		// After the one above, so whose turn it is comes first.
+		effect(() => {
+			const state = this.connection.state();
+			const seat = this.connection.arranging()?.seat ?? null;
+			untracked(() => this.followMoving(state, seat));
 		});
 		effect(() => {
 			const moved = this.store.moved();
@@ -95,6 +107,23 @@ export class GameAnnouncer {
 			if (this.sheetOpen) {
 				this.sayEnd();
 			}
+		}
+	}
+
+	/** Says once in each turn of another player that they are moving tiles. */
+	private followMoving(state: StateMessage | null, seat: number | null): void {
+		const before = this.turn;
+		this.turn = state;
+		if (
+			before?.lobby.code !== state?.lobby.code ||
+			before?.game?.turn_seat !== state?.game?.turn_seat ||
+			(state !== null && isNewMove(before, state))
+		) {
+			this.movingSaid = false;
+		}
+		if (state && seat !== null && !this.movingSaid) {
+			this.movingSaid = true;
+			this.say(describeMoving(seat, state.seats));
 		}
 	}
 

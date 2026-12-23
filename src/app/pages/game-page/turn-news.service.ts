@@ -1,4 +1,12 @@
-import { effect, inject, Injectable, signal, untracked, type WritableSignal } from "@angular/core";
+import {
+	computed,
+	effect,
+	inject,
+	Injectable,
+	signal,
+	untracked,
+	type WritableSignal,
+} from "@angular/core";
 import type { StateMessage } from "../../shared/api/protocol";
 import { T_BASE } from "../../shared/motion/motion-tokens";
 import type { Message } from "../../shared/ui/message/message-parts";
@@ -6,7 +14,14 @@ import { ToastService } from "../../shared/ui/toast/toast.service";
 import { RoomConnection } from "../room-shell/room-connection";
 import { DragService } from "./drag/drag.service";
 import { isMyTurn } from "./game-view";
-import { describeLast, iRanOutOfTime, isNewMove, timeoutText, turnStarted } from "./turn-events";
+import {
+	describeLast,
+	describeMoving,
+	iRanOutOfTime,
+	isNewMove,
+	timeoutText,
+	turnStarted,
+} from "./turn-events";
 import { TurnTitle } from "./turn-title.service";
 
 /** How long the line about the last move stays. */
@@ -15,7 +30,7 @@ export const LINE_MS = 4000;
 export const BANNER_MS = T_BASE + 1200;
 
 /**
- * Tells me what just happened: the move of another player, that my turn started, that my time ran
+ * Tells me what happens: the move of another player, also while they make it, that my turn started, that my time ran
  * out, and why the server refused something. It compares the states of the server, so each of these
  * comes once. For one game screen.
  */
@@ -32,8 +47,21 @@ export class TurnNews {
 	private readonly currentBanner = signal<object | null>(null);
 	private lines = 0;
 
-	/** What another player just did, or `null`. The id is a new one for every move. */
-	readonly line = this.currentLine.asReadonly();
+	private readonly movingSeat = computed(() => this.connection.arranging()?.seat ?? null);
+	/** Who is moving tiles now. It has no time of its own, and stays the same for all their steps. */
+	private readonly moving = computed(() => {
+		const seat = this.movingSeat();
+		const seats = this.connection.state()?.seats ?? [];
+		return seat === null ? null : { id: `moving-${seat}`, text: describeMoving(seat, seats) };
+	});
+	/**
+	 * What another player is doing or just did, or `null`. The id is a new one for every move, and
+	 * the same while someone is moving tiles.
+	 */
+	readonly line = computed(
+		(): { readonly id: string | number; readonly text: Message } | null =>
+			this.moving() ?? this.currentLine(),
+	);
 	/** Set for a moment when my turn starts. A new object for every turn. */
 	readonly banner = this.currentBanner.asReadonly();
 
@@ -46,6 +74,12 @@ export class TurnNews {
 		effect(() => {
 			const state = this.connection.state();
 			untracked(() => this.compare(state));
+		});
+		effect(() => {
+			if (this.connection.arranging()) {
+				// The move before is old news now, and doesn't come back after this one.
+				untracked(() => this.currentLine.set(null));
+			}
 		});
 		effect(() => {
 			const refusal = this.connection.refusal();

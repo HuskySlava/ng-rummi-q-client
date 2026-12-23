@@ -1,7 +1,7 @@
 import { signal } from "@angular/core";
 import { TestBed } from "@angular/core/testing";
 import { type Draft, moveTile, splitMeld, startDraft, type Table } from "../../game/draft";
-import type { StateMessage } from "../../shared/api/protocol";
+import type { ArrangingMessage, StateMessage } from "../../shared/api/protocol";
 import { finishedExample, playingExample } from "../../shared/testing/fake-game-socket";
 import { FakeWait } from "../../shared/testing/fake-wait";
 import { RoomConnection } from "../room-shell/room-connection";
@@ -17,6 +17,7 @@ describe("GameAnnouncer", () => {
 	let announcer: GameAnnouncer;
 
 	const state = signal<StateMessage | null>(null);
+	const arranging = signal<ArrangingMessage | null>(null);
 	const online = signal(true);
 	const draft = signal<Draft | null>(null);
 	const moved = signal<LatestMove | null>(null);
@@ -32,6 +33,7 @@ describe("GameAnnouncer", () => {
 
 	beforeEach(() => {
 		state.set(null);
+		arranging.set(null);
 		online.set(true);
 		draft.set(null);
 		moved.set(null);
@@ -43,7 +45,7 @@ describe("GameAnnouncer", () => {
 		TestBed.configureTestingModule({
 			providers: [
 				GameAnnouncer,
-				{ provide: RoomConnection, useValue: { state, online } },
+				{ provide: RoomConnection, useValue: { state, arranging, online } },
 				{ provide: GameStore, useValue: { draft, moved, table, meldProblems } },
 				{ provide: ConnectionNotice, useValue: { text: notice } },
 				{ provide: HintService, useValue: { text: hint } },
@@ -55,7 +57,15 @@ describe("GameAnnouncer", () => {
 		TestBed.tick();
 	});
 
+	/** Someone moves tiles. Returns what is said. */
+	function arrange(seat: number, ...table: string[][]): string {
+		arranging.set({ type: "arranging", seat, table });
+		TestBed.tick();
+		return speech.heard();
+	}
+
 	function receive(next: StateMessage): string {
+		arranging.set(null);
 		state.set(next);
 		TestBed.tick();
 		return speech.heard();
@@ -73,6 +83,32 @@ describe("GameAnnouncer", () => {
 		const mine = { ...playing, version: 2, game: { ...playing.game!, last } };
 		expect(receive(mine)).toBe("Ada drew a tile. Your turn.");
 		expect(receive({ ...mine, version: 3 })).toBe("");
+	});
+
+	it("says once in each turn that someone is moving tiles, and then their move as always", () => {
+		receive(adaPlays(1));
+		expect(arrange(0, ["r01a"])).toBe("Ada is moving tiles");
+		expect(arrange(0, ["r01a", "r02a"])).toBe("");
+		// Someone else lost the connection.
+		expect(receive(adaPlays(2))).toBe("");
+		expect(arrange(0, ["r01a", "r02a"])).toBe("");
+
+		const played = { seat: 0, action: "play", tiles: ["r10a"] } as const;
+		const juno = { ...playing.game!, turn_seat: 2, last: played };
+		expect(receive({ ...playing, version: 3, game: juno })).toBe(
+			"Ada played red 10. Bot Juno's turn.",
+		);
+		expect(arrange(2, ["r01a"])).toBe("Bot Juno is moving tiles");
+
+		// Both others passed in between, and it is Juno's turn again.
+		const last = { seat: 1, action: "pass", tiles: [] } as const;
+		receive({ ...playing, version: 9, game: { ...juno, last } });
+		expect(arrange(2, ["r01a"])).toBe("Bot Juno is moving tiles");
+	});
+
+	it("says whose turn it is before that they move tiles", () => {
+		state.set(adaPlays(1));
+		expect(arrange(0, ["r01a"])).toBe("Ada's turn. Ada is moving tiles");
 	});
 
 	it("doesn't tell old moves after a reconnect", () => {

@@ -1,3 +1,4 @@
+import type { Table } from "../../../game/draft";
 import type { TileId } from "../../../game/tiles";
 import type { StateMessage } from "../../../shared/api/protocol";
 
@@ -13,6 +14,19 @@ export type Cue =
 	| { readonly kind: "draw"; readonly seat: number }
 	/** The turn went to someone else. */
 	| { readonly kind: "turn"; readonly mine: boolean };
+
+/** Which tiles came to the table and which left it. Those that only moved on it are in neither. */
+export function tableChange(
+	before: Table,
+	after: Table,
+): { readonly came: readonly TileId[]; readonly went: readonly TileId[] } {
+	const had = new Set(before.flat());
+	const has = new Set(after.flat());
+	return {
+		came: after.flat().filter((id) => !had.has(id)),
+		went: before.flat().filter((id) => !has.has(id)),
+	};
+}
 
 /**
  * What happened between two states, in the order in which to show it. Without an earlier state of

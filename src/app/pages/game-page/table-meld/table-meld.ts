@@ -14,10 +14,10 @@ import {
 } from "@angular/core";
 import type { MeldBadge as Badge } from "../../../game/badges";
 import { seams as seamsOf } from "../../../game/melds";
-import { meldName, tileName } from "../../../game/spoken";
+import { meldName, openMeldName, tileName } from "../../../game/spoken";
 import type { TileId } from "../../../game/tiles";
 import { TEXT } from "../../../shared/text";
-import { Tile } from "../../../shared/ui/tile/tile";
+import { Tile, type TileState } from "../../../shared/ui/tile/tile";
 import { DragService } from "../drag/drag.service";
 import { Draggable } from "../drag/draggable";
 import { DropZone } from "../drag/drop-zone";
@@ -66,6 +66,10 @@ export class TableMeld {
 	readonly selection = input<ReadonlySet<TileId>>(new Set<TileId>());
 	/** The tiles that another player just put on the table. */
 	readonly played = input<ReadonlySet<TileId>>(new Set<TileId>());
+	/** The tiles that another player put on the table and can still take back. */
+	readonly placing = input<ReadonlySet<TileId>>(new Set<TileId>());
+	/** Whether another player is moving tiles, so that the meld need not be valid yet. */
+	readonly arranging = input(false);
 
 	/** A tile was pressed. */
 	readonly tilePress = output<MeldTilePress>();
@@ -78,7 +82,11 @@ export class TableMeld {
 	/** The line under the meld was pressed, which stands for the whole meld. */
 	readonly linePress = output<void>();
 
-	protected readonly name = computed(() => meldName(this.tiles(), this.number()));
+	protected readonly name = computed(() =>
+		this.arranging()
+			? openMeldName(this.tiles(), this.number())
+			: meldName(this.tiles(), this.number()),
+	);
 	protected readonly tileName = tileName;
 	protected readonly words = TEXT.table;
 	protected readonly problemId = computed(() => `meld-problem-${this.index()}`);
@@ -126,6 +134,14 @@ export class TableMeld {
 				),
 			);
 		});
+	}
+
+	/** How a tile looks that I can't move now. */
+	protected stillState(tile: TileId): TileState {
+		if (this.played().has(tile)) {
+			return "played";
+		}
+		return this.placing().has(tile) ? "placing" : "rest";
 	}
 
 	protected gapLabel(index: number): string {

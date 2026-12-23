@@ -17,6 +17,11 @@
 	will-change: transform;
 }
 
+/* The copy is already as high as the lifted tile, so it doesn't rise once more. */
+.rq-flight rq-tile.state-placing {
+	translate: none;
+}
+
 /* A tile face down, as big as the element. Looks like `rq-tile` with `faceDown`. */
 .rq-tile-back {
 	border: calc(var(--tile-w) / 44) solid var(--tile-edge);

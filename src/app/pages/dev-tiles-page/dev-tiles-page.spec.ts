@@ -17,7 +17,7 @@ describe("DevTilesPage", () => {
 		const seen = new Set<string>();
 		for (const theme of ["light", "dark"]) {
 			const sheets = [...page.querySelectorAll(`[data-theme="${theme}"] .sheet`)];
-			expect(sheets.length).toBe(12);
+			expect(sheets.length).toBe(15);
 			for (const sheet of sheets) {
 				const tiles = [...sheet.querySelectorAll("rq-tile")];
 				expect(tiles.length).toBe(106);
@@ -28,7 +28,7 @@ describe("DevTilesPage", () => {
 				seen.add(`${theme} ${[...looks][0]}`);
 			}
 		}
-		expect(seen.size).toBe(24);
+		expect(seen.size).toBe(30);
 	});
 
 	it("shows face-down tiles and stacks in both themes", () => {

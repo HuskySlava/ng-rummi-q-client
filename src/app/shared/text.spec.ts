@@ -58,6 +58,7 @@ const SAMPLES: Samples<typeof TEXT> = {
 		drew: ["Ada"],
 		passed: ["Ada"],
 		timedOut: ["Ada"],
+		moving: ["Ada"],
 	},
 	spoken: {
 		tile: ["red", 7],

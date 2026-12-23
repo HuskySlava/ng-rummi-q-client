@@ -28,6 +28,7 @@ import { MessageText } from "../../shared/ui/message/message";
 import type { Message } from "../../shared/ui/message/message-parts";
 import { TileStack } from "../../shared/ui/tile-stack/tile-stack";
 import { RoomConnection } from "../room-shell/room-connection";
+import { ArrangeSender } from "./arrange-sender.service";
 import { CoachTip } from "./coach-tip/coach-tip";
 import { ConnectionNotice } from "./connection-banner/connection-notice.service";
 import { DragLayer } from "./drag/drag-layer/drag-layer";
@@ -90,6 +91,7 @@ const NO_TILES: readonly TileId[] = [];
 		ShortcutsService,
 		TurnClock,
 		GameSounds,
+		ArrangeSender,
 		ConnectionNotice,
 		LeaveGuard,
 		TurnNews,
@@ -208,7 +210,7 @@ export class GamePage {
 		return status === "waiting" ? "lobby" : "game";
 	});
 
-	/** What the pill on the table says: the hint while there is one, otherwise the last move. */
+	/** What the pill on the table says: the hint while there is one, otherwise the news. */
 	protected readonly pill = computed(
 		(): { readonly id: string | number; readonly text: Message } | null => {
 			const text = this.hints.text();
@@ -251,6 +253,7 @@ export class GamePage {
 		inject(ShortcutsService).listen((action) => this.run(action));
 		// They follow the game by themselves.
 		inject(GameSounds);
+		inject(ArrangeSender);
 		inject(LeaveGuard);
 		// The order matters: a new code resets the page before anything else looks at it.
 		effect(() => {

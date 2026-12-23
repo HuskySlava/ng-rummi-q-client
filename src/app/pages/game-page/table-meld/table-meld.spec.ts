@@ -110,6 +110,27 @@ describe("TableMeld", () => {
 		expect(states).toEqual(["rest", "selected", "played"]);
 	});
 
+	it("shows tiles that aren't final, and doesn't call their meld wrong", async () => {
+		await render({
+			tiles: ["r07a", "r08a", "k01a"],
+			editable: false,
+			arranging: true,
+			played: new Set(["r08a"]),
+			placing: new Set(["r08a", "k01a"]),
+		});
+		const states = [...element.querySelectorAll("rq-tile")].map(
+			(tile) => /state-(\w+)/.exec(tile.className)?.[1],
+		);
+		expect(states).toEqual(["rest", "played", "placing"]);
+		expect(list().getAttribute("aria-label")).toBe("Meld 2, red 7, red 8, black 1");
+		expect(meld().classList).not.toContain("bad");
+		expect(element.querySelector(".problem")?.textContent).toBe("");
+
+		fixture.componentRef.setInput("tiles", ["r07a", "r08a", "r09b"]);
+		await fixture.whenStable();
+		expect(list().getAttribute("aria-label")).toBe("Meld 2, run, red 7 to 9, valid");
+	});
+
 	it("says what is wrong", async () => {
 		await render({ problem: "A run is one colour." });
 		const id = list().getAttribute("aria-describedby");

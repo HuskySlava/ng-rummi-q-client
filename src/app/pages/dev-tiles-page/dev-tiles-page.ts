@@ -22,7 +22,13 @@ export class DevTilesPage {
 		{ id: "m", name: "Medium" },
 		{ id: "l", name: "Large" },
 	];
-	protected readonly states: readonly TileState[] = ["rest", "selected", "invalid", "played"];
+	protected readonly states: readonly TileState[] = [
+		"rest",
+		"selected",
+		"invalid",
+		"played",
+		"placing",
+	];
 	protected readonly counts = [0, 1, 2, 14] as const;
 	protected readonly sample = "r07a";
 }

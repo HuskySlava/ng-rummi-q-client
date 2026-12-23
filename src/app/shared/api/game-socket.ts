@@ -1,8 +1,20 @@
 import { inject, Injectable, InjectionToken, type OnDestroy, signal } from "@angular/core";
 import { ApiConfig } from "./api-config";
 import { OWN_MESSAGES, withoutToken } from "./api-error";
-import type { ClientMessage, ErrorCode, GameAction, ProtocolError, StateMessage } from "./protocol";
-import { isErrorMessage, isPongMessage, isStateMessage } from "./protocol-guards";
+import type {
+	ArrangingMessage,
+	ClientMessage,
+	ErrorCode,
+	GameAction,
+	ProtocolError,
+	StateMessage,
+} from "./protocol";
+import {
+	isArrangingMessage,
+	isErrorMessage,
+	isPongMessage,
+	isStateMessage,
+} from "./protocol-guards";
 import { SessionService } from "./session.service";
 
 const PING_MS = 20_000;
@@ -68,6 +80,7 @@ export class GameSocket implements OnDestroy {
 
 	private readonly currentStatus = signal<SocketStatus>("closed");
 	private readonly currentState = signal<StateMessage | null>(null);
+	private readonly currentArranging = signal<ArrangingMessage | null>(null);
 	private readonly currentError = signal<SocketError | null>(null);
 	private readonly currentDrops = signal(0);
 	private readonly currentRefused = signal(0);
@@ -79,11 +92,17 @@ export class GameSocket implements OnDestroy {
 	private errorCount = 0;
 	private pingTimer: number | null = null;
 	private retryTimer: number | null = null;
+	/** The latest action on this connection. An error doesn't say what it is about. */
+	private lastAction: GameAction["type"] | null = null;
+	/** The server on this connection doesn't take `arrange`, for example because it is an older one. */
+	private refusesArrange = false;
 
 	/** Where the connection is. */
 	readonly status = this.currentStatus.asReadonly();
 	/** The latest `state` message. It stays during a reconnect and after `close()`. */
 	readonly state = this.currentState.asReadonly();
+	/** The latest `arranging` message, or `null` when a `state` came after it. */
+	readonly arranging = this.currentArranging.asReadonly();
 	/** The latest `error` message. */
 	readonly lastError = this.currentError.asReadonly();
 	/** Goes up when the connection is lost, and with every try to open it again that fails. */
@@ -97,6 +116,7 @@ export class GameSocket implements OnDestroy {
 		this.code = code;
 		this.retries = 0;
 		this.currentState.set(null);
+		this.currentArranging.set(null);
 		this.currentError.set(null);
 		if (!this.session.player()) {
 			this.giveUpWithoutPlayer();
@@ -106,9 +126,14 @@ export class GameSocket implements OnDestroy {
 		this.open();
 	}
 
-	/** Sends an action. It is dropped unless `status` is `open`. */
+	/**
+	 * Sends an action. It is dropped unless `status` is `open`. An `arrange` is also dropped once the
+	 * server refused one as a bad request.
+	 */
 	send(message: GameAction): void {
-		if (this.currentStatus() === "open") {
+		const refused = message.type === "arrange" && this.refusesArrange;
+		if (this.currentStatus() === "open" && !refused) {
+			this.lastAction = message.type;
 			this.write(message);
 		}
 	}
@@ -147,6 +172,8 @@ export class GameSocket implements OnDestroy {
 			this.giveUpWithoutPlayer();
 			return;
 		}
+		this.lastAction = null;
+		this.refusesArrange = false;
 		this.write({ type: "hello", token: player.token });
 		this.currentStatus.set("open");
 		this.pingTimer = this.clock.setInterval(() => this.write({ type: "ping" }), PING_MS);
@@ -157,11 +184,17 @@ export class GameSocket implements OnDestroy {
 		if (isStateMessage(message)) {
 			// Not reset on open: a server that accepts and then drops us must not be hammered.
 			this.retries = 0;
+			this.currentArranging.set(null);
 			const known = this.currentState();
 			if (!known || message.version >= known.version) {
 				this.currentState.set(message);
 			}
+		} else if (isArrangingMessage(message)) {
+			this.currentArranging.set(message);
 		} else if (isErrorMessage(message)) {
+			if (this.isAboutArrange(message.error.code)) {
+				return;
+			}
 			this.report(message.error);
 			if (FINAL_CODES.has(message.error.code)) {
 				this.close();
@@ -169,6 +202,22 @@ export class GameSocket implements OnDestroy {
 		} else if (!isPongMessage(message)) {
 			this.refuse();
 		}
+	}
+
+	/**
+	 * Whether an error is the answer to an `arrange`. The player didn't ask for that one, so they
+	 * don't hear of it: it can lose a race with the end of the turn, and an older server doesn't
+	 * know it.
+	 */
+	private isAboutArrange(code: ErrorCode): boolean {
+		if (this.lastAction !== "arrange") {
+			return false;
+		}
+		if (code === "bad_request") {
+			this.refusesArrange = true;
+			return true;
+		}
+		return code === "not_your_turn";
 	}
 
 	/** Only counts the message. The console never gets what is in it: that could be anything. */
