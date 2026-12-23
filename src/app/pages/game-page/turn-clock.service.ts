@@ -3,7 +3,7 @@ import { ServerClock } from "../../shared/time/server-clock";
 import { sameTurnTime, turnTime } from "../../shared/time/turn-timer";
 import { RoomConnection } from "../room-shell/room-connection";
 
-/** How often the ring moves on. */
+/** How often the ring and the line of the time move on. */
 const REFRESH_MS = 100;
 
 /**

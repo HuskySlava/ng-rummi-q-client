@@ -46,9 +46,14 @@ export class GameMotion {
 	private readonly store = inject(GameStore);
 
 	private readonly glowing = signal(NO_TILES);
+	/** Another one each time the glow ends, so a tile that lands after that doesn't glow. */
+	private glow = {};
 	private readonly delays = signal<ReadonlyMap<number, number>>(new Map());
 
-	/** The tiles that another player just put on the table, once they are there. */
+	/**
+	 * The tiles that another player put on the table, once they are there. They stay until I move a
+	 * tile or the next move comes.
+	 */
 	readonly played = this.glowing.asReadonly();
 	/** How long the tile count of a seat waits before it rolls, in ms. Without an entry: not. */
 	readonly countDelay = this.delays.asReadonly();
@@ -63,8 +68,7 @@ export class GameMotion {
 	constructor() {
 		this.store.wrapChanges((cause, change, tiles) => {
 			if (cause !== "sort") {
-				// A moved tile is a new element, and would glow again.
-				this.glowing.set(NO_TILES);
+				this.endGlow();
 			}
 			if (cause === "undo") {
 				// What is still on its way turns around, so it never gets to where I put it.
@@ -83,6 +87,10 @@ export class GameMotion {
 			untracked(() => {
 				const last = this.last;
 				this.last = state;
+				if (last?.lobby.code !== state?.lobby.code) {
+					// Another game has tiles with the same ids.
+					this.endGlow();
+				}
 				if (state) {
 					this.show(last, state);
 				}
@@ -138,6 +146,11 @@ export class GameMotion {
 		this.shakeMelds(touched);
 	}
 
+	private endGlow(): void {
+		this.glow = {};
+		this.glowing.set(NO_TILES);
+	}
+
 	private landed(id: TileId): void {
 		if (this.moving.delete(id)) {
 			this.tell({ kind: "moved" });
@@ -162,8 +175,9 @@ export class GameMotion {
 		const delays = new Map<number, number>();
 		const cues = cuesFor(prev, next);
 		if (cues.length > 0) {
-			this.glowing.set(NO_TILES);
+			this.endGlow();
 		}
+		const { glow } = this;
 		for (const cue of cues) {
 			switch (cue.kind) {
 				case "deal":
@@ -172,6 +186,7 @@ export class GameMotion {
 				case "myDraw": {
 					const onLand = () => this.tell({ kind: "drawn", state: next });
 					items.push(...this.fromPool(cue.tiles, onLand));
+					delays.set(next.you.seat, T_SLOW);
 					break;
 				}
 				case "play": {
@@ -179,7 +194,9 @@ export class GameMotion {
 					cue.tiles.forEach((id, index) => {
 						const delay = index * PLAY_STAGGER;
 						const onLand = () => {
-							this.glowing.update((ids) => new Set([...ids, id]));
+							if (glow === this.glow) {
+								this.glowing.update((ids) => new Set([...ids, id]));
+							}
 							this.tell({ kind: "played", state: next });
 						};
 						items.push([id, { from, delay, duration: T_SLOW, onLand }]);
@@ -213,12 +230,15 @@ export class GameMotion {
 		change: () => void,
 		items: () => readonly (readonly [string, ItemMotion])[],
 	): void {
-		// The marker keeps its size, whatever it marks, and sits just above my shelf.
-		const marker = ["turn", { scale: false, clamp: false }] as const;
+		// The pills and the marker glide without being stretched, although the pill on turn is larger.
+		const seats = this.connection.state()?.seats ?? [];
+		const bar = ["turn", ...seats.map(({ seat }) => `pill-${seat}`)].map(
+			(key) => [key, { scale: false }] as const,
+		);
 		this.motion.flip(
 			this.elements,
 			change,
-			() => new Map<string, ItemMotion>([marker, ...items()]),
+			() => new Map<string, ItemMotion>([...bar, ...items()]),
 		);
 	}
 

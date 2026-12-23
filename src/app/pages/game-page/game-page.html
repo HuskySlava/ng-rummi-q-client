@@ -5,7 +5,8 @@
 	<p class="banner">{{ text }}</p>
 }
 @if (news.banner()) {
-	<p class="rq-turn-banner" animate.leave="leaving">{{ yourTurn }}</p>
+	<!-- Hidden from screen readers, because the live region says it. -->
+	<p class="rq-turn-banner" aria-hidden="true" animate.leave="leaving">{{ yourTurn }}</p>
 }
 
 @switch (view()) {
@@ -36,9 +37,14 @@
 	@case ("game") {
 		<header class="bar" role="region" [attr.aria-label]="words.topBar" data-motion-zone="bar">
 			<h1 class="visually-hidden">{{ appName }}</h1>
-			<ul class="players" role="list" [attr.aria-label]="words.otherPlayers">
-				@for (player of store.opponents(); track player.seat) {
-					<li class="player" [attr.data-motion-place]="'seat-' + player.seat">
+			<ul class="players" role="list" [attr.aria-label]="words.players">
+				@for (player of store.players(); track player.seat) {
+					<li
+						class="player"
+						[class.current]="player.onTurn"
+						[attr.data-motion-key]="'pill-' + player.seat"
+						[attr.data-motion-place]="'seat-' + player.seat"
+					>
 						<app-player-pill
 							[player]="player"
 							[time]="clock.time()"
@@ -48,19 +54,21 @@
 					</li>
 				}
 			</ul>
-			<p class="pool">
-				<span class="visually-hidden">{{ words.pool }}</span>
-				<rq-tile-stack dips data-motion-place="pool" [count]="store.pool()" />
-			</p>
-			<app-game-menu
-				[canReset]="store.canUndo()"
-				[available]="available()"
-				(action)="run($event)"
-				(resetTurn)="store.reset()"
-				(leave)="leave()"
-			/>
+			<div class="tools">
+				<p class="pool">
+					<span class="visually-hidden">{{ words.pool }}</span>
+					<rq-tile-stack dips data-motion-place="pool" [count]="store.pool()" />
+				</p>
+				<app-game-menu
+					[canReset]="store.canUndo()"
+					[available]="available()"
+					(action)="run($event)"
+					(resetTurn)="store.reset()"
+					(leave)="leave()"
+				/>
+			</div>
 		</header>
-		<!-- Keeps its height, so the table doesn't move when a text comes or goes. -->
+		<!-- Over the table and without a height, so nothing moves when a text comes or goes. -->
 		<p class="last">
 			@if (news.line(); as line) {
 				@for (one of [line]; track one.id) {
@@ -111,10 +119,11 @@
 			[attr.inert]="shownResult() ? '' : null"
 		>
 			<!-- Only this rises on my turn: the tiles on it stay where they are. -->
-			<div class="backing" data-motion-key="shelf" [class.lifted]="store.isMyTurn()"></div>
-			@if (store.isMyTurn()) {
-				<span class="rq-turn-marker" data-motion-key="turn" aria-hidden="true"></span>
-			}
+			<div class="backing" data-motion-key="shelf" [class.lifted]="store.isMyTurn()">
+				@if (store.isMyTurn() && clock.time(); as time) {
+					<app-turn-line [time]="time" />
+				}
+			</div>
 			<app-tile-rack
 				id="rack"
 				class="rack"
@@ -139,7 +148,6 @@
 					[sortBy]="store.sortBy()"
 					[hintCooling]="hints.coolingDown()"
 					[message]="hints.message()"
-					[time]="clock.time()"
 					[locked]="!store.connected()"
 					(draw)="run('draw')"
 					(endTurn)="run('end')"

@@ -49,6 +49,7 @@ import { type ShortcutAction, ShortcutsService } from "./shortcuts.service";
 import { TileRack } from "./tile-rack/tile-rack";
 import { TurnClock } from "./turn-clock.service";
 import { TurnControls } from "./turn-controls/turn-controls";
+import { TurnLine } from "./turn-line/turn-line";
 import { TurnNews } from "./turn-news.service";
 import { TurnTitle } from "./turn-title.service";
 
@@ -56,7 +57,7 @@ type View = "failed" | "connecting" | "lobby" | "game";
 
 const NO_TILES: readonly TileId[] = [];
 
-/** The game at `/game/:code`: the other players, the table, my rack and the buttons of my turn. */
+/** The game at `/game/:code`: the players, the table, my rack and the buttons of my turn. */
 @Component({
 	selector: "app-game-page",
 	imports: [
@@ -74,6 +75,7 @@ const NO_TILES: readonly TileId[] = [];
 		TileRack,
 		TileStack,
 		TurnControls,
+		TurnLine,
 	],
 	templateUrl: "./game-page.html",
 	styleUrl: "./game-page.css",

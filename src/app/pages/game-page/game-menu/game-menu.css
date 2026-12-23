@@ -29,6 +29,17 @@
 	animation: menu-in var(--t-fade) var(--ease);
 }
 
+/* Here the button is in the second row of the bar, under the players. */
+@media (max-width: 599.98px) {
+	.panel {
+		top: calc(var(--space-8) * 2 + var(--touch) + var(--space-48) + var(--safe-top));
+		max-height: calc(
+			100dvh - var(--space-48) * 2 - var(--touch) - var(--space-32) - var(--safe-top) -
+				var(--safe-bottom)
+		);
+	}
+}
+
 .panel::backdrop {
 	background: transparent;
 }

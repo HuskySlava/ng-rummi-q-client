@@ -11,20 +11,18 @@ svg {
 	height: 100%;
 }
 
-/* A square with round corners is a circle, and its line begins at the top. */
+/*
+ * Follows the corners of the pill, one and a half lines further out. With a radius of 999 px it
+ * would be an ellipse. The line begins at the top, where the left corner ends.
+ */
 rect {
 	x: calc(var(--ring-w) / 2);
 	y: calc(var(--ring-w) / 2);
 	width: calc(100% - var(--ring-w));
 	height: calc(100% - var(--ring-w));
-	rx: var(--radius-pill);
+	rx: calc(var(--pill-r) + var(--ring-w) * 1.5);
 	fill: none;
 	stroke-width: var(--ring-w);
-}
-
-/* Follows the corners of the button, one and a half lines further out. */
-:host(.button) rect {
-	rx: calc(var(--radius-control) + var(--ring-w) * 1.5);
 }
 
 .track {

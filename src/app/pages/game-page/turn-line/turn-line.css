@@ -1,0 +1,15 @@
+:host {
+	position: absolute;
+	inset: 0 0 auto;
+}
+
+/* Without a transition: the time moves it ten times a second. */
+.left {
+	height: var(--space-4);
+	background-color: var(--accent);
+	transform-origin: left;
+}
+
+.urgent {
+	background-color: var(--bad);
+}

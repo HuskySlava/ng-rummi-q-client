@@ -63,8 +63,7 @@ describe("GameMotion", () => {
 
 	/**
 	 * Tiles are 30 by 40. The table's melds are at y 100, each 200 further, and the rack at y 400.
-	 * The pills are at y 0, each 100 further, and the pool is at x 600. The shelf begins at y 384, and
-	 * the marker on it at y 378, so wholly above it.
+	 * The pills are at y 0, each 100 further, and the pool is at x 600. The shelf begins at y 384.
 	 */
 	function layOut(one: Element): DOMRect {
 		const at = (list: string, tile: string) =>
@@ -74,10 +73,8 @@ describe("GameMotion", () => {
 			return new DOMRect(...[left, top, width, height].map(parseFloat));
 		}
 		if (one.classList.contains("rq-turn-marker")) {
-			const pill = one.closest("[data-motion-place]");
-			return pill
-				? new DOMRect(layOut(pill).x + 40, 38, 20, 4)
-				: new DOMRect(400, 378, 20, 4);
+			const pill = one.closest("[data-motion-place]") ?? expect.fail("No pill");
+			return new DOMRect(layOut(pill).x + 40, 38, 20, 4);
 		}
 		if (one.classList.contains("backing")) {
 			return new DOMRect(0, one.classList.contains("lifted") ? 380 : 384, 900, 200);
@@ -462,9 +459,71 @@ describe("GameMotion", () => {
 			expect(glowing()).toEqual(["r08b"]);
 			await expectClean();
 			expect(glowing()).toEqual(["r04a", "r08b"]);
-			// The next move ends it, or a tile would glow again as a new element.
-			await receive({ table: [["r04a", ...RUN, "r08b"], GROUP], turn_seat: ME });
-			expect(glowing()).toEqual([]);
+		});
+
+		describe("the glow of the last move", () => {
+			const PLAYED: Options = {
+				table: [[...RUN, "r08b"], GROUP],
+				last: { seat: ADA, action: "play", tiles: ["r08b"] },
+				counts: [8, 3, 15],
+			};
+
+			/** Ada plays a tile, and then it is my turn. */
+			async function play(): Promise<void> {
+				await open({ turn_seat: ADA });
+				await receive(PLAYED);
+			}
+
+			it("stays while nobody moves, also when I sort", async () => {
+				await play();
+				await expectClean();
+				expect(glowing()).toEqual(["r08b"]);
+				await receive(PLAYED);
+				await click(button("Sort by colour"));
+				await expectClean();
+				expect(glowing()).toEqual(["r08b"]);
+			});
+
+			it("ends when I move a tile", async () => {
+				await play();
+				await expectClean();
+				await click(tile("k01a"));
+				expect(glowing()).toEqual(["r08b"]);
+				await click(".new-meld");
+				expect(glowing()).toEqual([]);
+				await expectClean();
+				expect(glowing()).toEqual([]);
+			});
+
+			it("ends with the next move", async () => {
+				await open({ turn_seat: ADA });
+				await receive({ ...PLAYED, turn_seat: JUNO });
+				await expectClean();
+				expect(glowing()).toEqual(["r08b"]);
+				await receive({ ...PLAYED, last: JUNO_DREW, counts: [8, 3, 16] });
+				expect(glowing()).toEqual([]);
+				await expectClean();
+			});
+
+			it("doesn't begin when I moved before the tile landed", async () => {
+				await play();
+				await click(tile("k01a"));
+				await click(".new-meld");
+				await expectClean();
+				expect(glowing()).toEqual([]);
+			});
+		});
+
+		it("counts a tile that I draw when it is in my rack", async () => {
+			await open();
+			animator.clear();
+			await receive({ rack: [...RACK, "r01b"], counts: [9, 4, 15], turn_seat: JUNO });
+			const rolls = animator.all.filter((one) => one.element.closest("rq-rolling-count"));
+			expect(rolls.map((one) => [one.element.textContent, one.options.delay])).toEqual([
+				["3", T_SLOW],
+				["4", T_SLOW],
+			]);
+			await expectClean();
 		});
 
 		it("lets a hidden tile fly to a player who draws, and then counts it", async () => {
@@ -500,12 +559,27 @@ describe("GameMotion", () => {
 		it("lifts the shelf and fades the main button in when it is mine", async () => {
 			await open({ turn_seat: ADA });
 			await receive({ turn_seat: ME });
-			expect(flights()).toEqual([{ key: "turn", from: "-360, -340", ...SETTLE }]);
-			// The flight ends exactly where the marker is, above the shelf.
-			const copy = document.querySelector<HTMLElement>(".rq-flight");
-			expect([copy?.style.left, copy?.style.top]).toEqual(["400px", "378px"]);
-			expect(moves()).toEqual([{ key: "shelf", from: "0, 4", ...SETTLE }]);
+			// The marker only slides on to my pill.
+			expect(flights()).toEqual([]);
+			expect(moves()).toEqual([
+				{ key: "turn", from: "-100, 0", ...SETTLE },
+				{ key: "shelf", from: "0, 4", ...SETTLE },
+			]);
+			expect(element.querySelectorAll(".rq-turn-marker").length).toBe(1);
 			expect(fades()).toContainEqual(["main", T_BASE]);
+			await expectClean();
+		});
+
+		it("lets a pill glide to its new place without stretching it", async () => {
+			await open({ turn_seat: ADA });
+			const juno = element.querySelector('[data-motion-key="pill-2"]')!;
+			// First where it was, and then wider and further to the right.
+			juno.getBoundingClientRect = vi
+				.fn(() => new DOMRect(200, 0, 140, 40))
+				.mockReturnValueOnce(new DOMRect(180, 0, 100, 40));
+			await receive({ turn_seat: JUNO });
+			const glide = animator.travels.find((one) => one.element === juno);
+			expect(glide?.frames[0]).toEqual({ transform: "translate(-40px, 0px)" });
 			await expectClean();
 		});
 

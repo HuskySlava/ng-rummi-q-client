@@ -11,8 +11,8 @@ import { TurnTitle } from "./turn-title.service";
 
 /** How long the line about the last move stays. */
 export const LINE_MS = 4000;
-/** How long the banner "Your turn" stays: 2 seconds after it slid in. */
-export const BANNER_MS = T_BASE + 2000;
+/** How long the banner "Your turn" stays: 1.2 seconds after it slid in. */
+export const BANNER_MS = T_BASE + 1200;
 
 /**
  * Tells me what just happened: the move of another player, that my turn started, that my time ran

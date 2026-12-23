@@ -74,6 +74,14 @@ describe("Tile", () => {
 		);
 	});
 
+	it("keeps the glow of a played tile, instead of fading it out", async () => {
+		const css = await readText("src/app/shared/ui/tile/tile.css");
+		const glow = /:host\(\.state-played\)::before[^{]*\{([^}]*)\}/.exec(css)?.[1];
+		expect(glow).toContain("opacity: 0.7;");
+		expect(glow).toContain("animation: glow-in var(--t-fade) var(--ease);");
+		expect(css).toMatch(/@keyframes glow-in \{\s*from \{\s*opacity: 0;\s*\}\s*\}/);
+	});
+
 	it("rests unless told otherwise", async () => {
 		expect(classesWith(await render({ tile: "r07a" }), "state-")).toEqual(["state-rest"]);
 	});

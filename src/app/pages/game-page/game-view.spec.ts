@@ -1,7 +1,7 @@
 import type { GameResult, LastMove, StateMessage } from "../../shared/api/protocol";
 import { finishedExample, playingExample, seat } from "../../shared/testing/fake-game-socket";
 import type { Message } from "../../shared/ui/message/message-parts";
-import { clickedHalf, gameOver, isMyTurn, nearerEnd, opponents } from "./game-view";
+import { clickedHalf, gameOver, isMyTurn, nearerEnd, players } from "./game-view";
 
 describe("game view", () => {
 	let playing: StateMessage;
@@ -22,25 +22,34 @@ describe("game view", () => {
 		expect(isMyTurn(finished)).toBe(false);
 	});
 
-	it("lists the others in turn order after me", () => {
+	it("lists everyone by seat, me included", () => {
 		const state: StateMessage = {
 			...withGame(0, null),
 			seats: [
-				seat(0, "Ada", { tiles: 9 }),
-				seat(1, "Linus"),
-				seat(2, "Bot Juno", { bot: true }),
 				seat(3, "Grace", { connected: false }),
+				seat(0, "Ada", { tiles: 9 }),
+				seat(2, "Bot Juno", { bot: true }),
+				seat(1, "Linus"),
 			],
 		};
-		expect(opponents(state).map((one) => one.name)).toEqual(["Bot Juno", "Grace", "Ada"]);
-		expect(opponents(state).map((one) => one.onTurn)).toEqual([false, false, true]);
-		expect(opponents(state)[1].connected).toBe(false);
-		expect(opponents(state)[2].tiles).toBe(9);
+		const shown = players(state);
+		expect(shown.map((one) => one.name)).toEqual(["Ada", "Linus", "Bot Juno", "Grace"]);
+		expect(shown.map((one) => one.isYou)).toEqual([false, true, false, false]);
+		expect(shown.map((one) => one.onTurn)).toEqual([true, false, false, false]);
+		expect(shown[0].tiles).toBe(9);
+		expect(shown[3].connected).toBe(false);
+		// The order of the server's list stays as it was.
+		expect(state.seats[0].name).toBe("Grace");
+	});
+
+	it("marks my own turn too", () => {
+		const onTurn = players(playing).filter((one) => one.onTurn);
+		expect(onTurn.map((one) => one.isYou)).toEqual([true]);
 	});
 
 	it("marks nobody's turn after the end", () => {
 		const state = { ...finished, game: { ...finished.game!, turn_seat: 0 } };
-		expect(opponents(state).some((one) => one.onTurn)).toBe(false);
+		expect(players(state).some((one) => one.onTurn)).toBe(false);
 	});
 
 	function withResult(result: Partial<GameResult>): StateMessage {

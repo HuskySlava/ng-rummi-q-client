@@ -54,8 +54,11 @@ describe("names", () => {
 
 	it("names the rack, the players and the places", () => {
 		expect([rackName(14), rackName(1)]).toEqual(["Your rack, 14 tiles", "Your rack, 1 tile"]);
-		const ada = { name: "Ada", tiles: 9, connected: true, onTurn: false };
+		const ada = { name: "Ada", tiles: 9, connected: true, onTurn: false, isYou: false };
 		expect(playerName(ada)).toEqual([{ name: "Ada" }, ", 9 tiles"]);
+		expect(playerName({ ...ada, tiles: 6, onTurn: true, isYou: true })).toBe(
+			"You, 6 tiles, playing now",
+		);
 		expect(playerName({ ...ada, tiles: 1, connected: false, onTurn: true })).toEqual([
 			{ name: "Ada" },
 			", 1 tile, away, playing now",

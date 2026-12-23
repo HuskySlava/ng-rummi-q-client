@@ -32,11 +32,6 @@ h1 {
 	margin-top: var(--space-24);
 }
 
-/* Holds the glow of a played tile almost still, or it would be gone before anyone scrolls to it. */
-.sheet {
-	--t-glow: 86400s;
-}
-
 .row {
 	display: flex;
 	flex-wrap: wrap;

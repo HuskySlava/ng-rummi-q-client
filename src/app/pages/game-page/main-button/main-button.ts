@@ -16,8 +16,6 @@ import { ANIMATOR, type MotionHandle } from "../../../shared/motion/animator";
 import { EASE, T_BASE } from "../../../shared/motion/motion-tokens";
 import { MotionService } from "../../../shared/motion/motion.service";
 import { TEXT } from "../../../shared/text";
-import type { TurnTime } from "../../../shared/time/turn-timer";
-import { TimerRing } from "../../../shared/timer-ring/timer-ring";
 
 /** A change of the label. */
 interface Change {
@@ -31,7 +29,6 @@ interface Change {
  */
 @Component({
 	selector: "app-main-button",
-	imports: [TimerRing],
 	template: `
 		<button
 			#button
@@ -47,13 +44,9 @@ interface Change {
 				<span #gone class="old" aria-hidden="true">{{ old() }}</span>
 			}
 		</button>
-		@if (time(); as left) {
-			<rq-timer-ring shape="button" [fraction]="left.fraction" [urgent]="left.urgent" />
-		}
 	`,
 	styleUrl: "./main-button.css",
 	changeDetection: ChangeDetectionStrategy.OnPush,
-	host: { "[class.timed]": "time() !== null" },
 })
 export class MainButton {
 	private readonly animator = inject(ANIMATOR);
@@ -66,8 +59,6 @@ export class MainButton {
 	readonly kind = input.required<"draw" | "end">();
 	/** Whether that can't be done now. To end the turn it can still be pressed, to see why not. */
 	readonly blocked = input(false);
-	/** What is left of the turn, or `null` without a timer. */
-	readonly time = input<TurnTime | null>(null);
 
 	/** The button was pressed. */
 	readonly pressed = output<void>();

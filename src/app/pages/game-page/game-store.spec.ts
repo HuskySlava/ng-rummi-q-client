@@ -1014,10 +1014,11 @@ describe("GameStore", () => {
 		});
 	});
 
-	it("shows the pool, the others and the result", () => {
+	it("shows the pool, the players and the result", () => {
 		start();
 		expect(store.pool()).toBe(62);
-		expect(store.opponents().map((one) => one.name)).toEqual(["Bot Juno", "Ada"]);
+		expect(store.players().map((one) => one.name)).toEqual(["Ada", "Linus", "Bot Juno"]);
+		expect(store.players().map((one) => one.isYou)).toEqual([false, true, false]);
 		expect(store.result()).toBeNull();
 		receive({ status: "finished", rack: "" });
 		expect(store.result()?.title).toBe("You win!");
@@ -1027,6 +1028,6 @@ describe("GameStore", () => {
 		start();
 		void connection.enter("ABCDEF");
 		expect(store.table()).toEqual([]);
-		expect(store.opponents()).toEqual([]);
+		expect(store.players()).toEqual([]);
 	});
 });
