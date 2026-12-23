@@ -1,4 +1,4 @@
-/** The last seconds of a turn, when the ring changes its colour. */
+/** The last seconds of a turn, when the ring and the line change their colour. */
 const URGENT_MS = 10_000;
 
 /** How much of a turn is left. */

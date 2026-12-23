@@ -60,16 +60,21 @@ An avatar has the tile colour of its seat, with a letter in `--tile-face`. On or
 - The number is centred in the upper five eighths, in the tile's colour, at 52% of the tile's width.
 - Below the number is the colour mark, 22% of the width, in the same colour: **red = circle, blue = square, black = triangle, orange = diamond.**
 - The joker has no number: an eight-point star in `--tile-joker`, and the word "joker" for screen readers.
-- States: resting; hover (rises 2 px); selected (2 px `--accent` ring); dragging (scale 1.08, `--shadow-3`, tilts up to 4 degrees with speed); invalid (ring in `--bad`); just played (soft `--accent` glow that fades in 1.2 s); face down (for other players: `--surface-2` with no number).
+- States: resting; hover (rises 2 px); selected (2 px `--accent` ring); dragging (scale 1.08, `--shadow-3`, tilts up to 4 degrees with speed); invalid (ring in `--bad`); just played (soft `--accent` glow that stays until I move a tile or the next move comes); face down (for other players: `--surface-2` with no number).
 
 ## Layout of the game
-- Top bar: other players as pills (name, tile count, a ring that shows whose turn it is and the time left), the pool count, and a menu.
+- Top bar: every player as a pill (avatar, name, tile count) in seat order, me included as "You". The pills are centred, with the pool count and a menu at the right.
+- The pill of the player on turn is larger, on `--surface` with `--shadow-1`. An `--accent` ring around it shows the time left and turns `--bad` in the last 10 seconds. With no turn timer the ring is whole and still. The other pills are quiet: no background, and text in `--text-2`.
+- On a phone the pills have a row of their own above the pool and the menu. They show the avatar and the tile count, and the one on turn also shows the name. A tap shows the name of another player.
+- When my turn starts, a "Your turn" banner in `--accent`, 22 px, slides down from the top centre, stays 1.2 s and leaves. It takes no focus and lets presses through. With reduced motion it only fades. It shows once per turn.
+- The news of the last move is 15 px in `--text`, in a `--surface` pill with `--shadow-1` at the top centre of the table. It stays 4 s, takes no room and lets presses through.
 - Middle: the table. It fills the whole width between the top bar and the shelf. A soft light, `--table-light`, is in the middle and falls off to `--table` at the edges. A 1 px inner line in `--table-edge` is at the top and the bottom. The light and the lines stay still while the melds scroll.
 - The melds are in a centred column of at most 1200 px. They wrap in rows with 16 px between melds, and each row is centred, with the place for a new meld as part of it. The first row is a third of the way down. More rows grow from there, move up when they need the room, and then scroll. An empty table says "Drag tiles here to start a meld".
 - Bottom: my rack, on a `--surface` shelf that rises from the table: a 1 px line in `--shelf-edge` at its top, and `--shadow-up` on the table. The shelf always has the height of two rows.
+- My time left is the top line of the shelf: 4 px in `--accent`, as wide as the shelf. It shrinks to the left to nothing as the time runs out, and turns `--bad` in the last 10 seconds. When it isn't my turn, or with no turn timer, there is no such line.
 - The tiles of the rack are in one row when they fit at their full size. Otherwise they share two rows evenly, or up to three on an upright screen, and the first rows take what is left over: 14 tiles are 7 and 7, and 15 are 8 and 7. A tile is never alone in a row. When the rows don't fit, the tiles get smaller, down to 30 px, and then the rack scrolls sideways.
-- Right of the rack, or under it on an upright phone: the main button, which is **Draw** until I have moved a tile and **End turn** after, plus **Undo** and **Sort**.
-- The main button is `--accent`. Only one accent button is ever on a screen.
+- Right of the rack, or under it on an upright phone: the main button, which is **Draw** until I have moved a tile and **End turn** after, plus **Undo** and **Sort**. While I wait, "Waiting for Ada" is in the place of the main button.
+- The main button is `--accent`, with no line around it. Only one accent button is ever on a screen.
 - A tip of the first game is a small `--surface` card with `--shadow-2`, next to what it is about and never over it. One at a time, with "Got it" and "Skip tips". It takes no focus, lets taps through, and hides while a tile is held or a dialog is open.
 
 ## Layout of the welcome card and the lobby

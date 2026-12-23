@@ -1,7 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, input, output } from "@angular/core";
 import { FIRST_MELD_MIN, type SortBy } from "../../../game/draft";
 import { TEXT } from "../../../shared/text";
-import type { TurnTime } from "../../../shared/time/turn-timer";
 import { Icon } from "../../../shared/ui/icon/icon";
 import { MessageText } from "../../../shared/ui/message/message";
 import type { MainAction } from "../game-view";
@@ -35,8 +34,6 @@ export class TurnControls {
 	readonly sortBy = input<SortBy>("color");
 	/** Whether the last hint was too recent for another one. */
 	readonly hintCooling = input(false);
-	/** What is left of the turn, or `null` without a timer. Shown only on my turn. */
-	readonly time = input<TurnTime | null>(null);
 	/** Whether nothing can be done now, because there is no connection. */
 	readonly locked = input(false);
 	/** Something to say for a moment, instead of why the turn can't end. */

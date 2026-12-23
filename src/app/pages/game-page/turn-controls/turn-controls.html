@@ -3,12 +3,7 @@
 	@if (turn(); as main) {
 		<!-- It moves as one, so the change of the button's width is not a move. -->
 		<div class="place" data-motion-key="main">
-			<app-main-button
-				[kind]="main.kind"
-				[blocked]="main.blocked"
-				[time]="time()"
-				(pressed)="pressMain()"
-			/>
+			<app-main-button [kind]="main.kind" [blocked]="main.blocked" (pressed)="pressMain()" />
 		</div>
 	} @else {
 		<p class="waiting"><rq-message [message]="waitingFor()" /></p>

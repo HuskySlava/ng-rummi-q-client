@@ -4,26 +4,43 @@
 	min-width: 0;
 }
 
+/* Quiet, while someone else is on turn. */
 .player {
 	--avatar-w: var(--space-32);
+	--pill-h: var(--space-48);
+	/* Round at the height of one pill. The ring of the time follows it. */
+	--pill-r: calc(var(--pill-h) / 2);
 
 	position: relative;
 	display: flex;
 	align-items: center;
 	gap: var(--space-8);
-	padding: var(--space-4) var(--space-16) var(--space-4) var(--space-4);
-	border-radius: var(--radius-pill);
+	min-height: var(--pill-h);
+	padding: var(--space-4) var(--space-8) var(--space-4) var(--space-4);
+	border-radius: var(--pill-r);
+	color: var(--text-2);
+}
+
+/* On turn. */
+.current {
+	--avatar-w: calc(var(--space-8) * 5);
+
+	padding-right: var(--space-16);
 	background-color: var(--surface);
+	box-shadow: var(--shadow-1);
+	color: var(--text);
 }
 
-/* Without a timer. With one, the ring around the avatar says it. */
+/* Without a timer. With one, its ring is there instead. */
 .on-turn {
-	box-shadow: 0 0 0 var(--ring-w) var(--accent);
+	box-shadow:
+		0 0 0 var(--ring-w) var(--accent),
+		var(--shadow-1);
 }
 
-.picture {
-	position: relative;
-	flex-shrink: 0;
+/* The focus goes around the ring, so both can be seen. */
+.current:focus-visible {
+	outline-offset: calc(var(--ring-w) * 3);
 }
 
 /* Only the picture: the words must stay readable. */
@@ -41,8 +58,13 @@
 	}
 }
 
+/* The name, and under it the count and who is away. */
 .text {
 	display: grid;
+	grid-template-columns: auto auto;
+	align-items: center;
+	justify-content: start;
+	column-gap: var(--space-8);
 	min-width: 0;
 	font-size: var(--fs-13);
 	line-height: var(--lh-headline);
@@ -50,11 +72,16 @@
 
 .name {
 	overflow: hidden;
+	grid-column: 1 / -1;
 	max-width: calc(var(--space-48) * 3);
 	padding-bottom: var(--space-4);
 	font-weight: 600;
 	text-overflow: ellipsis;
 	white-space: nowrap;
+}
+
+.current .name {
+	font-size: var(--fs-17);
 }
 
 .count {
@@ -63,53 +90,71 @@
 }
 
 .away {
-	justify-self: start;
-	margin-top: var(--space-4);
 	padding: 0 var(--space-8);
 	border-radius: var(--radius-pill);
 	background-color: var(--surface-2);
+	color: var(--text-2);
 }
 
-/* Three players must fit next to the pool and the menu on a screen of 360 px. */
+/* A small tablet or a phone on its side: four players fit next to the pool and the menu. */
+@media (max-width: 767.98px) {
+	.unit {
+		display: none;
+	}
+
+	.current .name {
+		max-width: calc(var(--space-48) * 2);
+	}
+}
+
+/* Four players must fit in a row on a screen of 360 px. */
 .compact {
 	--avatar-w: var(--space-24);
+	--pill-h: var(--touch);
 
-	/* Also holds the ring around the avatar. */
-	gap: var(--space-8);
 	min-width: var(--touch);
-	min-height: var(--touch);
-	padding: var(--space-4) var(--space-8) var(--space-4) var(--space-4);
+	padding-right: var(--space-8);
 	border: 0;
-	color: var(--text);
+	background: none;
+	text-align: start;
 	cursor: pointer;
+}
+
+.compact.current {
+	--avatar-w: var(--space-32);
+
+	background-color: var(--surface);
 }
 
 .compact.offline {
 	padding-right: var(--space-4);
 }
 
-.compact .text {
-	text-align: start;
+.compact:not(.current) .text {
+	grid-template-columns: auto;
+}
+
+.compact .name {
+	max-width: calc(var(--space-48) * 1.5);
+	font-size: var(--fs-13);
 }
 
 .compact .count {
-	color: var(--text);
 	font-weight: 600;
 }
 
 .compact .away {
-	margin-top: 0;
 	padding: 0;
 	background: none;
-	color: var(--text-2);
 }
 
-/* Over the page, so the bar doesn't move. */
+/* Over the page, so the bar doesn't move. The page says to which side it opens. */
 .popover {
 	position: absolute;
 	z-index: 2;
 	top: calc(100% + var(--space-4));
-	left: 0;
+	right: var(--popover-right, auto);
+	left: var(--popover-left, 0);
 	overflow: hidden;
 	max-width: calc(var(--space-48) * 3);
 	padding: var(--space-8) var(--space-12);

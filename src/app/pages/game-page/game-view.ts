@@ -2,15 +2,14 @@ import type { StateMessage } from "../../shared/api/protocol";
 import { TEXT } from "../../shared/text";
 import type { Message } from "../../shared/ui/message/message-parts";
 
-const MAX_SEATS = 4;
-
-/** Another player, as the top bar shows them. */
-export interface Opponent {
+/** A player, as the top bar shows them. */
+export interface TablePlayer {
 	readonly seat: number;
 	readonly name: string;
 	readonly tiles: number;
 	readonly connected: boolean;
 	readonly onTurn: boolean;
+	readonly isYou: boolean;
 }
 
 /** What one player won or lost. */
@@ -54,19 +53,17 @@ export function seatName(state: StateMessage, seat: number): string {
 	return state.seats.find((one) => one.seat === seat)?.name ?? TEXT.news.someoneInside;
 }
 
-/** The other players, in turn order after me. */
-export function opponents(state: StateMessage): Opponent[] {
-	const mine = state.you.seat;
-	const distance = (seat: number) => (seat - mine + MAX_SEATS) % MAX_SEATS;
-	return state.seats
-		.filter((one) => one.seat !== mine)
-		.sort((a, b) => distance(a.seat) - distance(b.seat))
+/** Every player, me included, by seat. So the order is the same for everyone at the table. */
+export function players(state: StateMessage): TablePlayer[] {
+	return [...state.seats]
+		.sort((a, b) => a.seat - b.seat)
 		.map(({ seat, name, tiles, connected }) => ({
 			seat,
 			name,
 			tiles,
 			connected,
 			onTurn: state.lobby.status === "playing" && state.game?.turn_seat === seat,
+			isYou: seat === state.you.seat,
 		}));
 }
 

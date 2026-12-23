@@ -344,10 +344,10 @@ describe("GamePage", () => {
 		});
 	});
 
-	it("shows the others, the pool, the table and my rack", async () => {
+	it("shows the players in seat order with me, the pool, the table and my rack", async () => {
 		await openGame();
 		const names = [...element.querySelectorAll("app-player-pill .name")];
-		expect(names.map((one) => one.textContent)).toEqual(["Bot Juno", "Ada"]);
+		expect(names.map((one) => one.textContent?.trim())).toEqual(["Ada", "You", "Bot Juno"]);
 		expect(text("rq-tile-stack .count")).toBe("62");
 		expect(melds()).toEqual([RUN, GROUP]);
 		expect(element.querySelectorAll("app-tile-rack rq-tile").length).toBe(6);
@@ -792,10 +792,19 @@ describe("GamePage", () => {
 			game: { ...playing.game!, ...game },
 		});
 		const banner = () => text(".rq-turn-banner:not(.leaving)");
-		const ringOffset = (place: string) =>
-			element
-				.querySelector(`${place} rq-timer-ring .left`)
-				?.getAttribute("stroke-dashoffset");
+		/** Whose pill is the large one. */
+		const onTurn = () =>
+			[...element.querySelectorAll("app-player-pill .current .name")].map((one) =>
+				one.textContent?.trim(),
+			);
+		/** What is gone of each ring, by whose pill it is around. */
+		const rings = () =>
+			[...element.querySelectorAll("rq-timer-ring")].map((one) => [
+				one.closest(".player")?.querySelector(".name")?.textContent?.trim(),
+				one.querySelector(".left")?.getAttribute("stroke-dashoffset"),
+			]);
+		const line = () =>
+			element.querySelector<HTMLElement>(".shelf .backing app-turn-line .left");
 
 		beforeEach(() => {
 			vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "Date"] });
@@ -813,27 +822,35 @@ describe("GamePage", () => {
 			await settle();
 		}
 
-		it("drains around the main button on my turn, and around the avatar of another player", async () => {
+		it("shows my time around my pill and on top of the shelf", async () => {
 			await openGame(undefined, withGame({ turn_ends_at: at("12:01:00") }));
-			expect(ringOffset("app-turn-controls")).toBe("0");
-			expect(ringOffset("app-player-pill")).toBeUndefined();
-			await pass(15_000);
-			expect(ringOffset("app-turn-controls")).toBe("0.25");
-			await receive(withGame({ turn_ends_at: at("12:00:45"), turn_seat: 0 }));
-			expect(ringOffset("app-turn-controls")).toBeUndefined();
-			expect(ringOffset("app-player-pill")).toBe("0.5");
-			expect(element.querySelectorAll("rq-timer-ring").length).toBe(1);
-			expect(element.querySelector("rq-timer-ring.bad")).toBeNull();
+			expect(onTurn()).toEqual(["You"]);
+			expect(rings()).toEqual([["You", "0"]]);
+			expect(line()?.style.transform).toBe("scaleX(1)");
+			await pass(30_000);
+			expect(rings()).toEqual([["You", "0.5"]]);
+			expect(line()?.style.transform).toBe("scaleX(0.5)");
+			expect(line()?.classList).not.toContain("urgent");
 			await pass(20_000);
+			expect(line()?.classList).toContain("urgent");
 			expect(element.querySelector("rq-timer-ring.bad")).not.toBeNull();
 		});
 
-		it("has no ring without a timer", async () => {
+		it("shows the time of another player only around their pill", async () => {
+			await openGame(undefined, withGame({ turn_ends_at: at("12:00:45"), turn_seat: 0 }));
+			expect(onTurn()).toEqual(["Ada"]);
+			expect(rings()).toEqual([["Ada", "0.25"]]);
+			expect(line()).toBeNull();
+		});
+
+		it("has no ring and no line without a timer", async () => {
 			await openGame(undefined, {
 				...withGame({ turn_ends_at: at("12:01:00") }),
 				lobby: { ...playing.lobby, turn_seconds: 0 },
 			});
-			expect(element.querySelector("rq-timer-ring")).toBeNull();
+			expect(onTurn()).toEqual(["You"]);
+			expect(rings()).toEqual([]);
+			expect(line()).toBeNull();
 		});
 
 		it("begins with a banner, also in the title of a tab in the background", async () => {
@@ -848,6 +865,34 @@ describe("GamePage", () => {
 			expect(banner()).toBeUndefined();
 			await receive(withGame({ turn_seat: 0 }));
 			expect(document.title).toBe(before);
+		});
+
+		it("says my turn once, and shows no second banner after a reconnect", async () => {
+			await openGame(undefined, withGame({ turn_seat: 0 }));
+			announced();
+			await receive({ ...withGame({}), version: 42 });
+			expect(banner()).toBe("Your turn");
+			// Only the live region is read out.
+			expect(element.querySelector(".rq-turn-banner")?.getAttribute("aria-hidden")).toBe(
+				"true",
+			);
+			expect(announced().match(/Your turn/g)?.length).toBe(1);
+			await pass(BANNER_MS);
+			expect(banner()).toBeUndefined();
+			socket.status.set("reconnecting");
+			await settle();
+			await receive({ ...withGame({}), version: 43 });
+			socket.status.set("open");
+			await settle();
+			expect(banner()).toBeUndefined();
+		});
+
+		it("lets presses through the banner and the news", async () => {
+			const banners = await readText("src/styles/_turn.css");
+			expect(banners).toMatch(/^\.rq-turn-banner \{[^}]*pointer-events: none;/m);
+			const css = await readText("src/app/pages/game-page/game-page.css");
+			expect(css).toMatch(/^\.last \{[^}]*height: 0;[^}]*pointer-events: none;/m);
+			expect(css).toMatch(/^\.last-move \{[^}]*font-size: var\(--fs-15\);/m);
 		});
 
 		it("slides the banner in and out, and only fades it with reduced motion", async () => {

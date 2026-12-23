@@ -244,13 +244,12 @@ An unknown tile id throws an error.
 
 ### `TimerRing`
 
-`rq-timer-ring`, in `timer-ring/timer-ring.ts`. A ring that drains with the time of a turn. It lies around its parent, which needs a CSS `position`. Screen readers don't hear of it.
+`rq-timer-ring`, in `timer-ring/timer-ring.ts`. A ring that drains with the time of a turn. It lies around its parent, which needs a CSS `position`, and the radius of its corners in the CSS variable `--pill-r`. Screen readers don't hear of it.
 
 | Input | Type | Default |
 |---|---|---|
 | `fraction` | `number`, from 1 down to 0 | Required |
 | `urgent` | `boolean`. The ring is in the colour for problems | `false` |
-| `shape` | `"circle"` or `"button"`, for what it is around | `"circle"` |
 
 ```html
 <rq-timer-ring [fraction]="time.fraction" [urgent]="time.urgent" />

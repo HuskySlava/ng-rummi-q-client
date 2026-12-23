@@ -2,13 +2,20 @@ import { signal } from "@angular/core";
 import { TestBed } from "@angular/core/testing";
 import { LayoutService } from "../../../shared/layout/layout.service";
 import type { TurnTime } from "../../../shared/time/turn-timer";
-import type { Opponent } from "../game-view";
+import type { TablePlayer } from "../game-view";
 import { PlayerPill } from "./player-pill";
 
 describe("PlayerPill", () => {
-	const ADA: Opponent = { seat: 0, name: "Ada", tiles: 9, connected: true, onTurn: false };
+	const ADA: TablePlayer = {
+		seat: 0,
+		name: "Ada",
+		tiles: 9,
+		connected: true,
+		onTurn: false,
+		isYou: false,
+	};
 
-	async function render(more: Partial<Opponent> = {}): Promise<HTMLElement> {
+	async function render(more: Partial<TablePlayer> = {}): Promise<HTMLElement> {
 		const fixture = TestBed.createComponent(PlayerPill);
 		fixture.componentRef.setInput("player", { ...ADA, ...more });
 		await fixture.whenStable();
@@ -30,8 +37,16 @@ describe("PlayerPill", () => {
 		expect(element.querySelector("rq-avatar")?.textContent).toBe("A");
 		expect(shown(element)).toMatch(/^Ada ?9 tiles$/);
 		expect(spoken(element)).toBe("Ada, 9 tiles");
+		expect(classes(element)).not.toContain("current");
 		expect(classes(element)).not.toContain("on-turn");
 		expect(classes(element)).not.toContain("offline");
+	});
+
+	it("calls me You, with the letter of my name", async () => {
+		const element = await render({ isYou: true, tiles: 6 });
+		expect(element.querySelector("rq-avatar")?.textContent).toBe("A");
+		expect(shown(element)).toMatch(/^You ?6 tiles$/);
+		expect(spoken(element)).toBe("You, 6 tiles");
 	});
 
 	it("counts one tile", async () => {
@@ -42,6 +57,7 @@ describe("PlayerPill", () => {
 
 	it("marks the turn, also in words", async () => {
 		const element = await render({ onTurn: true });
+		expect(classes(element)).toContain("current");
 		expect(classes(element)).toContain("on-turn");
 		expect(spoken(element)).toBe("Ada, 9 tiles, playing now");
 	});
@@ -64,10 +80,11 @@ describe("PlayerPill", () => {
 		}
 		const LEFT: TurnTime = { fraction: 0.25, secondsLeft: 15, urgent: false };
 
-		it("is a ring around the avatar of who is on turn", async () => {
+		it("is a ring around the pill of who is on turn", async () => {
 			const element = await renderTime(true, LEFT);
 			const ring = element.querySelector("rq-timer-ring");
-			expect(ring?.parentElement?.querySelector("rq-avatar")).not.toBeNull();
+			expect(ring?.parentElement).toBe(element.querySelector(".player"));
+			expect(classes(element)).toContain("current");
 			expect(ring?.querySelector(".left")?.getAttribute("stroke-dashoffset")).toBe("0.75");
 			expect(ring?.classList).not.toContain("bad");
 			// One ring is enough.
@@ -101,7 +118,7 @@ describe("PlayerPill", () => {
 
 		afterEach(() => document.body.replaceChildren());
 
-		async function show(more: Partial<Opponent> = {}) {
+		async function show(more: Partial<TablePlayer> = {}) {
 			const fixture = TestBed.createComponent(PlayerPill);
 			fixture.componentRef.setInput("player", { ...ADA, ...more });
 			const element = fixture.nativeElement as HTMLElement;
@@ -130,6 +147,17 @@ describe("PlayerPill", () => {
 			expect(name()).toBeUndefined();
 			expect(button.getAttribute("aria-expanded")).toBe("false");
 			expect(button.getAttribute("aria-label")).toBe("Ada, 9 tiles");
+		});
+
+		it.each([
+			["Ada", false],
+			["You", true],
+		])("also shows the name of who is on turn: %s", async (expected, isYou) => {
+			const { element, button } = await show({ onTurn: true, isYou });
+			expect(element.querySelector(".name")?.textContent?.trim()).toBe(expected);
+			expect(element.querySelector(".count")?.textContent).toBe("9");
+			expect(button.classList).toContain("current");
+			expect(button.getAttribute("aria-label")).toBe(`${expected}, 9 tiles, playing now`);
 		});
 
 		it("says and shows who is away, and says who is on turn", async () => {

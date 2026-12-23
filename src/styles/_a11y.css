@@ -71,6 +71,11 @@
 		border-style: dashed;
 	}
 
+	/* What another player just put there. */
+	rq-tile.state-played .face[class] {
+		border-color: Highlight;
+	}
+
 	.meld.bad .tiles[class] {
 		border-bottom: var(--ring-w) dashed CanvasText;
 	}
@@ -108,7 +113,15 @@
 		stroke: Highlight;
 	}
 
+	/* Doubled once more, or the colour of the last seconds would win. */
+	app-turn-line .left.left[class] {
+		background-color: Highlight;
+		forced-color-adjust: none;
+	}
+
 	.btn-accent,
+	.rq-turn-banner,
+	.last-move,
 	dialog,
 	.card,
 	.toast {

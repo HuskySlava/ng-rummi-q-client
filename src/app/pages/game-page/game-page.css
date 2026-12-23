@@ -19,8 +19,10 @@
 	/* The pool shows smaller tiles than the table. */
 	--stack-w: var(--space-32);
 
-	display: flex;
+	/* The players are in the middle of the screen, or next to it when they need the room. */
+	display: grid;
 	flex-shrink: 0;
+	grid-template-columns: 1fr minmax(0, auto) 1fr;
 	align-items: center;
 	gap: var(--space-8);
 	padding: var(--space-8) calc(var(--space-16) + var(--safe-right)) var(--space-8)
@@ -29,9 +31,13 @@
 
 .players {
 	display: flex;
-	flex: 1;
+	grid-column: 2;
+	align-items: center;
+	justify-content: center;
 	gap: var(--space-8);
 	min-width: 0;
+	/* As high as the pill on turn, so the table doesn't move with the turn. */
+	min-height: var(--space-48);
 	margin: 0;
 	padding: 0;
 	list-style: none;
@@ -41,6 +47,25 @@
 	min-width: 0;
 }
 
+.player.current {
+	flex-shrink: 0;
+}
+
+/* The name under a pill opens to the left here, or it could leave the screen. */
+.player:last-child,
+.player:nth-child(n + 3) {
+	--popover-left: auto;
+	--popover-right: 0;
+}
+
+.tools {
+	display: flex;
+	grid-column: 3;
+	align-items: center;
+	justify-self: end;
+	gap: var(--space-8);
+}
+
 .pool {
 	--tile-w: var(--stack-w);
 
@@ -48,15 +73,17 @@
 	flex-shrink: 0;
 }
 
-/* What another player just did. */
+/* What another player just did: over the top of the table, and in nobody's way. */
 .last {
+	position: relative;
+	z-index: 1;
+	display: flex;
 	flex-shrink: 0;
-	min-height: calc(var(--fs-13) * var(--lh-text));
+	align-items: flex-start;
+	justify-content: center;
+	height: 0;
 	padding: 0 calc(var(--space-16) + var(--safe-right)) 0 calc(var(--space-16) + var(--safe-left));
-	color: var(--text-2);
-	font-size: var(--fs-13);
-	text-align: center;
-	overflow-wrap: anywhere;
+	pointer-events: none;
 }
 
 /* From edge to edge. Its own layer, as the rack is, so a drag repaints little. */
@@ -135,6 +162,16 @@
 }
 
 .last-move {
+	min-width: 0;
+	margin-top: var(--space-8);
+	padding: var(--space-4) var(--space-16);
+	border-radius: var(--radius-pill);
+	background-color: var(--surface);
+	box-shadow: var(--shadow-1);
+	color: var(--text);
+	font-size: var(--fs-15);
+	text-align: center;
+	overflow-wrap: anywhere;
 	animation: page-fade-in var(--t-fade) var(--ease);
 }
 
@@ -153,17 +190,22 @@
 	flex: none;
 }
 
-/* Three players, the pool and the menu fit in 360 px. */
+/* The players have a row of their own. Four of them fit in 360 px. */
 @media (max-width: 599.98px) {
 	.bar {
-		gap: var(--space-4);
+		grid-template-columns: minmax(0, 1fr);
 		padding-right: calc(var(--space-8) + var(--safe-right));
 		padding-left: calc(var(--space-8) + var(--safe-left));
 	}
 
-	/* Three in a row, but with larger text they need two. */
+	/* With larger text they need two rows. */
 	.players {
 		flex-wrap: wrap;
-		gap: var(--space-4);
+		grid-column: 1;
+		min-height: var(--touch);
+	}
+
+	.tools {
+		grid-column: 1;
 	}
 }

@@ -126,7 +126,7 @@ export const TEXT = {
 		opening: "Opening the lobby…",
 		skipToRack: "Skip to your rack",
 		topBar: "Top bar",
-		otherPlayers: "Other players",
+		players: "Players",
 		pool: "Pool",
 		table: "Table",
 		rack: "Rack",
@@ -236,10 +236,16 @@ export const TEXT = {
 		hiddenTile: "hidden tile",
 		hiddenTiles: (count: number) => `${count} hidden ${count === 1 ? "tile" : "tiles"}`,
 		rack: (count: number) => `Your rack, ${tileCount(count)}`,
-		player: (name: string, tiles: number, connected: boolean, onTurn: boolean): Message => [
-			{ name },
-			`, ${tileCount(tiles)}${connected ? "" : ", away"}${onTurn ? ", playing now" : ""}`,
-		],
+		/** `null` stands for me. */
+		player: (
+			name: string | null,
+			tiles: number,
+			connected: boolean,
+			onTurn: boolean,
+		): Message => {
+			const about = `${tileCount(tiles)}${connected ? "" : ", away"}${onTurn ? ", playing now" : ""}`;
+			return name === null ? `You, ${about}` : [{ name }, `, ${about}`];
+		},
 		run: (meld: number, color: string, from: number, to: number) =>
 			`Meld ${meld}, run, ${color} ${from} to ${to}, valid`,
 		group: (meld: number, tiles: string) => `Meld ${meld}, group, ${tiles}, valid`,

@@ -36,14 +36,7 @@ import type { GameAction, LobbyStatus, StateMessage } from "../../shared/api/pro
 import { OnlineService } from "../../shared/connection/online.service";
 import { TEXT } from "../../shared/text";
 import { RoomConnection } from "../room-shell/room-connection";
-import {
-	gameOver,
-	isMyTurn,
-	type MainAction,
-	type MeldEnd,
-	opponents,
-	seatName,
-} from "./game-view";
+import { gameOver, isMyTurn, type MainAction, type MeldEnd, players, seatName } from "./game-view";
 import { iRanOutOfTime } from "./turn-events";
 
 /** The part of `Storage` that the store uses. */
@@ -166,10 +159,10 @@ export class GameStore {
 	readonly isMyTurn = computed(() => this.draft() !== null);
 	/** Whether I can change the table. */
 	readonly editable = computed(() => this.isMyTurn() && this.connected());
-	/** The other players, in turn order after me. */
-	readonly opponents = computed(() => {
+	/** Every player in seat order, me included. */
+	readonly players = computed(() => {
 		const state = this.state();
-		return state ? opponents(state) : [];
+		return state ? players(state) : [];
 	});
 	/** How many tiles are left to draw. */
 	readonly pool = computed(() => this.state()?.game?.pool ?? 0);

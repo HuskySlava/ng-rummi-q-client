@@ -58,14 +58,16 @@ export function rackName(count: number): string {
 	return WORDS.rack(count);
 }
 
-/** What another player is called, such as "Ada, 9 tiles, playing now". */
+/** What a player is called, such as "Ada, 9 tiles, playing now", or "You, 9 tiles" for me. */
 export function playerName(player: {
 	readonly name: string;
 	readonly tiles: number;
 	readonly connected: boolean;
 	readonly onTurn: boolean;
+	readonly isYou: boolean;
 }): Message {
-	return WORDS.player(player.name, player.tiles, player.connected, player.onTurn);
+	const name = player.isYou ? null : player.name;
+	return WORDS.player(name, player.tiles, player.connected, player.onTurn);
 }
 
 /** A place that tiles can go to, such as "Meld 2, position 3." */

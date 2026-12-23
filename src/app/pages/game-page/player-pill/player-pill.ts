@@ -19,12 +19,13 @@ import { Avatar } from "../../../shared/ui/avatar/avatar";
 import { MessageText } from "../../../shared/ui/message/message";
 import { plainText } from "../../../shared/ui/message/message-parts";
 import { PlayerName } from "../../../shared/ui/player-name/player-name";
-import type { Opponent } from "../game-view";
+import type { TablePlayer } from "../game-view";
 import { RollingCount } from "../rolling-count/rolling-count";
 
 /**
- * Another player in the top bar: name, tile count, whether it is their turn, and the time left. On
- * a small screen the name shows only after a tap.
+ * A player in the top bar, me included: name, tile count, whether it is their turn, and the time
+ * left. The pill of the player on turn is larger. On a small screen the names of the others show
+ * only after a tap.
  */
 @Component({
 	selector: "app-player-pill",
@@ -34,6 +35,7 @@ import { RollingCount } from "../rolling-count/rolling-count";
 			<button
 				type="button"
 				class="player compact press"
+				[class.current]="player().onTurn"
 				[class.on-turn]="player().onTurn && !ring()"
 				[class.offline]="!player().connected"
 				[class.pulse]="pulsing()"
@@ -42,8 +44,11 @@ import { RollingCount } from "../rolling-count/rolling-count";
 				[attr.aria-controls]="open() ? nameId() : null"
 				(click)="open.set(!open())"
 			>
-				<ng-container [ngTemplateOutlet]="picture" />
+				<rq-avatar [name]="player().name" [seat]="player().seat" />
 				<span class="text">
+					@if (player().onTurn) {
+						<span class="name"><ng-container [ngTemplateOutlet]="name" /></span>
+					}
 					<span class="count"
 						><rq-rolling-count [value]="player().tiles" [delay]="countDelay()"
 					/></span>
@@ -51,47 +56,50 @@ import { RollingCount } from "../rolling-count/rolling-count";
 						<span class="away">{{ words.away }}</span>
 					}
 				</span>
-				<ng-container [ngTemplateOutlet]="marker" />
+				<ng-container [ngTemplateOutlet]="turn" />
 			</button>
 			@if (open()) {
 				<span class="popover" [id]="nameId()"
-					><rq-player-name [name]="player().name"
+					><ng-container [ngTemplateOutlet]="name"
 				/></span>
 			}
 		} @else {
 			<div
 				class="player"
+				[class.current]="player().onTurn"
 				[class.on-turn]="player().onTurn && !ring()"
 				[class.offline]="!player().connected"
 				[class.pulse]="pulsing()"
 			>
-				<ng-container [ngTemplateOutlet]="picture" />
+				<rq-avatar [name]="player().name" [seat]="player().seat" />
 				<span class="visually-hidden"><rq-message [message]="spoken()" /></span>
 				<p class="text" aria-hidden="true">
-					<span class="name" [title]="player().name"
-						><rq-player-name [name]="player().name"
+					<span class="name" [attr.title]="player().isYou ? null : player().name"
+						><ng-container [ngTemplateOutlet]="name"
 					/></span>
 					<span class="count"
 						><rq-rolling-count [value]="player().tiles" [delay]="countDelay()" />
-						{{ words.tileWord(player().tiles) }}</span
+						<span class="unit"> {{ words.tileWord(player().tiles) }}</span></span
 					>
 					@if (!player().connected) {
 						<span class="away">{{ words.away }}</span>
 					}
 				</p>
-				<ng-container [ngTemplateOutlet]="marker" />
+				<ng-container [ngTemplateOutlet]="turn" />
 			</div>
 		}
 
-		<ng-template #picture>
-			<span class="picture">
-				<rq-avatar [name]="player().name" [seat]="player().seat" />
-				@if (ring(); as time) {
-					<rq-timer-ring [fraction]="time.fraction" [urgent]="time.urgent" />
-				}
-			</span>
+		<ng-template #name>
+			@if (player().isYou) {
+				{{ you }}
+			} @else {
+				<rq-player-name [name]="player().name" />
+			}
 		</ng-template>
-		<ng-template #marker>
+		<ng-template #turn>
+			@if (ring(); as time) {
+				<rq-timer-ring [fraction]="time.fraction" [urgent]="time.urgent" />
+			}
 			@if (player().onTurn) {
 				<span class="rq-turn-marker" data-motion-key="turn" aria-hidden="true"></span>
 			}
@@ -105,7 +113,7 @@ export class PlayerPill {
 	private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
 
 	/** The player to show. */
-	readonly player = input.required<Opponent>();
+	readonly player = input.required<TablePlayer>();
 	/** What is left of the turn, whoever's turn it is, or `null` without a timer. */
 	readonly time = input<TurnTime | null>(null);
 	/** How long a new tile count waits, in ms: a drawn tile is still on its way. */
@@ -114,7 +122,9 @@ export class PlayerPill {
 	readonly pulsing = input(false);
 
 	protected readonly words = TEXT.game;
-	/** Whether there is room only for the avatar and the count. */
+	/** What I am called instead of my name. */
+	protected readonly you = TEXT.common.you;
+	/** Whether there is room only for the avatar and the count, and for one name. */
 	protected readonly compact = inject(LayoutService).compact;
 	/** Whether the name shows under a compact pill. */
 	protected readonly open = linkedSignal({ source: this.compact, computation: () => false });

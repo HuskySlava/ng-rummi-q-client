@@ -35,8 +35,8 @@ describe("TimerRing", () => {
 		expect(css).not.toMatch(/^\s*transition/m);
 	});
 
-	it("has the shape of a button when it is around one", async () => {
-		expect((await render({ fraction: 1 })).classList).not.toContain("button");
-		expect((await render({ fraction: 1, shape: "button" })).classList).toContain("button");
+	it("follows the corners of what it is around", async () => {
+		const css = await readText("src/app/shared/timer-ring/timer-ring.css");
+		expect(css).toContain("rx: calc(var(--pill-r) + var(--ring-w) * 1.5);");
 	});
 });

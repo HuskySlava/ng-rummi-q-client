@@ -46,11 +46,11 @@ If you moved tiles but want to draw, press D or choose "Draw" in the menu. The a
 
 ## The time
 
-A turn takes as long as the player who created the game chose: 30 seconds, 1 minute or 2 minutes. The ring around the player, and around your main button, shows what is left. It changes colour in the last 10 seconds, and in the last 5 of your turn you hear a tick.
+A turn takes as long as the player who created the game chose: 30 seconds, 1 minute or 2 minutes. All players are at the top of the screen, you too, and the one on turn is larger. The ring around that player shows what is left. In your turn, the line on top of your rack shows it too. Both change colour in the last 10 seconds, and in the last 5 of your turn you hear a tick.
 
 When the time runs out, your moved tiles go back and you draw a tile, or pass when the pool is empty.
 
-In a game with no timer there is no ring, and your turn lasts until you end it. Only a player who has lost the connection gets 60 seconds, so that the others don't wait forever.
+In a game with no timer no ring runs down and there is no line, and your turn lasts until you end it. Only a player who has lost the connection gets 60 seconds, so that the others don't wait forever.
 
 ## The end
 
@@ -88,7 +88,7 @@ When you add tiles to a meld and there is only one place in it where they fit, t
 - **Move without dragging:** tap a tile to select it, and hold a finger on others to add them. Then tap where they should go.
 - **Move a whole meld:** drag the line under it onto another meld.
 - **Split a meld:** with nothing selected, hold a finger between two of its tiles. Then tap "Split here".
-- **See a name:** on a narrow screen, tap a player at the top.
+- **See a name:** on a narrow screen, tap a player at the top. The player on turn already shows it.
 
 ### With the keyboard
 

@@ -2,6 +2,7 @@ import { signal } from "@angular/core";
 import { TestBed } from "@angular/core/testing";
 import type { SocketError } from "../../shared/api/game-socket";
 import type { GameState, LastMove, StateMessage } from "../../shared/api/protocol";
+import { T_BASE } from "../../shared/motion/motion-tokens";
 import { finishedExample, playingExample } from "../../shared/testing/fake-game-socket";
 import { ToastService } from "../../shared/ui/toast/toast.service";
 import { RoomConnection } from "../room-shell/room-connection";
@@ -124,7 +125,31 @@ describe("TurnNews", () => {
 	});
 
 	describe("the banner", () => {
-		it("shows for 2 seconds when I open the page on my turn", () => {
+		it("comes once for each turn of mine, and for nobody else's", () => {
+			start();
+			const seen = new Set<object>();
+			const turns = [
+				{ turn_seat: ADA },
+				{ turn_seat: ME, last: ADA_DREW },
+				{ turn_seat: ME, last: ADA_DREW },
+				{ turn_seat: JUNO, last: null },
+				{ turn_seat: ADA, last: JUNO_PASSED },
+				{ turn_seat: ME, last: ADA_DREW },
+			];
+			const shown = turns.map((turn) => {
+				receive(turn);
+				const banner = news.banner();
+				if (banner) {
+					seen.add(banner);
+				}
+				return banner !== null;
+			});
+			expect(shown).toEqual([false, true, true, false, false, true]);
+			expect(seen.size).toBe(2);
+		});
+
+		it("shows for 1.2 seconds when I open the page on my turn", () => {
+			expect(BANNER_MS - T_BASE).toBe(1200);
 			start();
 			receive({});
 			expect(news.banner()).not.toBeNull();
