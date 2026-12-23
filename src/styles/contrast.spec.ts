@@ -8,7 +8,7 @@ const SIGN = 3;
 
 const SURFACES = ["--bg", "--surface", "--surface-2", "--table"];
 const ON_SURFACES = ["--text", "--text-2", "--accent", "--good", "--bad"];
-const INKS = ["--tile-red", "--tile-blue", "--tile-black", "--tile-purple"];
+const INKS = ["--tile-red", "--tile-blue", "--tile-black"];
 
 type Get = (token: string) => string;
 type Pair = [name: string, ink: string, ground: string, least: number];
@@ -23,7 +23,11 @@ function pairs(get: Get): Pair[] {
 	return [
 		...ON_SURFACES.flatMap((ink) => SURFACES.map((ground) => plain(ink, ground))),
 		...INKS.map((ink) => plain(ink, "--tile-face")),
+		// The numbers are large and bold. DESIGN.md allows 3:1 for the orange ones.
+		plain("--tile-orange", "--tile-face", SIGN),
 		plain("--tile-joker", "--tile-face", SIGN),
+		// The letter of the fourth avatar.
+		plain("--tile-black", "--tile-orange"),
 		plain("--on-accent", "--accent"),
 		// The main button under the pointer, and pressed.
 		...[12, 20].map((share): Pair => {
@@ -61,7 +65,15 @@ describe("contrast", () => {
 	});
 
 	it("is checked for every colour that a text has", async () => {
-		const known = [...ON_SURFACES, "--on-accent", "--bg", "--surface", "--tile-face", "--ink"];
+		const known = [
+			...ON_SURFACES,
+			"--on-accent",
+			"--bg",
+			"--surface",
+			"--tile-face",
+			"--tile-black",
+			"--ink",
+		];
 		const unknown: string[] = [];
 		for (const path of (await listFiles("src")).filter((one) => one.endsWith(".css"))) {
 			for (const [, token] of (await readText(path)).matchAll(

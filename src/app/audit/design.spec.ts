@@ -11,7 +11,12 @@ interface Exception extends Finding {
 
 const TOKENS = "src/styles/_tokens.css";
 
-const COLOR_NAMES = "white|black|red|blue|green|purple|gray|grey|yellow|orange|pink|silver";
+/** What the server calls the orange tiles. In two parts, so that this file doesn't have the word. */
+const SERVER_COLOR = ["pur", "ple"].join("");
+/** Where it may be: the mapping, the sentence about the mapping, and the rules of both repos. */
+const SERVER_COLOR_FILES = ["docs/DESIGN.md", "docs/RULES.md", "src/app/game/tiles.ts"];
+
+const COLOR_NAMES = `white|black|red|blue|green|${SERVER_COLOR}|gray|grey|yellow|orange|pink|silver`;
 const RAW_COLOR = new RegExp(
 	`#[0-9a-f]{3,8}\\b|\\b(?:rgb|hsl|hwb|lab|lch|oklab|oklch)a?\\(|\\b(?:${COLOR_NAMES})\\b`,
 	"i",
@@ -240,6 +245,19 @@ describe("the design", () => {
 
 	it("has its colours only in the tokens", () => {
 		expectOnly(find(styles, rawColors));
+	});
+
+	it("has the server's name for orange only where it is mapped", async () => {
+		const files = [...(await listFiles("docs")), ...(await listFiles("src"))].filter((file) =>
+			/\.(ts|html|css|md|json|svg)$/.test(file),
+		);
+		const found: string[] = [];
+		for (const file of files) {
+			if (`${file}\n${await readText(file)}`.toLowerCase().includes(SERVER_COLOR)) {
+				found.push(file);
+			}
+		}
+		expect(found).toEqual(SERVER_COLOR_FILES);
 	});
 
 	it("has only the six sizes of text", () => {

@@ -31,10 +31,14 @@ All values live in `src/styles/_tokens.css` as CSS variables. Components use the
 | `--tile-red` | `#C8102E` | `#C8102E` |
 | `--tile-blue` | `#0B5FD6` | `#0B5FD6` |
 | `--tile-black` | `#17171A` | `#17171A` |
-| `--tile-purple` | `#7B2CBF` | `#7B2CBF` |
+| `--tile-orange` | `#C46E00` | `#C46E00` |
 | `--tile-joker` | `#0A60D8` | `#0A60D8` |
 
 The theme follows the system (`prefers-color-scheme`). A setting can force light or dark with `data-theme` on `<html>`. Tile faces stay light in both themes, so the numbers look the same.
+
+The fourth tile colour is orange for everyone who plays. The server calls it purple, with the letter `p` in the tile ids; `src/app/game/tiles.ts` maps it, and nothing else in the client uses that name.
+
+An avatar has the tile colour of its seat, with a letter in `--tile-face`. On orange the letter is `--tile-black`.
 
 ### Type
 - Text: `system-ui, -apple-system, "Segoe UI", Roboto, sans-serif`.
@@ -50,8 +54,8 @@ The theme follows the system (`prefers-color-scheme`). A setting can force light
 ## The tile
 - Ratio 3:4. Width from `--tile-w` (default 44 px; 36 px on small screens; 56 px on large ones). The setting "Larger" takes the next size up: 56 px, 44 px and 68 px. Radius 18% of the width.
 - Face `--tile-face`, 1 px `--tile-edge` border, `--shadow-1`. A 2 px lighter inner line at the top gives it thickness.
-- The number is centred in the upper two thirds, in the tile's colour, at 52% of the tile's width.
-- Below the number is the colour mark, 16% of the width, in the same colour: **red = circle, blue = square, black = triangle, purple = diamond.**
+- The number is centred in the upper five eighths, in the tile's colour, at 52% of the tile's width.
+- Below the number is the colour mark, 22% of the width, in the same colour: **red = circle, blue = square, black = triangle, orange = diamond.**
 - The joker has no number: an eight-point star in `--tile-joker`, and the word "joker" for screen readers.
 - States: resting; hover (rises 2 px); selected (2 px `--accent` ring); dragging (scale 1.08, `--shadow-3`, tilts up to 4 degrees with speed); invalid (ring in `--bad`); just played (soft `--accent` glow that fades in 1.2 s); face down (for other players: `--surface-2` with no number).
 
@@ -93,7 +97,8 @@ The theme follows the system (`prefers-color-scheme`). A setting can force light
 ## Accessibility
 - Everything works with the keyboard. Focus is always visible: a 2 px `--accent` ring with 2 px offset.
 - Touch targets are at least 44 px.
-- Text contrast is at least 4.5:1 in both themes. Icons, tile marks and the focus ring need 3:1. Disabled controls and decorative lines are exempt.
+- Text contrast is at least 4.5:1 in both themes. Icons, tile marks, the orange tile numbers and the focus ring need 3:1. Disabled controls and decorative lines are exempt.
+- Any two of the four tile colours stay distinct with protanopia, deuteranopia and tritanopia. `src/styles/palette.spec.ts` checks it.
 - Every tile has a spoken name: "red 7", "joker".
 - Changes are announced politely through one live region: whose turn it is, what was played, the result. An open dialog silences the page around it, so the region moves into the top open dialog, and back when it closes.
 - Keys: Tab moves between the top bar, the table, the rack and the actions. In the table and the rack, the arrow keys, Home and End move between tiles. Space picks a tile up, and with Shift adds it to the selection. With a tile picked up, the arrow keys, Home and End move the place where it will land, Space or Enter drops it, and Escape cancels.

@@ -2,16 +2,21 @@
 export type TileId = string;
 
 /** The four tile colours. Jokers have none. */
-export type TileColor = "red" | "blue" | "black" | "purple";
+export type TileColor = "red" | "blue" | "black" | "orange";
 
 /** The colours in display order. */
-export const TILE_COLORS: readonly TileColor[] = ["red", "blue", "black", "purple"];
+export const TILE_COLORS: readonly TileColor[] = ["red", "blue", "black", "orange"];
 
 /** The highest number on a tile. The lowest is 1. */
 export const MAX_NUMBER = 13;
 
 const JOKER_POINTS = 30;
-const COLOR_LETTERS: Record<TileColor, string> = { red: "r", blue: "b", black: "k", purple: "p" };
+
+/**
+ * The first letter of a tile id. The server calls the fourth colour purple, so its letter is `p`.
+ * The client shows it as orange, and this is the only place that translates it.
+ */
+const COLOR_LETTERS: Record<TileColor, string> = { red: "r", blue: "b", black: "k", orange: "p" };
 
 interface Face {
 	readonly number: number;

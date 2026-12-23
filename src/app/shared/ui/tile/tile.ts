@@ -24,7 +24,7 @@ const MARKS: Record<TileColor, Mark> = {
 	red: { name: "circle", path: "M8 0a8 8 0 1 1 0 16a8 8 0 1 1 0-16z" },
 	blue: { name: "square", path: "M1 1h14v14H1z" },
 	black: { name: "triangle", path: "M8 1L16 15H0z" },
-	purple: { name: "diamond", path: "M8 0L16 8L8 16L0 8z" },
+	orange: { name: "diamond", path: "M8 0L16 8L8 16L0 8z" },
 	joker: {
 		name: "star",
 		path:

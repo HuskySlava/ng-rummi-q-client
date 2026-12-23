@@ -137,7 +137,7 @@ describe("findHint in general", () => {
 	});
 
 	it("takes under 10 ms when it searches the whole table in vain", () => {
-		// Red and blue without three in a row: no melds. The table is black and purple only.
+		// Red and blue without three in a row: no melds. The table is black and orange only.
 		const rack = allTiles()
 			.filter((id) => ["red", "blue"].includes(tileColor(id) ?? ""))
 			.filter((id) => tileNumber(id) % 3 !== 0)

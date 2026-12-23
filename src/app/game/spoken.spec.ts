@@ -21,7 +21,7 @@ const GROUP = ["b11a", "k11a", "j1"];
 describe("names", () => {
 	it("names tiles", () => {
 		expect(tileNames(["r07a", "k11b", "b01a", "p13a", "j2"])).toBe(
-			"red 7, black 11, blue 1, purple 13, joker",
+			"red 7, black 11, blue 1, orange 13, joker",
 		);
 		expect(() => tileName("x07a")).toThrow();
 	});
@@ -137,9 +137,9 @@ describe("describeState", () => {
 					),
 				),
 			);
-		expect(after("draw", ["p01a"])).toBe("You drew purple 1. Ada's turn.");
+		expect(after("draw", ["p01a"])).toBe("You drew orange 1. Ada's turn.");
 		expect(after("pass")).toBe("You passed. Ada's turn.");
-		expect(after("timeout", ["p01a"])).toBe("Time ran out. You drew purple 1. Ada's turn.");
+		expect(after("timeout", ["p01a"])).toBe("Time ran out. You drew orange 1. Ada's turn.");
 		expect(after("timeout")).toBe("Time ran out. You passed. Ada's turn.");
 	});
 

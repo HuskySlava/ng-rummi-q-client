@@ -21,6 +21,8 @@
 	background-color: var(--tile-black);
 }
 
+/* The light letter of the others is too weak on orange. */
 :host([data-seat="3"]) {
-	background-color: var(--tile-purple);
+	background-color: var(--tile-orange);
+	color: var(--tile-black);
 }

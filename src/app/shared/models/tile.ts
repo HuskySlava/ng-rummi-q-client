@@ -4,7 +4,7 @@ export { tileName } from "../../game/spoken";
 export type { TileId } from "../../game/tiles";
 
 /** How a tile is coloured on screen. The joker counts as its own colour. */
-export type TileColor = "red" | "blue" | "black" | "purple" | "joker";
+export type TileColor = "red" | "blue" | "black" | "orange" | "joker";
 
 /** What a tile id says about the tile. A joker has no number. */
 export interface ParsedTile {

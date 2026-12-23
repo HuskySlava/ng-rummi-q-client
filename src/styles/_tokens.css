@@ -153,7 +153,7 @@ html[data-theme="light"],
 	--tile-red: #c8102e;
 	--tile-blue: #0b5fd6;
 	--tile-black: #17171a;
-	--tile-purple: #7b2cbf;
+	--tile-orange: #c46e00;
 	--tile-joker: #0a60d8;
 }
 
@@ -176,7 +176,7 @@ html[data-theme="light"],
 		--tile-red: #c8102e;
 		--tile-blue: #0b5fd6;
 		--tile-black: #17171a;
-		--tile-purple: #7b2cbf;
+		--tile-orange: #c46e00;
 		--tile-joker: #0a60d8;
 	}
 }
@@ -199,6 +199,6 @@ html[data-theme="dark"],
 	--tile-red: #c8102e;
 	--tile-blue: #0b5fd6;
 	--tile-black: #17171a;
-	--tile-purple: #7b2cbf;
+	--tile-orange: #c46e00;
 	--tile-joker: #0a60d8;
 }

@@ -537,7 +537,7 @@ describe("GamePage", () => {
 			await openGame(["r10a", "k01a", "p02a"]);
 			await click(tile("r10a"));
 			layOut();
-			const gap = button("Insert between black 1 and purple 2");
+			const gap = button("Insert between black 1 and orange 2");
 			pointer(gap, "pointerdown", 91, 425);
 			pointer(gap, "pointerup", 91, 425);
 			await click(gap);
@@ -898,7 +898,7 @@ describe("GamePage", () => {
 			expect(melds()).toEqual([RUN, GROUP]);
 			expect(tile("r10a").closest("app-tile-rack")).not.toBeNull();
 			expect(toast()).toBe("Time ran out. You drew a tile.");
-			expect(announced()).toBe("Time ran out. You drew purple 1. Bot Juno's turn.");
+			expect(announced()).toBe("Time ran out. You drew orange 1. Bot Juno's turn.");
 			await pass(TOAST_MS);
 			expect(toast()).toBeUndefined();
 			// Old news isn't read again.
