@@ -4,7 +4,7 @@ name: rummi-q
 
 services:
   redis:
-    image: redis:7.4.7-alpine3.21
+    image: redis:8.0.6-alpine3.21
     # Without capabilities the entrypoint can't switch to this user itself.
     user: redis
     volumes:
