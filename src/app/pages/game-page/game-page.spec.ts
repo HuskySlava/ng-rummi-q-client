@@ -34,6 +34,8 @@ import { BANNER_MS, LINE_MS } from "./turn-news.service";
 const CODE = "K7QM2P";
 const RUN = ["r07a", "r08a", "r09b"];
 const GROUP = ["b11a", "k11a", "j1"];
+/** Long enough for one seam. */
+const LONG = ["b03a", "b04a", "b05a", "b06a", "b07a", "b08a"];
 
 @Component({ template: "" })
 class Blank {}
@@ -251,6 +253,7 @@ describe("GamePage", () => {
 		const TILES = ["k01a", "k02a", "k03a", "r10a"];
 		const DRAG = "Drag tiles to the table to make a meld.";
 		const THIRTY = "Your first play needs 30 points. Add more or draw.";
+		const SEAM = "Press a dot under a long meld to split it.";
 		const END = "Looks good. End your turn.";
 		const tip = () => text("app-coach-tip p");
 		const saved = () =>
@@ -290,6 +293,28 @@ describe("GamePage", () => {
 			expect(tip()).toBe(END);
 			await click(button("Got it"));
 			expect(tip()).toBeUndefined();
+		});
+
+		it("shows how to split a long meld, but not while a tile is selected", async () => {
+			const you = { ...playing.you, rack: TILES, melded: true };
+			await openGame(undefined, { you, game: { ...playing.game!, table: [LONG, GROUP] } });
+			expect(tip()).toBe(SEAM);
+			expect(announced()).toContain(SEAM);
+			await click(tile("r10a"));
+			expect(tip()).toBeUndefined();
+			await click(tile("r10a"));
+			expect(tip()).toBe(SEAM);
+			await click(button("Split between blue 5 and blue 6"));
+			expect(tip()).not.toBe(SEAM);
+			await click(button("Undo"));
+			expect(tip()).not.toBe(SEAM);
+		});
+
+		it("doesn't show it for a meld that I may not change yet", async () => {
+			const you = { ...playing.you, rack: TILES, melded: false };
+			await openGame(undefined, { you, game: { ...playing.game!, table: [LONG, GROUP] } });
+			expect(tip()).toBe(DRAG);
+			expect(element.querySelector(".rq-seam")).toBeNull();
 		});
 
 		it("ends all of them with Skip tips, and gives the focus to the rack", async () => {
@@ -579,6 +604,20 @@ describe("GamePage", () => {
 			expect(melds()).toEqual([RUN, GROUP]);
 		});
 
+		it("moves a long meld by the line under one of its upper tiles", async () => {
+			await openGame(["r10a"], { game: { ...playing.game!, table: [LONG, GROUP] } });
+			layOut();
+			const piece = element.querySelector(".meld .underline")!;
+			pointer(piece, "pointerdown", 20, 160);
+			pointer(piece, "pointermove", 490, 125);
+			await settle();
+			expect(element.querySelectorAll("rq-drag-layer rq-tile").length).toBe(6);
+			expect(element.querySelector(".rq-seam")).toBeNull();
+			pointer(piece, "pointerup", 490, 125);
+			await settle();
+			expect(melds()).toEqual([[...GROUP, ...LONG]]);
+		});
+
 		it("drags a selection by the edge of a tile, which is under a gap", async () => {
 			await openGame(["r10a", "k01a", "p02a"]);
 			await click(tile("r10a"));
@@ -775,7 +814,7 @@ describe("GamePage", () => {
 				gap.dispatchEvent(new MouseEvent("click", { bubbles: true, detail }));
 				await settle();
 			}
-			expect(melds()).toEqual([["r07a"], GROUP, ["r08a", "r09b"]]);
+			expect(melds()).toEqual([["r07a"], ["r08a", "r09b"], GROUP]);
 			expect(selected()).toBe(0);
 			const badges = [...element.querySelectorAll("app-meld-badge")];
 			expect(badges.map((one) => one.getAttribute("aria-label"))).toEqual([
@@ -783,11 +822,37 @@ describe("GamePage", () => {
 				"This meld needs 3 tiles.",
 			]);
 
-			await click(element.querySelectorAll<HTMLElement>(".meld .line")[2]);
+			await click(element.querySelectorAll<HTMLElement>(".meld .line")[1]);
 			expect(selected()).toBe(2);
 			await click(tile("r07a"));
 			expect(melds()).toEqual([RUN, GROUP]);
 			expect(element.querySelector("app-meld-badge")).toBeNull();
+		});
+
+		it("splits a long meld with a press on a grip, and Undo joins it again", async () => {
+			await openGame(["r10a"], { game: { ...playing.game!, table: [LONG, GROUP] } });
+			announced();
+			await click(button("Split between blue 5 and blue 6"));
+			expect(melds()).toEqual([LONG.slice(0, 3), LONG.slice(3), GROUP]);
+			expect(document.activeElement).toBe(tile("b06a"));
+			expect(announced()).toBe(
+				"Split. Meld 1, run, blue 3 to 5, valid. Meld 2, run, blue 6 to 8, valid.",
+			);
+			expect(element.querySelector(".rq-seam")).toBeNull();
+			await click(button("Undo"));
+			expect(melds()).toEqual([LONG, GROUP]);
+			expect(element.querySelectorAll(".rq-seam").length).toBe(1);
+		});
+
+		it("has no grips while a tile is selected, or when it isn't my turn", async () => {
+			const game = { ...playing.game!, table: [LONG, GROUP] };
+			await openGame(["r10a"], { game });
+			await click(tile("r10a"));
+			expect(element.querySelector(".rq-seam")).toBeNull();
+			await key("Escape");
+			expect(element.querySelector(".rq-seam")).not.toBeNull();
+			await receive({ ...playing, version: 98, game: { ...game, turn_seat: 0 } });
+			expect(element.querySelector(".rq-seam")).toBeNull();
 		});
 	});
 

@@ -12,7 +12,19 @@
 	display: block;
 }
 
-/* Only during a drag. After it `MotionService` moves the tiles, and two would be too many. */
+/*
+ * A meld with seams: pointing at one moves its two sides 6 px apart, half of it each. When a split
+ * begins during that, `MotionService` measures the tiles where they are seen, so nothing jumps.
+ */
+.rq-seam-slides .rq-drag-body {
+	transition: transform var(--t-fast) var(--ease);
+}
+
+.rq-seam-open {
+	--rq-slide: calc(var(--space-12) / 4);
+}
+
+/* During a drag. After it `MotionService` moves the tiles. */
 .rq-dragging .rq-drag-body {
 	transition:
 		transform var(--t-fast) var(--ease),
@@ -33,13 +45,13 @@
 	}
 }
 
-/* The tiles around the gap where the dragged one will land. */
+/* The tiles around the gap where the dragged one will land, or around the seam pointed at. */
 .rq-slide-left .rq-drag-body {
-	transform: translateX(calc(var(--space-12) * -1));
+	transform: translateX(calc(var(--rq-slide, var(--space-12)) * -1));
 }
 
 .rq-slide-right .rq-drag-body {
-	transform: translateX(var(--space-12));
+	transform: translateX(var(--rq-slide, var(--space-12)));
 }
 
 /* The insertion line, in the space between two slots. A slot has a position and --tile-gap. */

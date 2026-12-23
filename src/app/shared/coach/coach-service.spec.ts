@@ -1,5 +1,5 @@
 import { TestBed } from "@angular/core/testing";
-import { type Draft, moveTile, moveTiles, startDraft, undo } from "../../game/draft";
+import { type Draft, moveTile, moveTiles, splitMeld, startDraft, undo } from "../../game/draft";
 import type { TileId } from "../../game/tiles";
 import type { LastMove, StateMessage } from "../api/protocol";
 import { playingExample } from "../testing/fake-game-socket";
@@ -150,6 +150,57 @@ describe("Coach", () => {
 		coach.follow(after("draw"), null);
 		build(begin(), LOW);
 		expect(coach.tip()).toBe("thirty");
+	});
+
+	describe("the tip about seams", () => {
+		const LONG = ["b01a", "b02a", "b03a", "b04a", "b05a", "b06a"];
+
+		/** My turn after my first play, with a long meld on the table. */
+		function longTurn(melded = true): StateMessage {
+			const state = myTurn();
+			return {
+				...state,
+				you: { ...state.you, melded },
+				game: { ...state.game!, table: [LONG] },
+			};
+		}
+
+		it("comes once I may split the meld", () => {
+			begin(longTurn(false));
+			expect(coach.tip()).toBe("drag");
+			begin(longTurn());
+			expect(coach.tip()).toBe("seam");
+		});
+
+		it("is done after Got it", () => {
+			begin(longTurn());
+			coach.gotIt();
+			expect(coach.tip()).toBe("drag");
+		});
+
+		it("is done after any split, also after an undo", () => {
+			const { state, draft } = begin(longTurn());
+			const split = splitMeld(draft, 0, 1);
+			coach.follow(state, split);
+			coach.follow(state, undo(split));
+			expect(coach.tip()).toBe("drag");
+			expect(saved()).toMatchObject({ done: ["seam"] });
+		});
+
+		it("is done when the turn ends in which it was shown", () => {
+			begin(longTurn());
+			coach.follow(after("draw"), null);
+			begin(longTurn());
+			expect(coach.tip()).toBeNull();
+		});
+
+		it("stays when it wasn't on the screen in that turn", () => {
+			const state = longTurn();
+			coach.follow(state, startDraft(state));
+			coach.follow(after("draw"), null);
+			begin(longTurn());
+			expect(coach.tip()).toBe("seam");
+		});
 	});
 
 	it("doesn't take a move of another player for mine", () => {

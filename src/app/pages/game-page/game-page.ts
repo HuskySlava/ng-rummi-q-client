@@ -15,7 +15,7 @@ import {
 	viewChild,
 } from "@angular/core";
 import { Router } from "@angular/router";
-import { firstNewMeld } from "../../game/coach";
+import { firstNewMeld, firstSeamMeld } from "../../game/coach";
 import type { TileId } from "../../game/tiles";
 import { AnnounceService } from "../../shared/a11y/announce.service";
 import { Coach } from "../../shared/coach/coach-service";
@@ -150,15 +150,19 @@ export class GamePage {
 	protected readonly goneHelp = this.connection.goneHelp;
 	protected readonly endedAway = this.connection.endedAway;
 
-	/** The tip of my first game to show now. Not while tiles are held, and not under a dialog. */
+	/**
+	 * The tip of my first game to show now. Not while tiles are held, and not under a dialog. The one
+	 * about seams also waits while tiles are selected, because then there are none.
+	 */
 	protected readonly tip = computed(() => {
 		const free = this.store.editable() && !this.dragging() && !this.announce.dialogOpen();
-		return free ? this.coach.tip() : null;
+		const tip = free ? this.coach.tip() : null;
+		return tip === "seam" && this.store.selection().size > 0 ? null : tip;
 	});
-	/** The meld that the tip about points is about. */
-	protected readonly newMeld = computed(() => {
+	/** The meld that the tip is about, if it is about one. */
+	protected readonly tipMeld = computed(() => {
 		const draft = this.store.draft();
-		return draft && firstNewMeld(draft);
+		return draft && (this.tip() === "seam" ? firstSeamMeld(draft) : firstNewMeld(draft));
 	});
 
 	/** After the end nobody's tiles are shown, also not mine. */

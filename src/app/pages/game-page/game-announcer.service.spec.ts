@@ -1,13 +1,13 @@
 import { signal } from "@angular/core";
 import { TestBed } from "@angular/core/testing";
-import { type Draft, moveTile, startDraft, type Table } from "../../game/draft";
+import { type Draft, moveTile, splitMeld, startDraft, type Table } from "../../game/draft";
 import type { StateMessage } from "../../shared/api/protocol";
 import { finishedExample, playingExample } from "../../shared/testing/fake-game-socket";
 import { FakeWait } from "../../shared/testing/fake-wait";
 import { RoomConnection } from "../room-shell/room-connection";
 import { ConnectionNotice } from "./connection-banner/connection-notice.service";
 import { GameAnnouncer } from "./game-announcer.service";
-import { GameStore } from "./game-store";
+import { GameStore, type LatestMove } from "./game-store";
 import { HintService } from "./hint.service";
 
 describe("GameAnnouncer", () => {
@@ -19,7 +19,7 @@ describe("GameAnnouncer", () => {
 	const state = signal<StateMessage | null>(null);
 	const online = signal(true);
 	const draft = signal<Draft | null>(null);
-	const moved = signal<{ readonly tile: string } | null>(null);
+	const moved = signal<LatestMove | null>(null);
 	const table = signal<Table>([]);
 	const notice = signal<string | null>(null);
 	const hint = signal("");
@@ -108,6 +108,22 @@ describe("GameAnnouncer", () => {
 		moved.set({ tile: "k01a" });
 		TestBed.tick();
 		expect(speech.heard()).toBe("");
+	});
+
+	it.each([
+		[3, "Split. Meld 1, run, red 3 to 5, valid. Meld 2, run, red 6 to 8, valid."],
+		[1, "Split. Meld 1, red 3. Meld 2, run, red 4 to 8, valid."],
+	])("says both melds after a split at %i", (index, expected) => {
+		const start = startDraft({
+			you: { rack: ["k01a"], melded: true },
+			game: { table: [["r03a", "r04a", "r05a", "r06a", "r07a", "r08a"], ["b01a"]] },
+		});
+		draft.set(start);
+		TestBed.tick();
+		draft.set(splitMeld(start, 0, index));
+		moved.set({ tile: start.melds[0][index], split: 0 });
+		TestBed.tick();
+		expect(speech.heard()).toBe(expected);
 	});
 
 	it("says why the turn can't end", () => {

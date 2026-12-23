@@ -72,13 +72,16 @@ An avatar has the tile colour of its seat, with a letter in `--tile-face`. On or
 - The melds are in a centred column of at most 1200 px. They wrap in rows with 16 px between melds, and each row is centred, with the place for a new meld as part of it. The first row is a third of the way down. More rows grow from there, move up when they need the room, and then scroll. An empty table says "Drag tiles here to start a meld".
 - A meld takes a drop in a band around each row of its tiles: half a tile to the left, above and below, and one tile to the right. A meld with one or two tiles takes it at least to the end of its underline. The band also counts past the edge of the table, but never over the rack. Where bands meet, the meld with the nearer tiles wins. A drop left of the middle of the first tile goes before it, and one right of the last tile goes after it.
 - While I drag a tile, at most one target is marked. The underline of the meld that would take it turns `--accent`, and the insertion mark shows where in the meld. Over the table in my turn there is always a target, except for a whole meld that is held over itself or over free space.
+- A meld of 6 tiles or more has a line under each of its rows, and 24 px between the rows, in every turn. When I may move the meld, each of these lines drags it, and a click on one selects it. Under the pointer they all turn `--accent` together, 2 px thick.
+- Such a meld has a seam at every place with at least 3 tiles on both sides. There the line has a break of 16 px, right under the gap between the two tiles, with a round grip of 8 px in `--text-2` in it. A press on the grip splits the meld, and the second part comes right after the first. The breaks stay when the line is `--accent`.
+- The press target of a grip is 44 px wide and 24 px high, all of it below the tiles. The seams show only in my turn, on a meld that I may change, while no tile is held or selected.
 - A drop on free table space, away from every meld, starts a new meld. The dashed "New meld" place shows only while a tile is held or selected. It fades in, one tile further from the meld before it than melds are from each other. In my turn its room is always kept, so the melds never move for it.
 - Bottom: my rack, on a `--surface` shelf that rises from the table: a 1 px line in `--shelf-edge` at its top, and `--shadow-up` on the table. The shelf always has the height of two rows.
 - My time left is the top line of the shelf: 4 px in `--accent`, as wide as the shelf. It shrinks to the left to nothing as the time runs out, and turns `--bad` in the last 10 seconds. When it isn't my turn, or with no turn timer, there is no such line.
 - The tiles of the rack are in one row when they fit at their full size. Otherwise they share two rows evenly, or up to three on an upright screen, and the first rows take what is left over: 14 tiles are 7 and 7, and 15 are 8 and 7. A tile is never alone in a row. When the rows don't fit, the tiles get smaller, down to 30 px, and then the rack scrolls sideways.
 - Right of the rack, or under it on an upright phone: the main button, which is **Draw** until I have moved a tile and **End turn** after, plus **Undo** and **Sort**. While I wait, "Waiting for Ada" is in the place of the main button.
 - The main button is `--accent`, with no line around it. Only one accent button is ever on a screen.
-- A tip of the first game is a small `--surface` card with `--shadow-2`, next to what it is about and never over it. One at a time, with "Got it" and "Skip tips". It takes no focus, lets taps through, and hides while a tile is held or a dialog is open.
+- A tip of the first game is a small `--surface` card with `--shadow-2`, next to what it is about and never over it. One at a time, with "Got it" and "Skip tips". It takes no focus, lets taps through, and hides while a tile is held or a dialog is open. The one about seams also hides while a tile is selected.
 
 ## Layout of the welcome card and the lobby
 - The welcome card, from top to bottom: the name, "Time per turn", **Play with bots**, **Create a game**, and joining with a code. On a phone on its side the name and the time share a row, and so do the two buttons.
@@ -93,6 +96,7 @@ An avatar has the tile colour of its seat, with a letter in `--tile-face`. On or
 - Tiles move with FLIP: measure before, apply the change, animate from the old place.
 - The deal: tiles fly from the pool to the rack one by one, 40 ms apart.
 - Another player's move: their tiles fly from their pill to the table, 60 ms apart.
+- Pointing at the grip of a seam, or focusing it, previews the split: the grip turns `--accent`, a hairline in `--accent` shows between the two tiles, and the two sides move 6 px apart, 3 px each, in `--t-fast`. Leaving puts them back. With reduced motion the tiles stay still. A press lets the two parts glide apart.
 - An invalid meld shakes 6 px, three times, in 300 ms.
 - A win: confetti from the top for 2.5 s, made with a canvas, in the four tile colours.
 - An illustration in "How to play" repeats every `--t-loop: 4000ms`.
@@ -101,6 +105,7 @@ An avatar has the tile colour of its seat, with a letter in `--tile-face`. On or
 ## Sound
 - Made with the Web Audio API. No audio files.
 - Short and soft: pick up (a click at 420 Hz, 30 ms), drop (220 Hz, 60 ms), draw, my turn (two rising notes), invalid (a low double thud), win (a four-note arpeggio).
+- A split is one drop, however many tiles glide.
 - Off until the first tap or key press. A setting turns it off for good; it is remembered.
 
 ## Words
@@ -110,7 +115,7 @@ An avatar has the tile colour of its seat, with a letter in `--tile-face`. On or
 
 ## Accessibility
 - Everything works with the keyboard. Focus is always visible: a 2 px `--accent` ring with 2 px offset.
-- Touch targets are at least 44 px.
+- Touch targets are at least 44 px. The grip of a seam is the exception: it is 44 px wide but only 24 px high, so that it never covers a tile. It is no stop for Tab. Shift + Enter on a tile, or a long press between two tiles, does the same.
 - Text contrast is at least 4.5:1 in both themes. Icons, tile marks, the orange tile numbers, the focus ring and the edge of a tile on the table need 3:1. Disabled controls and decorative lines are exempt.
 - Any two of the four tile colours stay distinct with protanopia, deuteranopia and tritanopia. `src/styles/palette.spec.ts` checks it.
 - Every tile has a spoken name: "red 7", "joker".

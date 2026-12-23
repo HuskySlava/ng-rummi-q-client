@@ -18,7 +18,10 @@ export interface Draft {
 	/** The whole rack from the start of the turn, in display order. */
 	readonly startRack: readonly TileId[];
 	readonly melded: boolean;
-	/** The table now. Emptied melds stay in the list, so indexes don't shift during a turn. */
+	/**
+	 * The table now. Emptied melds stay in the list, so a move doesn't shift the indexes. Only a
+	 * split does: the melds after it go up by one.
+	 */
 	readonly melds: Table;
 	/** The start rack without the tiles that are on the table now. */
 	readonly rack: readonly TileId[];
@@ -140,16 +143,20 @@ export function dropTiles(draft: Draft, ids: readonly TileId[], to: MoveTarget):
 }
 
 /**
- * Splits a meld before the tile at `index`, as one step for `undo`. The second part becomes the
- * last meld, so the indexes of the others stay. At either end there is nothing to split.
+ * Splits a meld before the tile at `index`, as one step for `undo`. The second part comes right
+ * after the first, so the indexes of the melds behind it go up by one. At either end there is
+ * nothing to split.
  */
 export function splitMeld(draft: Draft, meld: number, index: number): Draft {
 	const tiles = draft.melds[meld] ?? [];
 	if (index <= 0 || index >= tiles.length) {
 		return draft;
 	}
-	const melds = draft.melds.map((one, i) => (i === meld ? tiles.slice(0, index) : one));
-	return step(draft, [...melds, tiles.slice(index)]);
+	const parts = [tiles.slice(0, index), tiles.slice(index)];
+	return step(
+		draft,
+		draft.melds.flatMap((one, i) => (i === meld ? parts : [one])),
+	);
 }
 
 /** Makes a meld from the tiles that stay in it and those that come. */

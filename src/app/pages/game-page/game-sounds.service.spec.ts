@@ -240,14 +240,16 @@ describe("GameSounds", () => {
 			expect(heard()).toEqual(["drop"]);
 		});
 
-		it("is heard for every tile of a split, and of a join", async () => {
+		it("is heard once for a split, and for every tile of a join", async () => {
 			await open();
 			const store = fixture.debugElement.injector.get(GameStore);
 			store.split(0, 1);
 			await fixture.whenStable();
 			expect(heard()).toEqual([]);
+			// Both tiles of the second part glide.
+			expect(animator.travels.length).toBeGreaterThan(1);
 			await land();
-			expect(heard()).toEqual(["drop", "drop"]);
+			expect(heard()).toEqual(["drop"]);
 			store.place(["r06a", "r07a"], { kind: "meld", meld: 0, index: 1 });
 			await fixture.whenStable();
 			await land();

@@ -508,13 +508,13 @@ describe("GameStore", () => {
 	});
 
 	describe("a whole meld", () => {
-		it("is split, and the second part goes to the end", () => {
+		it("is split, and the second part comes right after the first", () => {
 			start();
 			select("k01a");
 			store.split(0, 1);
-			expect(table()).toEqual(["r05a", GROUP, "r06a r07a"]);
+			expect(table()).toEqual(["r05a", "r06a r07a", GROUP]);
 			expect(selection()).toBe("");
-			expect(store.moved()).toEqual({ tile: "r06a" });
+			expect(store.moved()).toEqual({ tile: "r06a", split: 0 });
 			store.undo();
 			expect(table()).toEqual([RUN, GROUP]);
 		});

@@ -34,10 +34,14 @@ describe("keyMelds", () => {
 		expect(keys(keyMelds(emptied, [RUN, OTHER]))).toEqual([0, 2]);
 	});
 
-	it("gives the key of a split meld to its larger part", () => {
-		expect(keys(after([["r05a"], GROUP, OTHER, ["r06a", "r07a", "r08a"]]))).toEqual([
-			3, 1, 2, 0,
-		]);
+	it.each<[string, number, number[]]>([
+		["the first part when it is larger", 3, [0, 3, 1, 2]],
+		["the second part when it is larger", 1, [3, 0, 1, 2]],
+		["the first part when both are as large", 2, [0, 3, 1, 2]],
+	])("gives the key of a split meld to %s, and the others keep theirs", (_, index, expected) => {
+		const split = after([RUN.slice(0, index), RUN.slice(index), GROUP, OTHER]);
+		expect(keys(split)).toEqual(expected);
+		expect(keys(keyMelds(split, [RUN, GROUP, OTHER])).slice(1)).toEqual([1, 2]);
 	});
 
 	it("gives a meld that is put together the key of its larger part", () => {

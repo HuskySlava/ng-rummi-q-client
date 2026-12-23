@@ -27,10 +27,18 @@ describe("placeTip", () => {
 		expect(placeTip("thirty", { ...PHONE, anchor })).toEqual({ left: 60, top: 268 });
 	});
 
-	it("puts it above the meld when there is no room below", () => {
-		const anchor = box(100, 420, 120, 60);
-		expect(placeTip("thirty", { ...PHONE, anchor })).toEqual({ left: 60, top: 332 });
+	it("leaves room for the grips between the meld and the tip about seams", () => {
+		const anchor = box(100, 200, 120, 60);
+		expect(placeTip("seam", { ...PHONE, anchor })).toEqual({ left: 60, top: 276 });
 	});
+
+	it.each(["thirty", "seam"] as const)(
+		"puts the tip %s above the meld when there is no room below",
+		(kind) => {
+			const anchor = box(100, 420, 120, 60);
+			expect(placeTip(kind, { ...PHONE, anchor })).toEqual({ left: 60, top: 332 });
+		},
+	);
 
 	it("puts it low on the table when there is no meld to point at", () => {
 		expect(placeTip("thirty", PHONE)).toEqual({ left: 80, top: 412 });

@@ -27,6 +27,16 @@ export function classify(meld: readonly TileId[]): MeldResult {
 	return run >= group ? { kind: "run", value: run } : { kind: "group", value: group };
 }
 
+/**
+ * The places where a meld can be split into two that are each long enough: the indexes of the tiles
+ * right after them. Only the number of tiles counts, not whether the parts are valid.
+ */
+export function seams(meld: readonly TileId[]): number[] {
+	return meld.flatMap((_, index) =>
+		index >= MIN_MELD && meld.length - index >= MIN_MELD ? [index] : [],
+	);
+}
+
 function invalid(reason: string): MeldResult {
 	return { kind: "invalid", value: 0, reason };
 }

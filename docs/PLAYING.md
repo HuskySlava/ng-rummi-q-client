@@ -81,7 +81,8 @@ While you drag a tile, the line under a meld lights up when the tile would go th
 - **Move several tiles:** click the first one, and shift-click the others. Then drag one of them.
 - **Move without dragging:** click a tile to select it, and shift-click to add others. Then click a meld, a place between two tiles, "New meld" or your rack.
 - **Move a whole meld:** drag the line under it onto another meld. A click on the line selects the whole meld.
-- **Split a meld:** with nothing selected, double-click between two of its tiles.
+- **Split a long meld:** a meld of 6 tiles or more has small dots on the line under it, wherever both parts would have at least 3 tiles. With nothing selected, click a dot to split the meld there. Point at it first to see the two parts.
+- **Split any meld:** with nothing selected, double-click between two of its tiles.
 
 ### With a finger
 
@@ -89,7 +90,8 @@ While you drag a tile, the line under a meld lights up when the tile would go th
 - **Move several tiles:** tap the first one, and hold a finger on each of the others. Then drag one of them.
 - **Move without dragging:** tap a tile to select it, and hold a finger on others to add them. Then tap where they should go.
 - **Move a whole meld:** drag the line under it onto another meld.
-- **Split a meld:** with nothing selected, hold a finger between two of its tiles. Then tap "Split here".
+- **Split a long meld:** a meld of 6 tiles or more has small dots on the line under it. With nothing selected, tap a dot to split the meld there.
+- **Split any meld:** with nothing selected, hold a finger between two of its tiles. Then tap "Split here".
 - **See a name:** on a narrow screen, tap a player at the top. The player on turn already shows it.
 
 ### With the keyboard

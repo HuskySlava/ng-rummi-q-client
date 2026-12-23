@@ -70,6 +70,14 @@ export type ChangeWrapper = (
 	tiles: readonly TileId[],
 ) => void;
 
+/** What I did last on the table or in my rack. */
+export interface LatestMove {
+	/** The first tile that moved. After a split, the first one of the second part. */
+	readonly tile: TileId;
+	/** After a split: the index of the first part in `GameStore.table`. The second is the next one. */
+	readonly split?: number;
+}
+
 /** What I add to the server's state. */
 interface Board {
 	readonly code: string;
@@ -136,11 +144,12 @@ export class GameStore {
 		computation: () => false,
 	});
 	private readonly nextSort = signal<SortBy>("color");
-	private readonly lastMoved = signal<{ readonly tile: TileId } | null>(null);
+	private readonly lastMoved = signal<LatestMove | null>(null);
 
 	/**
-	 * The melds to show. It can hold empty melds, so that an index stays the same during a turn. A
-	 * new state with the same melds changes nothing here.
+	 * The melds to show. It can hold empty melds, so that a move doesn't change the index of the
+	 * others. A split does: the melds after it go up by one. A new state with the same melds changes
+	 * nothing here.
 	 */
 	readonly table = computed<Table>(() => this.draft()?.melds ?? this.state()?.game?.table ?? [], {
 		equal: sameTable,
@@ -244,7 +253,7 @@ export class GameStore {
 	});
 	/** Whether the server still has to answer my wish for a rematch. */
 	readonly rematchPending = this.askedRematch.asReadonly();
-	/** The first tile of my latest move. A new object for every move. */
+	/** My latest move. A new object for every one. */
 	readonly moved = this.lastMoved.asReadonly();
 
 	/** Every change that I make to the places of tiles goes through this. */
@@ -322,7 +331,7 @@ export class GameStore {
 		this.select([]);
 	}
 
-	/** Splits a meld before the tile that is at `index` now. The second part goes to the end. */
+	/** Splits a meld before the tile that is at `index` now. The second part comes right after it. */
 	split(meld: number, index: number): void {
 		const draft = this.draft();
 		const tiles = this.table()[meld] ?? [];
@@ -331,8 +340,9 @@ export class GameStore {
 		}
 		const next = splitMeld(draft, meld, index);
 		if (next !== draft) {
-			this.changeDraft("move", () => next, tiles.slice(index));
-			this.lastMoved.set({ tile: tiles[index] });
+			// Only one tile counts as moved, so a split is one sound. The others still glide.
+			this.changeDraft("move", () => next, [tiles[index]]);
+			this.lastMoved.set({ tile: tiles[index], split: meld });
 		}
 	}
 

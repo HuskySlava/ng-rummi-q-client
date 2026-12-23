@@ -1,5 +1,5 @@
 import { computed, DOCUMENT, inject, Injectable, signal, untracked } from "@angular/core";
-import { hasPlaced, nextTip, type Tip, TIPS } from "../../game/coach";
+import { firstSeamMeld, hasPlaced, isSplit, nextTip, type Tip, TIPS } from "../../game/coach";
 import { check, type Draft, FIRST_MELD_MIN } from "../../game/draft";
 import type { StateMessage } from "../api/protocol";
 
@@ -48,6 +48,7 @@ export class Coach {
 			myTurn: true,
 			melded: draft.melded,
 			placed: hasPlaced(draft),
+			seam: firstSeamMeld(draft) !== null,
 			check: check(draft),
 			done: new Set(done),
 		});
@@ -69,6 +70,8 @@ export class Coach {
 		if (before?.draft && before.state.lobby.code === code) {
 			if (!draft || moveOf(before.state) !== moveOf(state)) {
 				this.turnEnded(state);
+			} else if (isSplit(before.draft.melds, draft.melds)) {
+				this.finish("seam");
 			}
 		}
 		if (draft && hasPlaced(draft)) {
@@ -135,6 +138,9 @@ export class Coach {
 		}
 		if (this.shownThisTurn.has("thirty") && (action === "draw" || action === "pass")) {
 			this.finish("thirty");
+		}
+		if (this.shownThisTurn.has("seam")) {
+			this.finish("seam");
 		}
 		this.shownThisTurn.clear();
 	}
