@@ -23,6 +23,46 @@ export async function runScript(path: string, globals: Record<string, unknown>):
 	vm.runInNewContext(await readText(path), { ...globals });
 }
 
+type ChildProcess = {
+	spawnSync(
+		command: string,
+		args: string[],
+		options: { encoding: string; env: Record<string, string>; timeout: number },
+	): { status: number | null; stdout: string; stderr: string };
+};
+
+/** For specs only: how a sourced script ended, and what it exported. */
+export interface ShellResult {
+	readonly status: number | null;
+	readonly stderr: string;
+	readonly exported: ReadonlyMap<string, string>;
+}
+
+/**
+ * For specs only: sources a script with `sh`, as the entrypoint of the nginx image does, with only
+ * these variables and `PATH`. A script that stops the shell exports nothing.
+ */
+export async function runShell(
+	path: string,
+	env: Record<string, string> = {},
+): Promise<ShellResult> {
+	const name = "node:child_process";
+	const { spawnSync } = (await import(/* @vite-ignore */ name)) as ChildProcess;
+	// Prints with NUL between the variables, because a value can have several lines.
+	const print = `awk 'BEGIN { for (n in ENVIRON) printf "%s=%s%c", n, ENVIRON[n], 0 }' </dev/null`;
+	const { status, stdout, stderr } = spawnSync(
+		"sh",
+		["-c", `set -e; . "$0"; ${print}`, `${process.cwd()}/${path}`],
+		{ encoding: "utf8", env: { PATH: "/usr/bin:/bin", ...env }, timeout: 10_000 },
+	);
+	const pairs = stdout.split("\0").filter(Boolean);
+	const exported = pairs.map((pair): [string, string] => {
+		const at = pair.indexOf("=");
+		return [pair.slice(0, at), pair.slice(at + 1)];
+	});
+	return { status, stderr, exported: new Map(exported) };
+}
+
 /** For specs only: reads a text file, by its path from the repo root. */
 export async function readText(path: string): Promise<string> {
 	return (await fs()).readFileSync(`${process.cwd()}/${path}`, "utf8");

@@ -907,6 +907,17 @@ describe("WelcomePage", () => {
 			"K7QM20",
 			"https%3A%2F%2Fevil.example%2FK7QM2P",
 			"%2F%2Fevil.example",
+			"//evil.example",
+			"%2e%2e",
+			"%2e%2e%2f%2e%2e",
+			"javascript:alert(1)",
+			"%3Cscript%3E",
+			"%C3%9F7QM2",
+			"K7QM2%C3%9F",
+			"K7QM2O",
+			"K7QM21",
+			"K7QM2I",
+			"K7QM2L",
 			"K7QM2P&join=K7QM2P",
 		])("takes only ?join=%s out of the address", async (join) => {
 			await open(`/?a=1&join=${join}&b=2#c`);

@@ -4,3 +4,6 @@ dist
 .git
 docs
 *.md
+.env
+**/*.pem
+**/*.key

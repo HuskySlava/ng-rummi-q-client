@@ -21,7 +21,7 @@ npm test -- --watch=false
 npm run build
 ```
 
-GitHub runs them for every pull request. It also checks the format of `src` with Prettier, and builds the Docker image. To check the format yourself, run `npx --yes prettier@3 --check src`.
+GitHub runs them for every pull request. It also checks the format of `src` with Prettier, and builds the Docker image and tests it with `docker/check-image.sh`. On every push and once a week it looks for known holes in the packages that are shipped, with `npm audit --omit=dev --audit-level=high`. Don't silence that job: a finding needs an update. To check the format yourself, run `npx --yes prettier@3 --check src`.
 
 The build fails when the first download is over 350 kB, or the CSS of one component is over 16 kB. Put shared styles in `src/styles`.
 

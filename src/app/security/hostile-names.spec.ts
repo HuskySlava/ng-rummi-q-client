@@ -5,6 +5,8 @@ import { RouterTestingHarness } from "@angular/router/testing";
 import { GamePage } from "../pages/game-page/game-page";
 import { LeaderboardPage } from "../pages/leaderboard-page/leaderboard-page";
 import { LobbyPage } from "../pages/lobby-page/lobby-page";
+import { WelcomePage } from "../pages/welcome-page/welcome-page";
+import { ApiError } from "../shared/api/api-error";
 import { GameSocket } from "../shared/api/game-socket";
 import { LobbyApi } from "../shared/api/lobby-api";
 import { isStateMessage } from "../shared/api/message-guards";
@@ -55,6 +57,7 @@ describe("a hostile name", () => {
 	let speech: FakeWait;
 	let fixture: ComponentFixture<unknown>;
 	const alert = vi.fn();
+	const createLobby = vi.fn<LobbyApi["createLobby"]>();
 
 	beforeAll(async () => {
 		waiting = await waitingExample();
@@ -89,12 +92,15 @@ describe("a hostile name", () => {
 		const entry = { name, games: 2, wins: 1, score: 5 };
 		const api: Partial<LobbyApi> = {
 			leaderboard: () => Promise.resolve({ entries: [entry, entry] }),
+			health: () => Promise.resolve({ ok: true }),
+			createLobby,
 		};
 		const player = signal({ player_id: "p_1", name, token: "tok_1" });
 		TestBed.configureTestingModule({
 			providers: [
 				provideRouter(
 					[
+						{ path: "", pathMatch: "full", component: WelcomePage },
 						{ path: "lobby/:code", component: LobbyPage },
 						{ path: "game/:code", component: GamePage },
 						{ path: "leaderboard", component: LeaderboardPage },
@@ -104,7 +110,10 @@ describe("a hostile name", () => {
 				speech.provider,
 				{ provide: GameSocket, useValue: socket },
 				{ provide: LobbyApi, useValue: api },
-				{ provide: SessionService, useValue: { player } },
+				{
+					provide: SessionService,
+					useValue: { player, ensurePlayer: () => Promise.resolve(player()) },
+				},
 				{ provide: AudioEngine, useValue: { state: "none", open: () => undefined } },
 				{ provide: ConfettiCanvas, useValue: new FakeConfettiCanvas() },
 				{ provide: FRAMES, useValue: new FakeFrames().source },
@@ -241,6 +250,63 @@ describe("a hostile name", () => {
 				expect(one.textContent).toBe(name);
 			}
 			expect(alert).not.toHaveBeenCalled();
+		});
+	});
+
+	function expectNothingRan(): void {
+		expect(document.body.querySelector("img, script")).toBeNull();
+		expect(alert).not.toHaveBeenCalled();
+	}
+
+	describe.each(NAMES)("outside of a text: %s", (_kind, name) => {
+		it("is only the value of the field on the first screen", async () => {
+			configure(name);
+			await open("/");
+			expect(document.querySelector<HTMLInputElement>("#player-name")?.value).toBe(name);
+			expectNothingRan();
+		});
+
+		it("is only the value of the field in the settings", async () => {
+			configure(name);
+			await render(SettingsSheet);
+			expect(document.querySelector<HTMLInputElement>("#settings-name")?.value).toBe(name);
+			expectNothingRan();
+		});
+
+		it("is only a part of the label that removes a bot", async () => {
+			configure(name);
+			receive({ ...waiting, you: { ...waiting.you, seat: 0 } }, name);
+			await open("/lobby/K7QM2P");
+			const labels = [...document.querySelectorAll("app-seat-card .close")].map((one) =>
+				one.getAttribute("aria-label"),
+			);
+			expect(labels.length).toBe(1);
+			expect(labels[0]).toContain(name);
+			expectNothingRan();
+		});
+	});
+
+	describe("in an error of the server", () => {
+		const MESSAGE = 'No. <script>alert(1)</script><img src="x" onerror="alert(1)">';
+
+		it("is only a text on the first screen", async () => {
+			configure("Ada");
+			createLobby.mockRejectedValueOnce(new ApiError("rate_limited", MESSAGE));
+			await open("/");
+			document.querySelector<HTMLButtonElement>(".card .btn-accent")?.click();
+			await settle();
+			expect(document.querySelector(".column > .error")?.textContent).toBe(MESSAGE);
+			speech.pass();
+			expect(liveRegions()[0].textContent).toContain(MESSAGE);
+			expectNothingRan();
+		});
+
+		it("is only a text in a toast", async () => {
+			configure("Ada");
+			TestBed.inject(ToastService).show(MESSAGE);
+			await render(Toast);
+			expect(document.querySelector(".toast")?.textContent).toContain(MESSAGE);
+			expectNothingRan();
 		});
 	});
 });

@@ -21,6 +21,7 @@ It is an Angular 21 app with standalone components, signals and `OnPush` everywh
 | `src/app/security` | Specs that check the promises of [SECURITY.md](SECURITY.md) |
 | `src/styles` | Tokens and global styles |
 | `public` | Files that are served as they are: icons, the manifest and the theme script |
+| `docker` | The nginx config, the script that fills in its trusted proxies, and the check of the image. [DEPLOY.md](DEPLOY.md) says how to run it |
 
 `src/app/game` may use the texts and types of `shared`, but nothing from Angular. `shared` never imports from `pages`.
 

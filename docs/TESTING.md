@@ -93,8 +93,20 @@ const theirTurn = { ...example, game: { ...example.game!, turn_seat: 0 } };
 | `listMarkdown()` | Lists every Markdown file of the repo, without packages and hidden folders except `.github` |
 | `pathExists(path)` | Whether a file or folder is there. Upper and lower case count |
 | `runScript(path, globals)` | Runs a script as a page would, with only these globals |
+| `runShell(path, env)` | Sources a script with `sh`, and gives its status, its errors and what it exported |
 
 Three more are for the styles: `readTokens(selector)` in `tokens.ts` gives the variables of `_tokens.css`, `contrast(a, b)` in `contrast.ts` compares two colours, and `seenDifference(a, b, as)` in `color-vision.ts` says how different they look to someone with a colour blindness, such as `"deuteranopia"`.
+
+## The image
+
+`nginx.spec.ts` fills in the nginx template with the real script and reads the result, but no spec starts nginx. That is what `docker/check-image.sh` is for. It needs Docker, and sends real requests to a built image:
+
+```sh
+docker build -t rummi-q-client:check .
+sh docker/check-image.sh rummi-q-client:check
+```
+
+GitHub runs it for every pull request.
 
 ## How to add a case
 

@@ -1,0 +1,15 @@
+# For a VPS without a Cloudflare Tunnel: nginx ends TLS itself, on port 443.
+#   docker compose -f compose.yaml -f compose.prod.yaml -f compose.tls.yaml up -d --build
+# The firewall of the provider must let only Cloudflare reach this port: see docs/DEPLOY.md.
+#
+# TLS_CERT_DIR in `.env` is the folder with the Cloudflare Origin certificate: cert.pem and key.pem,
+# both readable by the user 101.
+
+services:
+  client:
+    # Only IPv4: Docker can hide the real address of who connects over IPv6.
+    ports: !override ["0.0.0.0:443:8443"]
+    environment:
+      TLS_DIR: /etc/nginx/tls
+    volumes:
+      - ${TLS_CERT_DIR:?Set TLS_CERT_DIR in .env}:/etc/nginx/tls:ro
