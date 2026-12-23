@@ -73,7 +73,7 @@
 	flex-shrink: 0;
 }
 
-/* What another player just did: over the top of the table, and in nobody's way. */
+/* A hint, or what another player just did: over the top of the table, and in nobody's way. */
 .last {
 	position: relative;
 	z-index: 1;

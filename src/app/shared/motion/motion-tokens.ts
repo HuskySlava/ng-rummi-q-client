@@ -30,3 +30,6 @@ export const SHAKE_PX = 6;
 export const SHAKE_TIMES = 3;
 /** How long it takes in all, in ms. */
 export const SHAKE_MS = 300;
+
+/** How large a meld gets when it pulses. */
+export const PULSE_SCALE = 1.04;

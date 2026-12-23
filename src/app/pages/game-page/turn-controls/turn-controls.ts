@@ -34,10 +34,10 @@ export class TurnControls {
 	readonly sortBy = input<SortBy>("color");
 	/** Whether the last hint was too recent for another one. */
 	readonly hintCooling = input(false);
+	/** Whether a hint is shown, so that the next press plays it. */
+	readonly hintPlayable = input(false);
 	/** Whether nothing can be done now, because there is no connection. */
 	readonly locked = input(false);
-	/** Something to say for a moment, instead of why the turn can't end. */
-	readonly message = input("");
 
 	/** End my turn by drawing. */
 	readonly draw = output<void>();
@@ -50,8 +50,10 @@ export class TurnControls {
 	readonly undo = output<void>();
 	/** Sort my rack. */
 	readonly sort = output<void>();
-	/** Suggest a move. Also comes while it is too early for one. */
+	/** Suggest a move, or play the one that is shown. Also comes while it is too early for one. */
 	readonly hint = output<void>();
+	/** Show me the first meld that is wrong. */
+	readonly fix = output<void>();
 
 	protected readonly words = TEXT.actions;
 	protected readonly firstMeldMin = FIRST_MELD_MIN;

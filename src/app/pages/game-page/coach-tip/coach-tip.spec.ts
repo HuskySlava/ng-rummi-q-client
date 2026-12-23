@@ -8,7 +8,10 @@ import { CoachTip } from "./coach-tip";
 @Component({
 	imports: [CoachTip],
 	template: `
-		<div data-motion-zone="table"><div data-meld="1"></div></div>
+		<div data-motion-zone="table">
+			<div data-meld="1"></div>
+			<p class="problem">{{ problem() }}</p>
+		</div>
 		<app-coach-tip
 			[tip]="tip()"
 			[table]="table()"
@@ -23,6 +26,7 @@ class Host {
 	readonly tip = signal<Tip>("drag");
 	readonly table = signal<string[][]>([]);
 	readonly meld = signal<number | null>(null);
+	readonly problem = signal("");
 	readonly heard: string[] = [];
 }
 
@@ -99,6 +103,18 @@ describe("CoachTip", () => {
 		fixture.componentInstance.tip.set("end");
 		await fixture.whenStable();
 		expect(place()).toEqual(["850px", "492px"]);
+	});
+
+	it("is below the problem text of the meld, when there is one", async () => {
+		put(".problem", 100, 250, 108, 44);
+		fixture.componentInstance.tip.set("thirty");
+		fixture.componentInstance.meld.set(1);
+		await fixture.whenStable();
+		expect(place()).toEqual(["150px", "258px"]);
+		fixture.componentInstance.problem.set("This meld needs 3 tiles.");
+		fixture.componentInstance.table.set([["r07a"]]);
+		await fixture.whenStable();
+		expect(place()).toEqual(["154px", "302px"]);
 	});
 
 	it.each<[string, () => void]>([

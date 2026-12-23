@@ -12,6 +12,7 @@ import {
 	placeName,
 	playerName,
 	rackName,
+	runEnds,
 	tileName,
 	tileNames,
 } from "./spoken";
@@ -48,9 +49,23 @@ describe("names", () => {
 		expect(meldProblem(["r07a", "r08a"], 2)).toBe(
 			"Meld 2 is not valid: this meld needs 3 tiles.",
 		);
-		expect(describeProblems([RUN, [], ["r01a"]])).toEqual([
+	});
+
+	it("says each problem that the melds have, also one of a valid meld", () => {
+		const problems = new Map([
+			[0, "Play your first meld without changing the table."],
+			[2, "This meld needs 3 tiles."],
+		]);
+		expect(describeProblems([RUN, [], ["r01a"]], problems)).toEqual([
+			"Meld 1 is not valid: play your first meld without changing the table.",
 			"Meld 2 is not valid: this meld needs 3 tiles.",
 		]);
+		expect(describeProblems([RUN], new Map())).toEqual([]);
+	});
+
+	it("tells the ends of a run, also with jokers", () => {
+		expect(runEnds(RUN)).toEqual({ color: "red", from: 7, to: 9 });
+		expect(runEnds(["j1", "b05a", "j2"])).toEqual({ color: "blue", from: 4, to: 6 });
 	});
 
 	it("names the rack, the players and the places", () => {

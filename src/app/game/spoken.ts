@@ -30,15 +30,24 @@ export function meldNumber(melds: Table, index: number): number {
 	return melds.slice(0, index + 1).filter((meld) => meld.length > 0).length;
 }
 
+/** The colour of a run, and its first and last number. */
+export function runEnds(run: readonly TileId[]): {
+	readonly color: string;
+	readonly from: number;
+	readonly to: number;
+} {
+	// A joker can be at either end, so the ends follow from a tile that isn't one.
+	const plain = run.findIndex((id) => !isJoker(id));
+	const from = tileNumber(run[plain]) - plain;
+	return { color: tileColor(run[plain]) ?? "", from, to: from + run.length - 1 };
+}
+
 /** What a meld is called, such as "Meld 2, run, red 7 to 9, valid". */
 export function meldName(tiles: readonly TileId[], number: number): string {
 	switch (classify(tiles).kind) {
 		case "run": {
-			// A joker can be at either end, so the ends follow from a tile that isn't one.
-			const plain = tiles.findIndex((id) => !isJoker(id));
-			const start = tileNumber(tiles[plain]) - plain;
-			const end = start + tiles.length - 1;
-			return WORDS.run(number, tileColor(tiles[plain]) ?? "", start, end);
+			const { color, from, to } = runEnds(tiles);
+			return WORDS.run(number, color, from, to);
 		}
 		case "group":
 			return WORDS.group(number, tileNames(tiles));
@@ -122,12 +131,9 @@ export function describeSplit(melds: Table, first: number): string[] {
 	return [WORDS.split, ...parts];
 }
 
-/** What is wrong with each meld on the table, however short it is. */
-export function describeProblems(melds: Table): string[] {
-	return melds.flatMap((tiles, index) => {
-		const problem = tiles.length > 0 ? meldProblem(tiles, meldNumber(melds, index)) : null;
-		return problem ? [problem] : [];
-	});
+/** Says what is wrong with melds. `problems` has the texts, by the index of the meld in `melds`. */
+export function describeProblems(melds: Table, problems: ReadonlyMap<number, string>): string[] {
+	return [...problems].map(([index, text]) => WORDS.problem(meldNumber(melds, index), text));
 }
 
 /**

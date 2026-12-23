@@ -98,7 +98,8 @@
 	display: grid;
 	place-items: center;
 	min-width: var(--space-24);
-	min-height: var(--space-24);
+	/* What fits between the tiles and the text below, with its middle on the line. */
+	min-height: var(--space-16);
 	padding: 0 var(--space-4);
 	border: var(--line-w) solid var(--line);
 	border-radius: var(--radius-pill);

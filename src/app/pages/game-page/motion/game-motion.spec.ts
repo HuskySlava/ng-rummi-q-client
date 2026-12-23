@@ -643,6 +643,62 @@ describe("GameMotion", () => {
 			await expectClean();
 		});
 
+		describe("when I press how many there are to fix", () => {
+			const pulses = () =>
+				animator.all
+					.filter((one) => one.element.hasAttribute("data-meld"))
+					.map((one) => [
+						one.element.getAttribute("data-meld"),
+						one.options.delay,
+						one.travels,
+					]);
+			const scrolls = vi.fn<Element["scrollIntoView"]>();
+
+			/** Makes two wrong melds, and places the first one at this height. The table ends at 350. */
+			async function fix(top: number): Promise<void> {
+				for (const id of ["r08a", "k01a"]) {
+					await click(tile(id));
+					await click(".new-meld");
+				}
+				await expectClean();
+				animator.clear();
+				const whole = element.querySelector('[data-meld="2"]')!.closest("app-table-meld")!;
+				seen.set(whole, new DOMRect(400, top, 100, 90));
+				scrolls.mockClear();
+				whole.scrollIntoView = scrolls;
+				await click(".fix");
+			}
+
+			it("pulses the first one, and scrolls no further than needed", async () => {
+				await fix(100);
+				expect(scrolls).toHaveBeenCalledExactlyOnceWith({
+					block: "nearest",
+					behavior: "smooth",
+				});
+				expect(pulses()).toEqual([["2", 0, true]]);
+				expect(shaken()).toEqual([]);
+				await expectClean();
+			});
+
+			it("waits for the scroll when the meld was out of sight", async () => {
+				await fix(300);
+				expect(pulses()).toEqual([["2", T_SLOW, true]]);
+				await expectClean();
+			});
+
+			it("jumps there and fades with reduced motion", async () => {
+				setting.set("off");
+				await fixture.whenStable();
+				await fix(300);
+				expect(scrolls).toHaveBeenCalledExactlyOnceWith({
+					block: "nearest",
+					behavior: "auto",
+				});
+				expect(pulses()).toEqual([["2", 0, false]]);
+				await expectClean();
+			});
+		});
+
 		it("shakes when the server refuses what I played", async () => {
 			await click(tile("r08a"));
 			await click(tile("r07a"));

@@ -37,8 +37,8 @@ describe("GameTable", () => {
 			problems: new Map([[2, "A meld needs 3 tiles."]]),
 		});
 		expect(melds().length).toBe(2);
-		expect(melds()[0].querySelector(".problem")).toBeNull();
-		expect(melds()[1].querySelector(".problem")?.textContent).toBe("A meld needs 3 tiles.");
+		const problems = [...element.querySelectorAll(".item .problem")];
+		expect(problems.map((one) => one.textContent)).toEqual(["", "A meld needs 3 tiles."]);
 		melds()[1].querySelector<HTMLElement>('[data-tile="k11a"]')?.click();
 		melds()[1].querySelector<HTMLElement>("app-tile-gap button")?.click();
 		melds()[1].click();

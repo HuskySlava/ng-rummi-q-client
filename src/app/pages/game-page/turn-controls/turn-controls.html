@@ -24,10 +24,17 @@
 		type="button"
 		class="btn tool"
 		[disabled]="turn() === null || locked()"
+		[attr.aria-label]="hintPlayable() ? words.playHint : null"
 		[attr.aria-disabled]="hintCooling() ? 'true' : null"
 		(click)="hint.emit()"
 	>
 		<rq-icon name="hint" [size]="16" /><span class="tool-label">{{ words.hint }}</span>
 	</button>
 </div>
-<p id="turn-reason" class="line reason">{{ message() || turn()?.reason }}</p>
+<p id="turn-reason" class="line reason">
+	@if (turn()?.toFix; as count) {
+		<button type="button" class="fix" (click)="fix.emit()">{{ words.toFix(count) }}</button>
+	} @else {
+		{{ turn()?.reason }}
+	}
+</p>

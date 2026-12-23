@@ -35,12 +35,12 @@ describe("meldBadges", () => {
 		expect(meldBadges(draft)).toEqual([{ kind: "value", value: 0 }]);
 	});
 
-	it("says whether a meld is valid after my first meld", () => {
+	it("says whether a meld is valid after my first meld, but not why it isn't", () => {
 		const start = draftOf("r08a k01a k02a", true);
 		const longer = moveTiles(start, ["r08a"], { kind: "meld", meld: 0, index: 3 });
 		expect(meldBadges(build(longer, "k01a k02a"))).toEqual([
 			VALID,
-			{ kind: "invalid", label: "This meld needs 3 tiles." },
+			{ kind: "invalid", label: "This meld isn't valid." },
 		]);
 	});
 });

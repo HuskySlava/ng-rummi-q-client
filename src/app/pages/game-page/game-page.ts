@@ -25,6 +25,7 @@ import { TEXT } from "../../shared/text";
 import { ConfirmDialog } from "../../shared/ui/confirm-dialog/confirm-dialog";
 import { EmptyState } from "../../shared/ui/empty-state/empty-state";
 import { MessageText } from "../../shared/ui/message/message";
+import type { Message } from "../../shared/ui/message/message-parts";
 import { TileStack } from "../../shared/ui/tile-stack/tile-stack";
 import { RoomConnection } from "../room-shell/room-connection";
 import { CoachTip } from "./coach-tip/coach-tip";
@@ -207,6 +208,14 @@ export class GamePage {
 		return status === "waiting" ? "lobby" : "game";
 	});
 
+	/** What the pill on the table says: the hint while there is one, otherwise the last move. */
+	protected readonly pill = computed(
+		(): { readonly id: string | number; readonly text: Message } | null => {
+			const text = this.hints.text();
+			return text ? { id: text, text } : this.news.line();
+		},
+	);
+
 	/** What the buttons, the keys and the menu can do now. */
 	protected readonly available = computed((): ReadonlySet<ShortcutAction> => {
 		const { store } = this;
@@ -339,7 +348,7 @@ export class GamePage {
 				this.store.toggleSort();
 				break;
 			case "hint":
-				this.hints.show();
+				this.hints.press();
 				break;
 			case "clear":
 				this.store.clearSelection();
@@ -356,6 +365,19 @@ export class GamePage {
 		} else {
 			this.store.endTurn();
 		}
+	}
+
+	/** Leads to the first meld that is wrong: shows it, gives it the focus and says why. */
+	protected showProblem(): void {
+		const [meld] = this.store.meldProblems().keys();
+		if (meld === undefined) {
+			return;
+		}
+		this.motion.showMeld(meld);
+		this.host.nativeElement
+			.querySelector<HTMLElement>(`[data-meld="${meld}"] [data-tile]`)
+			?.focus({ preventScroll: true });
+		this.announcer.sayProblem(meld);
 	}
 
 	protected leave(): void {
