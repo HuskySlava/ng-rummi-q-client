@@ -148,7 +148,10 @@ describe("GameMotion", () => {
 			providers: [
 				provideRouter([]),
 				{ provide: ANIMATOR, useValue: animator },
-				{ provide: SettingsService, useValue: { motion: setting, sound: signal(false) } },
+				{
+					provide: SettingsService,
+					useValue: { motion: setting, sound: signal(false), tileSize: signal("auto") },
+				},
 				{ provide: GameSocket, useValue: socket },
 				{ provide: LobbyApi, useValue: { lobbyInfo: () => Promise.resolve() } },
 				{ provide: SessionService, useValue: { forget: () => undefined } },

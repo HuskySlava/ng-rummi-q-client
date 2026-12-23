@@ -17,6 +17,22 @@ export function rackColumns(tiles: number, rows: number): number {
 	return Math.max(MIN_COLUMNS, Math.ceil(tiles / rows));
 }
 
+/**
+ * How many tiles each row of the rack has. A new row starts only when the largest tiles don't fit,
+ * and the rows are even, so that no tile is alone. With `maxRows` the tiles get smaller instead.
+ */
+export function rackRows(
+	tiles: number,
+	width: number,
+	maxRows: number,
+	maxTile: number,
+): readonly number[] {
+	const fits = Math.floor((width + TILE_GAP) / (maxTile + TILE_GAP));
+	const rows = Math.min(maxRows, Math.ceil(tiles / Math.max(MIN_COLUMNS, fits)));
+	// The first rows take what is left over.
+	return Array.from({ length: rows }, (_, row) => Math.ceil((tiles - row) / rows));
+}
+
 /** The largest tile in px for a width. */
 function maxTile(width: number): number {
 	return TILE_MAX.find(([minWidth]) => width >= minWidth)?.[1] ?? TILE_MIN;

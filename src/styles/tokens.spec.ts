@@ -25,6 +25,13 @@ describe("colour tokens", () => {
 		expect(lines.flatMap(parseRow).length).toBe(lines.length);
 	});
 
+	it("has the light and the lines of the table in the design doc", async () => {
+		const tokens = (await tableLines()).flatMap(parseRow).map((row) => row.token);
+		expect(tokens).toEqual(
+			expect.arrayContaining(["--table-light", "--table-edge", "--shelf-edge"]),
+		);
+	});
+
 	it.each([
 		{ place: "light by default", theme: "light", media: false, selector: ":root" },
 		{

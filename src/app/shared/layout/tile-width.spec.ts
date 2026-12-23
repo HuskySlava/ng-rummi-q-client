@@ -1,5 +1,5 @@
 import { readText } from "../testing/files";
-import { rackColumns, TILE_GAP, TILE_MAX, TILE_MIN, tileWidth } from "./tile-width";
+import { rackColumns, rackRows, TILE_GAP, TILE_MAX, TILE_MIN, tileWidth } from "./tile-width";
 
 describe("rackColumns", () => {
 	it.each([
@@ -13,6 +13,49 @@ describe("rackColumns", () => {
 		[30, 3, 10],
 	])("puts %i tiles in %i rows of %i", (tiles, rows, expected) => {
 		expect(rackColumns(tiles, rows)).toBe(expected);
+	});
+});
+
+describe("rackRows", () => {
+	/** What a phone, a phone on its side, a tablet and a wide screen leave, with their tiles. */
+	it.each([
+		[344, 36, 2],
+		[344, 36, 3],
+		[568, 36, 2],
+		[568, 36, 3],
+		[736, 44, 2],
+		[736, 44, 3],
+		[880, 56, 2],
+		[880, 56, 3],
+	])("are even in %i px with tiles of %i px, in up to %i rows", (width, maxTile, maxRows) => {
+		for (let tiles = 1; tiles <= 30; tiles++) {
+			const rows = rackRows(tiles, width, maxRows, maxTile);
+			const all = `${tiles} tiles: ${rows.join(", ")}`;
+			expect(
+				rows.reduce((sum, row) => sum + row, 0),
+				all,
+			).toBe(tiles);
+			expect(rows.length, all).toBeLessThanOrEqual(maxRows);
+			expect(rows[0] - rows[rows.length - 1], all).toBeLessThanOrEqual(1);
+			expect(
+				[...rows].sort((a, b) => b - a),
+				all,
+			).toEqual(rows);
+			if (rows.length > 1) {
+				expect(Math.min(...rows), all).toBeGreaterThan(1);
+			}
+		}
+	});
+
+	it.each([
+		[0, 880, 2, 56, []],
+		[14, 780, 2, 56, [7, 7]],
+		[14, 880, 2, 56, [14]],
+		[15, 880, 2, 56, [8, 7]],
+		[8, 344, 2, 44, [4, 4]],
+		[23, 344, 3, 36, [8, 8, 7]],
+	])("puts %i tiles in %i px, with up to %i rows of %i px", (tiles, width, most, tile, rows) => {
+		expect(rackRows(tiles, width, most, tile)).toEqual(rows);
 	});
 });
 

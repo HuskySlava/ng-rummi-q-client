@@ -6,7 +6,7 @@ import { readTokens } from "../app/shared/testing/tokens";
 const TEXT = 4.5;
 const SIGN = 3;
 
-const SURFACES = ["--bg", "--surface", "--surface-2", "--table"];
+const SURFACES = ["--bg", "--surface", "--surface-2", "--table", "--table-light"];
 const ON_SURFACES = ["--text", "--text-2", "--accent", "--good", "--bad"];
 const INKS = ["--tile-red", "--tile-blue", "--tile-black"];
 
@@ -26,6 +26,9 @@ function pairs(get: Get): Pair[] {
 		// The numbers are large and bold. DESIGN.md allows 3:1 for the orange ones.
 		plain("--tile-orange", "--tile-face", SIGN),
 		plain("--tile-joker", "--tile-face", SIGN),
+		// Where a tile ends and the table begins, at the edges and in the light.
+		plain("--tile-edge", "--table", SIGN),
+		plain("--tile-edge", "--table-light", SIGN),
 		// The letter of the fourth avatar.
 		plain("--tile-black", "--tile-orange"),
 		plain("--on-accent", "--accent"),
@@ -101,7 +104,14 @@ describe("styles for everyone", () => {
 		const css = await readText("src/styles/_a11y.css");
 		const forced = css.slice(css.indexOf("@media (forced-colors: active)"));
 		expect(forced).toMatch(/^@media/);
-		for (const part of [":focus-visible", "rq-tile", ".rq-line-before", ".on-turn", "dialog"]) {
+		for (const part of [
+			":focus-visible",
+			"rq-tile",
+			".backing",
+			".rq-line-before",
+			".on-turn",
+			"dialog",
+		]) {
 			expect(forced).toContain(part);
 		}
 		expect(await readText("src/styles/styles.css")).toContain("_a11y.css");

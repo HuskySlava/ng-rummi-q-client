@@ -18,9 +18,9 @@
 }
 
 /*
- * As many tiles in a row as fit, but always room for --rack-cols of them, with their breaks. Only
- * when the smallest tiles are too wide for that, the rows are wider than the rack and it scrolls.
- * The formula is also in `tileWidth`, without the breaks: change both together.
+ * `rackRows` says how many tiles each row has, and there is always room for --rack-cols of them, with
+ * their breaks. Only when the smallest tiles are too wide for that, the rows are wider than the rack
+ * and it scrolls. The formula is also in `tileWidth`, without the breaks: change both together.
  */
 .rows {
 	--break-min: calc(var(--space-4) / 2);
@@ -34,17 +34,18 @@
 		),
 		var(--tile-max)
 	);
-	/* The breaks share what the tiles leave. */
+	/* The breaks share what the tiles leave, less 1 px, or rounding could wrap a full row. */
 	--break-gap: clamp(
 		var(--break-min),
-		(100cqi - var(--gaps) - var(--rack-cols) * var(--tile-w)) / max(var(--rack-breaks), 1),
+		(100cqi - var(--gaps) - var(--rack-cols) * var(--tile-w) - 1px) / max(var(--rack-breaks), 1),
 		var(--space-8)
 	);
 
 	display: flex;
 	flex-wrap: wrap;
 	align-content: flex-start;
-	gap: var(--space-8) var(--tile-gap);
+	/* Between two rows is an empty line with a gap on both sides, so they are 8 px apart. */
+	gap: var(--space-4) var(--tile-gap);
 	inline-size: max(
 		100%,
 		var(--rack-cols) * var(--tile-w) + var(--gaps) + var(--rack-breaks) * var(--break-gap)
@@ -54,6 +55,24 @@
 	list-style: none;
 	/* Two rows, also when it is empty, so the table above doesn't move. */
 	min-height: calc(var(--tile-w) * 8 / 3 + var(--space-8));
+}
+
+/*
+ * The empty lines that end a row. The slots of the rows have the orders 0, 2 and 4, and all stay in
+ * one list, so a tile keeps its element when it goes to another row.
+ */
+.two-rows::before,
+.three-rows::after {
+	content: "";
+	flex: 0 0 100%;
+}
+
+.two-rows::before {
+	order: 1;
+}
+
+.three-rows::after {
+	order: 3;
 }
 
 .slot {

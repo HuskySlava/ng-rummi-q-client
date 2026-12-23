@@ -19,6 +19,9 @@ All values live in `src/styles/_tokens.css` as CSS variables. Components use the
 | `--surface` | `#FFFFFF` | `#1A1A1E` |
 | `--surface-2` | `#E9E9ED` | `#25252B` |
 | `--table` | `#E4E6EA` | `#15161A` |
+| `--table-light` | `#EFF1F4` | `#1F2127` |
+| `--table-edge` | `#C9CCD3` | `#2E3038` |
+| `--shelf-edge` | `#FFFFFF` | `#3A3A43` |
 | `--text` | `#111114` | `#F4F4F6` |
 | `--text-2` | `#5C5C66` | `#A0A0AB` |
 | `--line` | `#D6D6DC` | `#33333B` |
@@ -27,7 +30,7 @@ All values live in `src/styles/_tokens.css` as CSS variables. Components use the
 | `--good` | `#0A7640` | `#3DCB83` |
 | `--bad` | `#C4262E` | `#FF6B6B` |
 | `--tile-face` | `#FBF8F1` | `#EFEADF` |
-| `--tile-edge` | `#D9D3C4` | `#BDB6A4` |
+| `--tile-edge` | `#857E6E` | `#BDB6A4` |
 | `--tile-red` | `#C8102E` | `#C8102E` |
 | `--tile-blue` | `#0B5FD6` | `#0B5FD6` |
 | `--tile-black` | `#17171A` | `#17171A` |
@@ -49,7 +52,7 @@ An avatar has the tile colour of its seat, with a letter in `--tile-face`. On or
 ### Space, shape, depth
 - Spacing steps: 4, 8, 12, 16, 24, 32, 48 px.
 - Radius: 8 px controls, 16 px cards, 999 px pills.
-- Shadows: `--shadow-1: 0 1px 2px rgb(0 0 0 / .12)`, `--shadow-2: 0 6px 16px rgb(0 0 0 / .16)`, `--shadow-3: 0 18px 40px rgb(0 0 0 / .28)` (a lifted tile, dialogs).
+- Shadows: `--shadow-1: 0 1px 2px rgb(0 0 0 / .12)`, `--shadow-2: 0 6px 16px rgb(0 0 0 / .16)`, `--shadow-3: 0 18px 40px rgb(0 0 0 / .28)` (a lifted tile, dialogs). `--shadow-up: 0 -6px 16px rgb(0 0 0 / .16)` falls upwards, from the rack shelf onto the table.
 
 ## The tile
 - Ratio 3:4. Width from `--tile-w` (default 44 px; 36 px on small screens; 56 px on large ones). The setting "Larger" takes the next size up: 56 px, 44 px and 68 px. Radius 18% of the width.
@@ -61,8 +64,11 @@ An avatar has the tile colour of its seat, with a letter in `--tile-face`. On or
 
 ## Layout of the game
 - Top bar: other players as pills (name, tile count, a ring that shows whose turn it is and the time left), the pool count, and a menu.
-- Middle: the table. Melds wrap in rows with 16 px between melds. An empty table says "Drag tiles here to start a meld".
-- Bottom: my rack, two rows, on a `--surface` shelf. Right of it: the main button, which is **Draw** until I have moved a tile and **End turn** after, plus **Undo** and **Sort**.
+- Middle: the table. It fills the whole width between the top bar and the shelf. A soft light, `--table-light`, is in the middle and falls off to `--table` at the edges. A 1 px inner line in `--table-edge` is at the top and the bottom. The light and the lines stay still while the melds scroll.
+- The melds are in a centred column of at most 1200 px. They wrap in rows with 16 px between melds, and each row is centred, with the place for a new meld as part of it. The first row is a third of the way down. More rows grow from there, move up when they need the room, and then scroll. An empty table says "Drag tiles here to start a meld".
+- Bottom: my rack, on a `--surface` shelf that rises from the table: a 1 px line in `--shelf-edge` at its top, and `--shadow-up` on the table. The shelf always has the height of two rows.
+- The tiles of the rack are in one row when they fit at their full size. Otherwise they share two rows evenly, or up to three on an upright screen, and the first rows take what is left over: 14 tiles are 7 and 7, and 15 are 8 and 7. A tile is never alone in a row. When the rows don't fit, the tiles get smaller, down to 30 px, and then the rack scrolls sideways.
+- Right of the rack, or under it on an upright phone: the main button, which is **Draw** until I have moved a tile and **End turn** after, plus **Undo** and **Sort**.
 - The main button is `--accent`. Only one accent button is ever on a screen.
 - A tip of the first game is a small `--surface` card with `--shadow-2`, next to what it is about and never over it. One at a time, with "Got it" and "Skip tips". It takes no focus, lets taps through, and hides while a tile is held or a dialog is open.
 
@@ -97,7 +103,7 @@ An avatar has the tile colour of its seat, with a letter in `--tile-face`. On or
 ## Accessibility
 - Everything works with the keyboard. Focus is always visible: a 2 px `--accent` ring with 2 px offset.
 - Touch targets are at least 44 px.
-- Text contrast is at least 4.5:1 in both themes. Icons, tile marks, the orange tile numbers and the focus ring need 3:1. Disabled controls and decorative lines are exempt.
+- Text contrast is at least 4.5:1 in both themes. Icons, tile marks, the orange tile numbers, the focus ring and the edge of a tile on the table need 3:1. Disabled controls and decorative lines are exempt.
 - Any two of the four tile colours stay distinct with protanopia, deuteranopia and tritanopia. `src/styles/palette.spec.ts` checks it.
 - Every tile has a spoken name: "red 7", "joker".
 - Changes are announced politely through one live region: whose turn it is, what was played, the result. An open dialog silences the page around it, so the region moves into the top open dialog, and back when it closes.
