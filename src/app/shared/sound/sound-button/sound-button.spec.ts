@@ -31,15 +31,23 @@ describe("SoundButton", () => {
 		expect(button.querySelector(".thumb")?.closest('[aria-hidden="true"]')).not.toBeNull();
 	});
 
-	describe("its styles", () => {
+	describe("the styles of every switch", () => {
 		let css: string;
 
 		beforeAll(async () => {
-			css = await readText("src/app/shared/sound/sound-button/sound-button.css");
+			css = await readText("src/styles/_switch.css");
+		});
+
+		it("are in the app", async () => {
+			expect(await readText("src/styles/styles.css")).toContain("_switch.css");
+		});
+
+		it("show that it is disabled", () => {
+			expect(css).toMatch(/^\.switch:disabled \{\s*opacity: 0\.5;\s*cursor: not-allowed;/m);
 		});
 
 		it("put the thumb on the left for off and on the right for on", () => {
-			const thumb = /^\.thumb \{([^}]*)\}/m.exec(css)?.[1];
+			const thumb = /^\.switch \.thumb \{([^}]*)\}/m.exec(css)?.[1];
 			expect(thumb).toContain("transition: transform var(--t-base) var(--ease);");
 			expect(thumb).not.toMatch(/\stransform:/);
 			expect(css).toMatch(
@@ -49,10 +57,10 @@ describe("SoundButton", () => {
 
 		it("don't let it glide with reduced motion", () => {
 			expect(css).toMatch(
-				/@media \(prefers-reduced-motion: reduce\) \{\s*\.thumb \{\s*transition: none;/,
+				/@media \(prefers-reduced-motion: reduce\) \{\s*\.switch \.thumb \{\s*transition: none;/,
 			);
 			expect(css).toMatch(
-				/^:host-context\(\[data-motion="reduced"\]\) \.thumb \{\s*transition: none;/m,
+				/^\[data-motion="reduced"\] \.switch \.thumb \{\s*transition: none;/m,
 			);
 		});
 	});

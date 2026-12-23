@@ -3,10 +3,7 @@ import type { MeldBadge as Badge } from "../../../game/badges";
 import { TEXT } from "../../../shared/text";
 import { Icon } from "../../../shared/ui/icon/icon";
 
-/**
- * A tiny mark on a meld that I changed: what it is worth, or whether it is valid. The look is in
- * `src/styles/_turn.css`.
- */
+/** A tiny mark on a meld that I changed: what it is worth, or whether it is valid. */
 @Component({
 	selector: "app-meld-badge",
 	imports: [Icon],
@@ -18,10 +15,11 @@ import { Icon } from "../../../shared/ui/icon/icon";
 			<rq-icon [name]="shown.kind === 'valid' ? 'check' : 'close'" [size]="12" />
 		}
 	`,
+	styleUrl: "./meld-badge.css",
 	changeDetection: ChangeDetectionStrategy.OnPush,
 	host: {
 		role: "img",
-		"[class]": "'rq-badge rq-badge-' + badge().kind",
+		"[class]": "'rq-badge-' +badge().kind",
 		"[attr.aria-label]": "label()",
 	},
 })

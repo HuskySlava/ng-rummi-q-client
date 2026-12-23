@@ -84,6 +84,7 @@ export const TEXT = {
 		settingsFailed: "Can't open the settings. Reload the page.",
 		turnTime: "Time per turn",
 		turnTimes: { 30: "30 s", 60: "1 min", 120: "2 min", 0: "No timer" },
+		hints: "Hints",
 		playWithBots: "Play with bots",
 		create: "Create a game",
 		joinTitle: "Join with a code",
@@ -106,6 +107,8 @@ export const TEXT = {
 				? `${seconds} seconds per turn`
 				: `${minutes} ${minutes === 1 ? "minute" : "minutes"} per turn`;
 		},
+		/** The line with the time per turn, in a game without hints. */
+		withoutHints: (line: string) => `${line} · No hints`,
 		ready: "Ready",
 		notReady: "Not ready",
 		start: "Start game",

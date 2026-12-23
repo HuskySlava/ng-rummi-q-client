@@ -1,0 +1,35 @@
+:host {
+	display: grid;
+	place-items: center;
+	min-width: var(--space-24);
+	/* What fits between the tiles and the text below, with its middle on the line. */
+	min-height: var(--space-16);
+	padding: 0 var(--space-4);
+	border: var(--line-w) solid var(--line);
+	border-radius: var(--radius-pill);
+	background-color: var(--surface);
+	color: var(--text);
+	font-size: var(--fs-13);
+	font-weight: 600;
+	line-height: 1;
+	pointer-events: none;
+	animation: badge-in var(--t-fade) var(--ease);
+}
+
+:host(.rq-badge-valid) {
+	border-color: transparent;
+	background-color: var(--good);
+	color: var(--surface);
+}
+
+:host(.rq-badge-invalid) {
+	border-color: transparent;
+	background-color: var(--bad);
+	color: var(--surface);
+}
+
+@keyframes badge-in {
+	from {
+		opacity: 0;
+	}
+}

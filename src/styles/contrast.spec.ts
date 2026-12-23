@@ -112,7 +112,7 @@ describe("styles for everyone", () => {
 			".on-turn",
 			"dialog",
 			"rq-choice",
-			"rq-sound-button",
+			".switch",
 		]) {
 			expect(forced).toContain(part);
 		}

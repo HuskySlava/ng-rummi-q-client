@@ -488,8 +488,8 @@ describe("TableMeld", () => {
 			expect(rule(".tiles")).toContain("padding: 0 0 var(--space-8);");
 			expect(rule(".row > .badge")).toContain("top: calc(100% - var(--space-8));");
 			expect(rule(".slot > .badge")).toContain("top: calc(100% + var(--line-w));");
-			const turn = await readText("src/styles/_turn.css");
-			const badge = turn.split("\n.rq-badge {\n")[1].split("}")[0];
+			const own = await readText("src/app/pages/game-page/meld-badge/meld-badge.css");
+			const badge = /^:host \{([^}]*)\}/m.exec(own)?.[1];
 			expect(badge).toContain("min-height: var(--space-16);");
 			expect(badge).toContain("pointer-events: none;");
 		});

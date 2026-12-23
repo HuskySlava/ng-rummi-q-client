@@ -226,7 +226,7 @@ export class GamePage {
 			end: store.mainAction().kind === "end",
 			undo: store.canUndo(),
 			sort: store.connected(),
-			hint: store.editable() && !this.hints.coolingDown(),
+			hint: store.hintsOffered() && store.editable() && !this.hints.coolingDown(),
 			clear: store.selection().size > 0,
 		};
 		const actions = Object.keys(possible) as ShortcutAction[];

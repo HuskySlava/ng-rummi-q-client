@@ -139,6 +139,31 @@ describe("TurnControls", () => {
 		expect(button("Hint").disabled).toBe(false);
 	});
 
+	describe("in a game without hints", () => {
+		it("has no Hint button, and the others still work", async () => {
+			await render(END, { canUndo: true, hints: false });
+			expect(button("Hint")).toBeUndefined();
+			expect(element.querySelectorAll(".tool").length).toBe(2);
+			button("Undo").click();
+			button("Sort").click();
+			expect(calls).toEqual(["undo", "sort"]);
+		});
+
+		it("lets the two others share the row, without a hole", async () => {
+			await render(DRAW);
+			expect(element.querySelector(".buttons")?.classList).not.toContain("no-hint");
+			await render(DRAW, { hints: false });
+			expect(element.querySelector(".buttons")?.classList).toContain("no-hint");
+			const css = await readText("src/app/pages/game-page/turn-controls/turn-controls.css");
+			expect(css).toMatch(
+				/^\.buttons\.no-hint \{\s*grid-template-columns: repeat\(2, 1fr\);/m,
+			);
+			expect(css).toMatch(
+				/^:host-context\(\.buttons-below\) \.buttons\.no-hint \{\s*grid-template-columns: 1fr repeat\(2, auto\);/m,
+			);
+		});
+	});
+
 	it("locks sort and hint without a connection", async () => {
 		await render(DRAW, { locked: true });
 		expect(button("Sort").disabled).toBe(true);

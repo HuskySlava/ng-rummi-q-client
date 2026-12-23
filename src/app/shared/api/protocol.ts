@@ -65,6 +65,7 @@ export interface Me {
 /** The body of `POST /api/lobbies`. */
 export interface CreateLobbyRequest {
 	readonly turn_seconds: TurnSeconds;
+	readonly hints: boolean;
 }
 
 /** The answer to `POST /api/lobbies`. */
@@ -174,6 +175,8 @@ export interface LobbyState {
 	readonly status: LobbyStatus;
 	readonly host_seat: number;
 	readonly turn_seconds: TurnSeconds;
+	/** Whether this game offers hints. An older server doesn't send it, and that counts as true. */
+	readonly hints?: boolean;
 }
 
 /** My own seat and rack. */

@@ -3,7 +3,7 @@ import { TEXT } from "../../text";
 import { Icon } from "../../ui/icon/icon";
 import { SoundService } from "../sound.service";
 
-/** One switch that turns sound and vibration on and off. */
+/** One switch that turns sound and vibration on and off. Its look is in `src/styles/_switch.css`. */
 @Component({
 	selector: "rq-sound-button",
 	imports: [Icon],
@@ -23,7 +23,6 @@ import { SoundService } from "../sound.service";
 			</span>
 		</button>
 	`,
-	styleUrl: "./sound-button.css",
 	changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class SoundButton {

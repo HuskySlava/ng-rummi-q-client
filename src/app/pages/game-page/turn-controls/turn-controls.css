@@ -42,6 +42,11 @@
 	gap: var(--space-8);
 }
 
+/* A game without hints: the other two share the row. */
+.buttons.no-hint {
+	grid-template-columns: repeat(2, 1fr);
+}
+
 .place,
 .waiting {
 	grid-column: 1 / -1;
@@ -92,6 +97,10 @@
 	flex: 1 0 100%;
 	align-items: center;
 	order: -1;
+}
+
+:host-context(.buttons-below) .buttons.no-hint {
+	grid-template-columns: 1fr repeat(2, auto);
 }
 
 :host-context(.buttons-below) .meter {

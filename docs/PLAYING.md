@@ -14,6 +14,8 @@ Enter your name on the first screen. Then choose one:
 
 **Time per turn** is for a game that you start, with bots or with friends: 30 seconds, 1 minute, 2 minutes or no timer. It is 1 minute until you choose another one, and the app remembers your choice on this device. The lobby shows the time to everyone. It can't be changed there, so create a new game for another time. When you join with a code, the game keeps the time it has.
 
+**Hints** is also for a game that you start. The switch is on until you turn it off, and the app remembers that on this device too. When it is off, the lobby says "No hints" to everyone. Then nobody in the game can ask for a hint: there is no Hint button, no Hint in the menu, and the H key does nothing. That can't be changed later, so create a new game to play with hints. Bots play the same either way.
+
 ## The tiles
 
 There are 106 tiles: the numbers 1 to 13 in red, blue, black and orange, two of each, and 2 jokers. Every colour also has its own mark: a circle for red, a square for blue, a triangle for black and a diamond for orange. The colours were chosen so that colour-blind players can tell them apart too. The joker is a star.
@@ -62,7 +64,7 @@ After the game, the host can start another one with the same players.
 
 ## Help
 
-- **Hint** lights up a meld in your rack, or one tile that fits a meld on the table, and says what to do, such as "Add red 7 to the red run." It shows for 8 seconds. Press Hint again in that time to play it. "Undo" takes that back in one step. After you moved a tile, the next hint can come 5 seconds after the last one. It finds simple moves only, so there can be a move when it says "Nothing to play."
+- **Hint** lights up a meld in your rack, or one tile that fits a meld on the table, and says what to do, such as "Add red 7 to the red run." It shows for 8 seconds. Press Hint again in that time to play it. "Undo" takes that back in one step. After you moved a tile, the next hint can come 5 seconds after the last one. It finds simple moves only, so there can be a move when it says "Nothing to play." A game with "No hints" doesn't have it.
 - **Undo** takes back your last move, and "Reset" in the menu takes back all of them.
 - **Sort** puts your rack in order by colour. Press it again to sort by number, and again to put runs and groups together.
 - **Tips** in your first game say what to do next. You can bring them back in the settings.
@@ -109,7 +111,7 @@ These keys work anywhere in the game:
 - **D** draws, and **Enter** ends the turn.
 - **Z** takes back the last move.
 - **S** sorts your rack.
-- **H** shows a hint. Press it again to play the hint.
+- **H** shows a hint, unless the game has no hints. Press it again to play the hint.
 - **Esc** clears the selection.
 
 When you went to a button or a tile with the keyboard, Enter presses that. Go to the main button to end your turn.

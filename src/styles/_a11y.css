@@ -101,14 +101,14 @@
 		forced-color-adjust: none;
 	}
 
-	/* The answers of a choice, and the switch for the sound. */
+	/* The answers of a choice, and a switch. */
 	rq-choice .track[class],
-	rq-sound-button .track[class] {
+	.switch .track[class] {
 		border: var(--line-w) solid CanvasText;
 	}
 
 	rq-choice .thumb[class],
-	rq-sound-button .thumb[class] {
+	.switch .thumb[class] {
 		outline: var(--ring-w) solid Highlight;
 	}
 

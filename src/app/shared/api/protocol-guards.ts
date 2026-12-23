@@ -216,6 +216,7 @@ const isStateShape = shape<StateMessage>({
 		status: isLobbyStatus,
 		host_seat: isSeat,
 		turn_seconds: isTurnSeconds,
+		hints: optional(isBoolean),
 	}),
 	you: shape<YouState>({ seat: isSeat, rack: isTiles, melded: isBoolean }),
 	seats: perSeat(

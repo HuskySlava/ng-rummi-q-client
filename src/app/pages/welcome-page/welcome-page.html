@@ -48,14 +48,37 @@
 				<p id="name-problem" class="problem">{{ problem() }}</p>
 			</div>
 
-			<rq-choice
-				name="turn-time"
-				[legend]="words.turnTime"
-				[options]="turnTimes"
-				[value]="settings.turnSeconds()"
-				[disabled]="busy() !== null"
-				(valueChange)="settings.setTurnSeconds($event)"
-			/>
+			<div class="group">
+				<rq-choice
+					name="turn-time"
+					[legend]="words.turnTime"
+					[options]="turnTimes"
+					[value]="settings.turnSeconds()"
+					[disabled]="busy() !== null"
+					(valueChange)="settings.setTurnSeconds($event)"
+				/>
+				<div class="hints">
+					<label for="hints">{{ words.hints }}</label>
+					<button
+						id="hints"
+						type="button"
+						role="switch"
+						class="switch press"
+						[attr.aria-checked]="settings.hints()"
+						[disabled]="busy() !== null"
+						(click)="settings.setHints(!settings.hints())"
+					>
+						<span class="track" aria-hidden="true">
+							<span class="thumb">
+								<rq-icon
+									[name]="settings.hints() ? 'hint' : 'hint-off'"
+									[size]="16"
+								/>
+							</span>
+						</span>
+					</button>
+				</div>
+			</div>
 
 			<button
 				type="button"

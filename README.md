@@ -54,7 +54,7 @@ These work in a game. The menu of the game lists them too.
 | `Enter` | Ends the turn |
 | `Z` | Takes back the last move |
 | `S` | Sorts the rack: by colour, then by number, then into sets |
-| `H` | Shows a hint |
+| `H` | Shows a hint, unless the game has no hints |
 | `Esc` | Clears the selection |
 
 They do nothing while a dialog is open or a tile is dragged. When you went to a button or a tile with the keyboard, Enter presses that instead.
