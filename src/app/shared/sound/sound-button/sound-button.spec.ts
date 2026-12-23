@@ -1,5 +1,6 @@
 import { signal } from "@angular/core";
 import { TestBed } from "@angular/core/testing";
+import { readText } from "../../testing/files";
 import { ICONS } from "../../ui/icon/icons";
 import { SoundService } from "../sound.service";
 import { SoundButton } from "./sound-button";
@@ -27,5 +28,32 @@ describe("SoundButton", () => {
 		expect(toggle).toHaveBeenCalledOnce();
 		expect(shown()).toEqual(["false", ICONS["sound-off"]]);
 		expect(button.getAttribute("aria-label")).toBe("Sound");
+		expect(button.querySelector(".thumb")?.closest('[aria-hidden="true"]')).not.toBeNull();
+	});
+
+	describe("its styles", () => {
+		let css: string;
+
+		beforeAll(async () => {
+			css = await readText("src/app/shared/sound/sound-button/sound-button.css");
+		});
+
+		it("put the thumb on the left for off and on the right for on", () => {
+			const thumb = /^\.thumb \{([^}]*)\}/m.exec(css)?.[1];
+			expect(thumb).toContain("transition: transform var(--t-base) var(--ease);");
+			expect(thumb).not.toMatch(/\stransform:/);
+			expect(css).toMatch(
+				/^\.switch\[aria-checked="true"\] \.thumb \{[^}]*transform: translateX\(100%\);/m,
+			);
+		});
+
+		it("don't let it glide with reduced motion", () => {
+			expect(css).toMatch(
+				/@media \(prefers-reduced-motion: reduce\) \{\s*\.thumb \{\s*transition: none;/,
+			);
+			expect(css).toMatch(
+				/^:host-context\(\[data-motion="reduced"\]\) \.thumb \{\s*transition: none;/m,
+			);
+		});
 	});
 });

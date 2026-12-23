@@ -62,6 +62,15 @@ An avatar has the tile colour of its seat, with a letter in `--tile-face`. On or
 - The joker has no number: an eight-point star in `--tile-joker`, and the word "joker" for screen readers.
 - States: resting; hover (rises 2 px); selected (2 px `--accent` ring); dragging (scale 1.08, `--shadow-3`, tilts up to 4 degrees with speed); invalid (ring in `--bad`); just played (soft `--accent` glow that stays until I move a tile or the next move comes); face down (for other players: `--surface-2` with no number).
 
+## Controls
+- A choice between a few answers is a segmented control: one track in `--surface-2` with 4 px of padding, and the answers side by side in it, all of the same width. A thumb in `--surface` with `--shadow-1` lies under the chosen one. The 1 px border of the thumb in `--text-2` shows the choice where the two surfaces look alike.
+- The corners of the thumb are 8 px, and those of the track 12 px. The words are in weight 600, in `--text-2`, and in `--text` when chosen. Each segment is at least 44 px high.
+- The thumb glides to the new choice in `--t-base` with `--ease`. With reduced motion it is there at once.
+- Four answers are two by two below 480 px, and on a screen of at most 500 px high, still in one track.
+- The focus ring is around the segment. A disabled control is at half opacity, and keeps its thumb.
+- On and off is a switch with the same track and thumb. The thumb is 32 px wide with an icon in it, on the left for off and on the right for on. The sound is one.
+- The browser's own look of such inputs is never seen.
+
 ## Layout of the game
 - Top bar: every player as a pill (avatar, name, tile count) in seat order, me included as "You". The pills are centred, with the pool count and a menu at the right.
 - The pill of the player on turn is larger, on `--surface` with `--shadow-1`. An `--accent` ring around it shows the time left and turns `--bad` in the last 10 seconds. With no turn timer the ring is whole and still. The other pills are quiet: no background, and text in `--text-2`.
@@ -69,6 +78,7 @@ An avatar has the tile colour of its seat, with a letter in `--tile-face`. On or
 - When my turn starts, a "Your turn" banner in `--accent`, 22 px, slides down from the top centre, stays 1.2 s and leaves. It takes no focus and lets presses through. With reduced motion it only fades. It shows once per turn.
 - The news of the last move is 15 px in `--text`, in a `--surface` pill with `--shadow-1` at the top centre of the table. It stays 4 s, takes no room and lets presses through.
 - A hint lifts its tiles and says what to do in the same pill, for 8 s: "Try blue 6, joker, 8, 9, 10 as a run: 40 points." or "Add red 7 to the red run." It goes before the news. A second press on Hint plays it, as one step for Undo. When nothing is found, the pill says "Nothing to play. Draw a tile."
+- The menu has the actions of the turn first, with "Reset" as the last of them. A 1 px line in `--line` sets them apart from the rest: the sound, the settings, how to play and leaving. Escape and a press outside close the menu. "Close menu" shows only on a device with a touch screen.
 - Middle: the table. It fills the whole width between the top bar and the shelf. A soft light, `--table-light`, is in the middle and falls off to `--table` at the edges. A 1 px inner line in `--table-edge` is at the top and the bottom. The light and the lines stay still while the melds scroll.
 - The melds are in a centred column of at most 1200 px. They wrap in rows with 16 px between melds in a row. Between two rows are 4 px and the room for the text of a problem. Each row is centred, with the place for a new meld as part of it. The first row is a third of the way down. More rows grow from there, move up when they need the room, and then scroll. An empty table says "Drag tiles here to start a meld".
 - The badge of a meld, with its value or whether it is valid, is 16 px high and sits on the right end of its underline, or of the lowest one. It begins right below the tiles, and never covers a tile, a grip or the next meld.
@@ -89,7 +99,7 @@ An avatar has the tile colour of its seat, with a letter in `--tile-face`. On or
 
 ## Layout of the welcome card and the lobby
 - The welcome card, from top to bottom: the name, "Time per turn", **Play with bots**, **Create a game**, and joining with a code. On a phone on its side the name and the time share a row, and so do the two buttons.
-- "Time per turn" is one group of radio buttons: **30 s**, **1 min**, **2 min** and **No timer**. 1 min is chosen the first time, and after that the last choice. Below 480 px, and on a phone on its side, they are two by two.
+- "Time per turn" is one segmented control: **30 s**, **1 min**, **2 min** and **No timer**. 1 min is chosen the first time, and after that the last choice. Below 480 px, and on a phone on its side, they are two by two.
 - While a request runs, the time is disabled like the buttons.
 - The lobby says the time in one quiet line in `--text-2` above the seats: "1 minute per turn" or "No turn timer". Everyone sees it, and nobody can change it there.
 
@@ -126,6 +136,7 @@ An avatar has the tile colour of its seat, with a letter in `--tile-face`. On or
 - Every tile has a spoken name: "red 7", "joker".
 - Changes are announced politely through one live region: whose turn it is, what was played, the result. An open dialog silences the page around it, so the region moves into the top open dialog, and back when it closes.
 - Keys: Tab moves between the top bar, the table, the rack and the actions. In the table and the rack, the arrow keys, Home and End move between tiles. Space picks a tile up, and with Shift adds it to the selection. With a tile picked up, the arrow keys, Home and End move the place where it will land, Space or Enter drops it, and Escape cancels.
+- A segmented control is one stop for Tab. The arrow keys pick the next or the previous answer, and Home and End the first and the last. A screen reader hears a group with a name, and one checked answer in it.
 - Dialogs and sheets are a native `<dialog>`: they keep the focus, close with Escape, and give the focus back. After the result is closed, "Show result" opens it again.
 - With forced colours (`forced-colors: active`) tiles have a real border, marks use `CanvasText`, and what a shadow or a tint says otherwise is an outline in `Highlight`. An invalid meld has a dashed line.
 - Text can be zoomed to 200%: what holds text grows with it, and the page scrolls when the screen is too short.

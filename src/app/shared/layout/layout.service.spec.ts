@@ -4,6 +4,7 @@ import { LayoutService } from "./layout.service";
 
 const COMPACT = "(max-width: 599.98px)";
 const PORTRAIT = "(orientation: portrait)";
+const TOUCH = "(any-pointer: coarse)";
 
 /** Media queries that the spec answers. */
 class FakeMedia {
@@ -59,19 +60,27 @@ describe("LayoutService", () => {
 		expect(layout.compact()).toBe(false);
 	});
 
+	it("knows a touch screen, also one that comes later", () => {
+		const { media, layout } = start();
+		expect(layout.touch()).toBe(false);
+		media.change(TOUCH, true);
+		expect(layout.touch()).toBe(true);
+	});
+
 	it("stops listening when it goes", () => {
 		const { media } = start();
 		const count = () => [...media.listeners.values()].map((listeners) => listeners.size);
-		expect(count()).toEqual([1, 1]);
+		expect(count()).toEqual([1, 1, 1]);
 		TestBed.resetTestingModule();
-		expect(count()).toEqual([0, 0]);
+		expect(count()).toEqual([0, 0, 0]);
 	});
 
-	it("is wide and on its side without media queries", () => {
+	it("is wide, on its side and without touch when there are no media queries", () => {
 		vi.stubGlobal("matchMedia", undefined);
 		expect(TestBed.inject(DOCUMENT).defaultView?.matchMedia).toBeUndefined();
 		const layout = TestBed.inject(LayoutService);
 		expect(layout.compact()).toBe(false);
 		expect(layout.orientation()).toBe("landscape");
+		expect(layout.touch()).toBe(false);
 	});
 });

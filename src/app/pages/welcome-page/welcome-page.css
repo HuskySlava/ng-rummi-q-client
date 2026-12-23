@@ -81,13 +81,6 @@
 	gap: var(--space-24);
 }
 
-/* Too narrow for the four times in one line, so they are two by two. */
-@media (max-width: 479.98px) {
-	.actions {
-		--choice-option-w: calc(50% - var(--space-12));
-	}
-}
-
 /*
  * The on-screen keyboard takes the lower half. The name stays above that, with as much as possible
  * of what comes after it: the form starts at the top, and the logo is beside the settings.
@@ -126,8 +119,6 @@
 	}
 
 	.actions {
-		--choice-option-w: calc(50% - var(--space-12));
-
 		display: grid;
 		grid-template-columns: repeat(2, minmax(0, 1fr));
 		align-items: center;

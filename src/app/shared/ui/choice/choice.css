@@ -14,32 +14,97 @@
 	font-weight: 600;
 }
 
-.options {
-	display: flex;
-	flex-wrap: wrap;
-	gap: 0 var(--space-24);
+/* No gap: the thumb moves by its own size. */
+.track {
+	position: relative;
+	display: grid;
+	grid-template-columns: repeat(var(--count), minmax(0, 1fr));
+	grid-auto-rows: 1fr;
+	margin-top: var(--space-4);
+	padding: var(--space-4);
+	border-radius: calc(var(--radius-control) + var(--space-4));
+	background-color: var(--surface-2);
 }
 
-/* As wide as its words, unless the parent sets `--choice-option-w` to get columns. */
+/* Fills the first cell. Its border shows the choice where the two surfaces look alike. */
+.thumb {
+	position: absolute;
+	inset: 0;
+	grid-area: 1 / 1 / 2 / 2;
+	border: var(--line-w) solid var(--text-2);
+	border-radius: var(--radius-control);
+	background-color: var(--surface);
+	box-shadow: var(--shadow-1);
+	transform: translateX(calc(var(--at) * 100%));
+	transition: transform var(--t-base) var(--ease);
+}
+
+/* Has a position, so it is above the thumb. */
 .option {
-	display: inline-flex;
-	flex: 0 0 var(--choice-option-w, auto);
-	align-items: center;
-	gap: var(--space-8);
-	min-width: var(--touch);
+	position: relative;
+	display: grid;
 	min-height: var(--touch);
 	cursor: pointer;
 }
 
-.group:disabled .option {
+/* Not seen, but there: for the keyboard, screen readers and a finger that explores the screen. */
+.radio {
+	position: absolute;
+	inset: 0;
+	width: 100%;
+	height: 100%;
+	margin: 0;
+	opacity: 0;
+	cursor: inherit;
+}
+
+.segment {
+	display: grid;
+	place-items: center;
+	min-width: 0;
+	padding: var(--space-4) var(--space-8);
+	border-radius: var(--radius-control);
+	color: var(--text-2);
+	font-weight: 600;
+	line-height: var(--lh-headline);
+	text-align: center;
+	overflow-wrap: anywhere;
+}
+
+.chosen {
+	color: var(--text);
+}
+
+.radio:focus-visible + .segment {
+	outline: var(--ring-w) solid var(--accent);
+	outline-offset: var(--ring-w);
+}
+
+.group:disabled .track {
 	opacity: 0.5;
+}
+
+.group:disabled .option {
 	cursor: not-allowed;
 }
 
-.radio {
-	width: var(--space-16);
-	height: var(--space-16);
-	margin: 0;
-	accent-color: var(--accent);
-	cursor: inherit;
+/* Too narrow for four in one row, or a phone on its side, where the name is beside them. */
+@media (max-width: 479.98px), (max-height: 500px) {
+	.two-by-two {
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+	}
+
+	.two-by-two .thumb {
+		transform: translate(calc(var(--col) * 100%), calc(var(--row) * 100%));
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.thumb {
+		transition: none;
+	}
+}
+
+:host-context([data-motion="reduced"]) .thumb {
+	transition: none;
 }

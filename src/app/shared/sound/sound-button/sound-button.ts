@@ -11,14 +11,19 @@ import { SoundService } from "../sound.service";
 		<button
 			type="button"
 			role="switch"
-			class="btn btn-ghost"
+			class="switch press"
 			[attr.aria-label]="label"
 			[attr.aria-checked]="on()"
 			(click)="toggle()"
 		>
-			<rq-icon [name]="on() ? 'sound-on' : 'sound-off'" />
+			<span class="track" aria-hidden="true">
+				<span class="thumb">
+					<rq-icon [name]="on() ? 'sound-on' : 'sound-off'" [size]="16" />
+				</span>
+			</span>
 		</button>
 	`,
+	styleUrl: "./sound-button.css",
 	changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class SoundButton {

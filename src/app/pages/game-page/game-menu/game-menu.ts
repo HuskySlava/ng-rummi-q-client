@@ -1,6 +1,7 @@
-import { ChangeDetectionStrategy, Component, input, output, signal } from "@angular/core";
+import { ChangeDetectionStrategy, Component, inject, input, output, signal } from "@angular/core";
 import { Modal } from "../../../shared/a11y/modal";
 import { HowToPlay } from "../../../shared/how-to-play/how-to-play";
+import { LayoutService } from "../../../shared/layout/layout.service";
 import { SettingsSheet } from "../../../shared/settings/settings-sheet";
 import { SoundButton } from "../../../shared/sound/sound-button/sound-button";
 import { TEXT } from "../../../shared/text";
@@ -36,6 +37,8 @@ export class GameMenu {
 	protected readonly common = TEXT.common;
 	protected readonly shortcuts = SHORTCUTS;
 	protected readonly open = signal(false);
+	/** Without touch, Escape and a press outside are enough to close the menu. */
+	protected readonly touch = inject(LayoutService).touch;
 
 	/** What was opened from the menu, in its place. */
 	protected readonly sheet = signal<"settings" | "how" | null>(null);

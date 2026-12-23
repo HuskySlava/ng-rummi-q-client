@@ -1,0 +1,49 @@
+/* Looks like `rq-choice`, with a thumb that is at one end or the other. */
+.switch {
+	display: grid;
+	place-items: center;
+	min-width: var(--touch);
+	min-height: var(--touch);
+	padding: 0;
+	border: 0;
+	border-radius: calc(var(--radius-control) + var(--space-4));
+	background: none;
+	cursor: pointer;
+}
+
+/* Has room for two thumbs. */
+.track {
+	display: block;
+	width: calc(var(--space-32) * 2 + var(--space-4) * 2);
+	padding: var(--space-4);
+	border-radius: calc(var(--radius-control) + var(--space-4));
+	background-color: var(--surface-2);
+}
+
+.thumb {
+	display: grid;
+	place-items: center;
+	width: var(--space-32);
+	height: var(--space-32);
+	border: var(--line-w) solid var(--text-2);
+	border-radius: var(--radius-control);
+	background-color: var(--surface);
+	box-shadow: var(--shadow-1);
+	color: var(--text-2);
+	transition: transform var(--t-base) var(--ease);
+}
+
+.switch[aria-checked="true"] .thumb {
+	color: var(--text);
+	transform: translateX(100%);
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.thumb {
+		transition: none;
+	}
+}
+
+:host-context([data-motion="reduced"]) .thumb {
+	transition: none;
+}

@@ -102,6 +102,8 @@ While you drag a tile, the line under a meld lights up when the tile would go th
 - **Shift + Space** selects a tile. Space on a selected tile picks up all that are selected.
 - **Shift + Enter** on a tile on the table offers to split the meld before it. Enter does it, and Esc cancels.
 
+In the settings, and for the time per turn, the arrow keys, Home and End change a choice.
+
 These keys work anywhere in the game:
 
 - **D** draws, and **Enter** ends the turn.
