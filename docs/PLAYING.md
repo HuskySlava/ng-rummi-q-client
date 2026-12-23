@@ -46,6 +46,8 @@ The app shows how you are doing. Before your first play it counts the points of 
 
 If you moved tiles but want to draw, press D or choose "Draw" in the menu. The app asks if it should take your tiles back.
 
+**The others see your tiles while you arrange them,** as at a real table, also when you take them back. They don't see your rack. You see their moves too, and those of the bots: a line at the top of the table says who is moving tiles. Tiles that a player just put down are lifted and have an outline, because they can still go back. When the turn ends, they settle and glow. If the player draws instead, they go back to that player.
+
 ## The time
 
 A turn takes as long as the player who created the game chose: 30 seconds, 1 minute or 2 minutes. All players are at the top of the screen, you too, and the one on turn is larger. The ring around that player shows what is left. In your turn, the line on top of your rack shows it too. Both change colour in the last 10 seconds, and in the last 5 of your turn you hear a tick.

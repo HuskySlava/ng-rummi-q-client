@@ -1,10 +1,12 @@
-import { startDraft, toPlayMessage } from "../../game/draft";
+import { startDraft, toArrangeMessage, toPlayMessage } from "../../game/draft";
 import { ALL_TILE_IDS } from "../models/tile";
 import { protocolExamples } from "../testing/protocol-examples";
-import type { PlayMessage } from "./protocol";
+import type { ArrangeMessage, PlayMessage } from "./protocol";
 import {
 	type Guard,
 	isAddBotMessage,
+	isArrangeMessage,
+	isArrangingMessage,
 	isDrawMessage,
 	isErrorBody,
 	isErrorMessage,
@@ -39,6 +41,7 @@ const GUARDS: Record<string, Guard<unknown>> = {
 	c_start: isStartMessage,
 	c_play: isPlayMessage,
 	c_draw: isDrawMessage,
+	c_arrange: isArrangeMessage,
 	c_rematch: isRematchMessage,
 	c_leave: isLeaveMessage,
 	c_ping: isPingMessage,
@@ -47,6 +50,7 @@ const GUARDS: Record<string, Guard<unknown>> = {
 	s_state_finished: isStateMessage,
 	s_error: isErrorMessage,
 	s_pong: isPongMessage,
+	s_arranging: isArrangingMessage,
 };
 
 /** A copy with one value changed, or removed when `value` is `undefined`. */
@@ -115,6 +119,14 @@ describe("protocol guards", () => {
 		["c_remove_bot", "seat", null],
 		["c_play", "table.0.0", "r14a"],
 		["c_play", "table.0", "r07a"],
+		["c_arrange", "table.0.0", "r14a"],
+		["c_arrange", "table", null],
+		["s_arranging", "seat", 4],
+		["s_arranging", "seat", undefined],
+		["s_arranging", "table", undefined],
+		["s_arranging", "table.0", []],
+		["s_arranging", "table.0.0", "x01a"],
+		["s_arranging", "table.0.0", "j1"],
 		["s_state_waiting", "version", undefined],
 		["s_state_waiting", "game", undefined],
 		["s_state_waiting", "lobby.status", "paused"],
@@ -254,6 +266,16 @@ describe("protocol guards", () => {
 			},
 		);
 
+		it("allows melds of 1 tile while someone arranges, and as many as there are tiles", () => {
+			const arranging = (table: unknown) =>
+				isArrangingMessage({ type: "arranging", seat: 0, table });
+			expect(arranging([])).toBe(true);
+			expect(arranging(melds(36))).toBe(true);
+			expect(arranging(melds(106))).toBe(true);
+			expect(arranging([...melds(106), ["r01a"]])).toBe(false);
+			expect(arranging(Array(500).fill(["r01a"]))).toBe(false);
+		});
+
 		it("doesn't hold for what I play: the server answers that", () => {
 			expect(isPlayMessage({ type: "play", table: [...melds(36), [], ["r01a"]] })).toBe(true);
 		});
@@ -289,5 +311,7 @@ describe("protocol guards", () => {
 		const message: PlayMessage = toPlayMessage(startDraft(state));
 		expect(message.table).toEqual(state.game?.table);
 		expect(isPlayMessage(message)).toBe(true);
+		const arrange: ArrangeMessage = toArrangeMessage(startDraft(state));
+		expect(isArrangeMessage(arrange)).toBe(true);
 	});
 });

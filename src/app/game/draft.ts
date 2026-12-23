@@ -73,6 +73,12 @@ export interface PlayMessage {
 	table: TileId[][];
 }
 
+/** The `arrange` message of `docs/PROTOCOL.md`. */
+export interface ArrangeMessage {
+	type: "arrange";
+	table: TileId[][];
+}
+
 export { FIRST_MELD_MIN } from "./melds";
 
 /** Starts a turn from the server's table and my rack. */
@@ -314,7 +320,16 @@ export function check(draft: Draft): DraftCheck {
 
 /** The message that ends the turn: the whole table, without empty melds. */
 export function toPlayMessage(draft: Draft): PlayMessage {
-	return { type: "play", table: copyTable(draft.melds).filter((meld) => meld.length > 0) };
+	return { type: "play", table: filledMelds(draft) };
+}
+
+/** The message that shows the others my table before my turn ends, also without empty melds. */
+export function toArrangeMessage(draft: Draft): ArrangeMessage {
+	return { type: "arrange", table: filledMelds(draft) };
+}
+
+function filledMelds(draft: Draft): TileId[][] {
+	return copyTable(draft.melds).filter((meld) => meld.length > 0);
 }
 
 /** A move: the new melds, with the current ones added to the history. */

@@ -60,7 +60,7 @@ An avatar has the tile colour of its seat, with a letter in `--tile-face`. On or
 - The number is centred in the upper five eighths, in the tile's colour, at 52% of the tile's width.
 - Below the number is the colour mark, 22% of the width, in the same colour: **red = circle, blue = square, black = triangle, orange = diamond.**
 - The joker has no number: an eight-point star in `--tile-joker`, and the word "joker" for screen readers.
-- States: resting; hover (rises 2 px); selected (2 px `--accent` ring); dragging (scale 1.08, `--shadow-3`, tilts up to 4 degrees with speed); invalid (ring in `--bad`); just played (soft `--accent` glow that stays until I move a tile or the next move comes); face down (for other players: `--surface-2` with no number).
+- States: resting; hover (rises 2 px); selected (2 px `--accent` ring); dragging (scale 1.08, `--shadow-3`, tilts up to 4 degrees with speed); invalid (ring in `--bad`); just played (soft `--accent` glow that stays until I move a tile or the next move begins); not final (another player put it on the table and can still take it back: lifted by 4 px, with a soft 2 px outline in `--accent`; with reduced motion only the outline); face down (for other players: `--surface-2` with no number).
 
 ## Controls
 - A choice between a few answers is a segmented control: one track in `--surface-2` with 4 px of padding, and the answers side by side in it, all of the same width. A thumb in `--surface` with `--shadow-1` lies under the chosen one. The 1 px border of the thumb in `--text-2` shows the choice where the two surfaces look alike.
@@ -77,12 +77,13 @@ An avatar has the tile colour of its seat, with a letter in `--tile-face`. On or
 - On a phone the pills have a row of their own above the pool and the menu. They show the avatar and the tile count, and the one on turn also shows the name. A tap shows the name of another player.
 - When my turn starts, a "Your turn" banner in `--accent`, 22 px, slides down from the top centre, stays 1.2 s and leaves. It takes no focus and lets presses through. With reduced motion it only fades. It shows once per turn.
 - The news of the last move is 15 px in `--text`, in a `--surface` pill with `--shadow-1` at the top centre of the table. It stays 4 s, takes no room and lets presses through.
+- While another player moves tiles, the table shows each step, and the same pill says "Ada is moving tiles". That stays until their turn ends, and then the news of the finished move takes its place. I can't touch the table then, but my rack as always. The tile count in their pill changes only when the turn ends.
 - A hint lifts its tiles and says what to do in the same pill, for 8 s: "Try blue 6, joker, 8, 9, 10 as a run: 40 points." or "Add red 7 to the red run." It goes before the news. A second press on Hint plays it, as one step for Undo. When nothing is found, the pill says "Nothing to play. Draw a tile."
 - The menu has the actions of the turn first, with "Reset" as the last of them. A 1 px line in `--line` sets them apart from the rest: the sound, the settings, how to play and leaving. Escape and a press outside close the menu. "Close menu" shows only on a device with a touch screen.
 - Middle: the table. It fills the whole width between the top bar and the shelf. A soft light, `--table-light`, is in the middle and falls off to `--table` at the edges. A 1 px inner line in `--table-edge` is at the top and the bottom. The light and the lines stay still while the melds scroll.
 - The melds are in a centred column of at most 1200 px. They wrap in rows with 16 px between melds in a row. Between two rows are 4 px and the room for the text of a problem. Each row is centred, with the place for a new meld as part of it. The first row is a third of the way down. More rows grow from there, move up when they need the room, and then scroll. An empty table says "Drag tiles here to start a meld".
 - The badge of a meld, with its value or whether it is valid, is 16 px high and sits on the right end of its underline, or of the lowest one. It begins right below the tiles, and never covers a tile, a grip or the next meld.
-- What is wrong with a meld is said once, under it, in 13 px in `--bad`. Room for two lines is always kept there, also when it isn't my turn, so no meld moves when a text comes or goes.
+- What is wrong with a meld is said once, under it, in 13 px in `--bad`. Room for two lines is always kept there, also when it isn't my turn, so no meld moves when a text comes or goes. A meld that isn't valid while another player builds it has no text, no badge and no `--bad`: it isn't mine to fix.
 - A meld takes a drop in a band around each row of its tiles: half a tile to the left, above and below, and one tile to the right. A meld with one or two tiles takes it at least to the end of its underline. The band also counts past the edge of the table, but never over the rack. Where bands meet, the meld with the nearer tiles wins. A drop left of the middle of the first tile goes before it, and one right of the last tile goes after it.
 - While I drag a tile, at most one target is marked. The underline of the meld that would take it turns `--accent`, and the insertion mark shows where in the meld. Over the table in my turn there is always a target, except for a whole meld that is held over itself or over free space.
 - A meld of 6 tiles or more has a line under each of its rows, and 24 px between the rows, in every turn. When I may move the meld, each of these lines drags it, and a click on one selects it. Under the pointer they all turn `--accent` together, 2 px thick.
@@ -116,7 +117,8 @@ An avatar has the tile colour of its seat, with a letter in `--tile-face`. On or
 - Animate only `transform` and `opacity`.
 - Tiles move with FLIP: measure before, apply the change, animate from the old place.
 - The deal: tiles fly from the pool to the rack one by one, 40 ms apart.
-- Another player's move: their tiles fly from their pill to the table, 60 ms apart.
+- Another player's move: their tiles fly from their pill to the table, 60 ms apart. That happens at each step while they make the move. A tile that they move on the table glides, and one that they take back flies to their pill.
+- When their turn ends with a play, the tiles that are there already settle: they sink, and the outline becomes the glow of the last move. They don't fly again. When the player draws instead, they fly back to the pill.
 - Pointing at the grip of a seam, or focusing it, previews the split: the grip turns `--accent`, a hairline in `--accent` shows between the two tiles, and the two sides move 6 px apart, 3 px each, in `--t-fast`. Leaving puts them back. With reduced motion the tiles stay still. A press lets the two parts glide apart.
 - An invalid meld shakes 6 px, three times, in 300 ms.
 - The meld that "1 meld to fix" leads to pulses once: it grows to 1.04 and back in `--t-slow`, after the scroll. With reduced motion the table jumps there, and the meld fades to half and back in 240 ms.
@@ -128,6 +130,7 @@ An avatar has the tile colour of its seat, with a letter in `--tile-face`. On or
 - Made with the Web Audio API. No audio files.
 - Short and soft: pick up (a click at 420 Hz, 30 ms), drop (220 Hz, 60 ms), draw, my turn (two rising notes), invalid (a low double thud), win (a four-note arpeggio).
 - A split is one drop, however many tiles glide.
+- A tile of another player is heard once, when it lands on the table. Moving it, taking it back and settling are silent.
 - Off until the first tap or key press. A setting turns it off for good; it is remembered.
 
 ## Words
@@ -141,7 +144,7 @@ An avatar has the tile colour of its seat, with a letter in `--tile-face`. On or
 - Text contrast is at least 4.5:1 in both themes. Icons, tile marks, the orange tile numbers, the focus ring and the edge of a tile on the table need 3:1. Disabled controls and decorative lines are exempt.
 - Any two of the four tile colours stay distinct with protanopia, deuteranopia and tritanopia. `src/styles/palette.spec.ts` checks it.
 - Every tile has a spoken name: "red 7", "joker".
-- Changes are announced politely through one live region: whose turn it is, what was played, the result. An open dialog silences the page around it, so the region moves into the top open dialog, and back when it closes.
+- Changes are announced politely through one live region: whose turn it is, what was played, the result. That another player is moving tiles is said once in each turn, not for every step, and a meld that they are still building is never called "not valid". An open dialog silences the page around it, so the region moves into the top open dialog, and back when it closes.
 - Keys: Tab moves between the top bar, the table, the rack and the actions. In the table and the rack, the arrow keys, Home and End move between tiles. Space picks a tile up, and with Shift adds it to the selection. With a tile picked up, the arrow keys, Home and End move the place where it will land, Space or Enter drops it, and Escape cancels.
 - A segmented control is one stop for Tab. The arrow keys pick the next or the previous answer, and Home and End the first and the last. A screen reader hears a group with a name, and one checked answer in it.
 - Dialogs and sheets are a native `<dialog>`: they keep the focus, close with Escape, and give the focus back. After the result is closed, "Show result" opens it again.

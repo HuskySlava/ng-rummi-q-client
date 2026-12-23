@@ -63,7 +63,7 @@
 							<span class="rq-drag-body"
 								><rq-tile
 									[tile]="tile"
-									[state]="played().has(tile) ? 'played' : 'rest'"
+									[state]="stillState(tile)"
 									[attr.data-motion-key]="tile"
 							/></span>
 						</span>

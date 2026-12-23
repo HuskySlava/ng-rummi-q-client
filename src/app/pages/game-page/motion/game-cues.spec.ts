@@ -1,10 +1,19 @@
 import type { GameState, LobbyStatus, StateMessage } from "../../../shared/api/protocol";
 import { playingExample } from "../../../shared/testing/fake-game-socket";
-import { cuesFor } from "./game-cues";
+import { cuesFor, tableChange } from "./game-cues";
 
 const ME = 1;
 const ADA = 0;
 const JUNO = 2;
+
+describe("tableChange", () => {
+	it("tells what came and what went, but not what only moved", () => {
+		const before = [["r05a", "r06a", "r07a"], ["k01a"]];
+		const after = [["r06a", "r07a"], ["b02a", "r05a"], ["b01a"]];
+		expect(tableChange(before, after)).toEqual({ came: ["b02a", "b01a"], went: ["k01a"] });
+		expect(tableChange(before, before)).toEqual({ came: [], went: [] });
+	});
+});
 
 describe("cuesFor", () => {
 	let example: StateMessage;

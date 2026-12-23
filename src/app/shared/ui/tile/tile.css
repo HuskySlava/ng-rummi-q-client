@@ -97,6 +97,7 @@
 
 /* The glow stays. It has its own layer, so only opacity is animated. */
 :host(.state-played)::before,
+:host(.state-placing)::before,
 :host(.hinted)::before {
 	content: "";
 	position: absolute;
@@ -106,6 +107,11 @@
 	opacity: 0.7;
 	pointer-events: none;
 	animation: glow-in var(--t-fade) var(--ease);
+}
+
+/* Not final yet: an outline in the same soft colour, instead of the glow. */
+:host(.state-placing)::before {
+	box-shadow: 0 0 0 calc(var(--unit) * 2) var(--accent);
 }
 
 @keyframes glow-in {
@@ -128,7 +134,8 @@
 	}
 }
 
-/* After the hover, so a hinted tile stays up under the pointer. */
+/* After the hover, so such a tile stays up under the pointer. */
+:host(.state-placing),
 :host(.hinted) {
 	translate: 0 calc(var(--unit) * -4);
 }

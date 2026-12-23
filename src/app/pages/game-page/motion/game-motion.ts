@@ -7,6 +7,7 @@ import {
 	signal,
 	untracked,
 } from "@angular/core";
+import type { Table } from "../../../game/draft";
 import type { TileId } from "../../../game/tiles";
 import type { StateMessage } from "../../../shared/api/protocol";
 import { type Box, boxOf, tileIn } from "../../../shared/motion/flip-math";
@@ -21,7 +22,7 @@ import {
 import { type ItemMotion, MotionService } from "../../../shared/motion/motion.service";
 import { RoomConnection } from "../../room-shell/room-connection";
 import { GameStore } from "../game-store";
-import { cuesFor } from "./game-cues";
+import { type Cue, cuesFor, tableChange } from "./game-cues";
 
 const NO_TILES: ReadonlySet<TileId> = new Set();
 
@@ -31,8 +32,19 @@ export type MotionMoment =
 	| { readonly kind: "moved" }
 	/** A tile that another player played, or that I drew, is at its place. `state` brought it. */
 	| { readonly kind: "played" | "drawn"; readonly state: StateMessage }
+	/** A tile that another player put down, and can still take back, is at its place. */
+	| { readonly kind: "placed" }
 	/** The melds that are wrong are shown, all at once. */
 	| { readonly kind: "invalid" };
+
+/** A table of the server as it was shown. */
+interface Shown {
+	readonly table: Table;
+	/** Who was arranging it, or `null` for the real table. */
+	readonly seat: number | null;
+}
+
+const NOTHING: Shown = { table: [], seat: null };
 
 /**
  * Turns what happens in the game into motion: my own moves, and what the server says about the
@@ -59,6 +71,8 @@ export class GameMotion {
 	readonly countDelay = this.delays.asReadonly();
 
 	private last: StateMessage | null = null;
+	/** What the server showed last, also between two states. My own turn isn't in it. */
+	private shown = NOTHING;
 	/** The tiles that I moved and that are still on their way. */
 	private readonly moving = new Set<TileId>();
 	private tell: (moment: MotionMoment) => void = () => undefined;
@@ -81,18 +95,25 @@ export class GameMotion {
 					: tiles.map((id) => [id, { onLand: () => this.landed(id) }]),
 			);
 		});
-		// Runs before the page draws the new state, so the old places can still be measured.
+		// Runs before the page draws what is new, so the old places can still be measured. A state and
+		// the table that someone arranges can both be new, and then they are one change.
 		effect(() => {
 			const state = this.connection.state();
+			const arranging = this.connection.arranging();
 			untracked(() => {
-				const last = this.last;
+				const { last, shown } = this;
 				this.last = state;
-				if (last?.lobby.code !== state?.lobby.code) {
+				this.shown = {
+					table: arranging?.table ?? state?.game?.table ?? [],
+					seat: arranging?.seat ?? null,
+				};
+				const another = last?.lobby.code !== state?.lobby.code;
+				if (another) {
 					// Another game has tiles with the same ids.
 					this.endGlow();
 				}
 				if (state) {
-					this.show(last, state);
+					this.show(last, state, another ? NOTHING : shown);
 				}
 			});
 		});
@@ -186,8 +207,8 @@ export class GameMotion {
 		}
 	}
 
-	/** Shows what a new state brings. */
-	private show(prev: StateMessage | null, next: StateMessage): void {
+	/** Shows what a new state brings, or a new step of someone who arranges the table. */
+	private show(prev: StateMessage | null, next: StateMessage, before: Shown): void {
 		const items: [string, ItemMotion][] = [];
 		const delays = new Map<number, number>();
 		const cues = cuesFor(prev, next);
@@ -195,6 +216,8 @@ export class GameMotion {
 			this.endGlow();
 		}
 		const { glow } = this;
+		// Those are at their place already, so they don't fly a second time.
+		const placed = new Set(before.seat === null ? [] : before.table.flat());
 		for (const cue of cues) {
 			switch (cue.kind) {
 				case "deal":
@@ -207,17 +230,16 @@ export class GameMotion {
 					break;
 				}
 				case "play": {
-					const from = once(() => this.tileAt(`seat-${cue.seat}`));
-					cue.tiles.forEach((id, index) => {
-						const delay = index * PLAY_STAGGER;
-						const onLand = () => {
+					this.glowing.set(new Set(cue.tiles.filter((id) => placed.has(id))));
+					const tiles = cue.tiles.filter((id) => !placed.has(id));
+					items.push(
+						...this.fromPill(cue.seat, tiles, (id) => {
 							if (glow === this.glow) {
 								this.glowing.update((ids) => new Set([...ids, id]));
 							}
 							this.tell({ kind: "played", state: next });
-						};
-						items.push([id, { from, delay, duration: T_SLOW, onLand }]);
-					});
+						}),
+					);
 					break;
 				}
 				case "draw": {
@@ -236,11 +258,79 @@ export class GameMotion {
 					break;
 			}
 		}
-		this.delays.set(delays);
+		if (prev !== next) {
+			this.delays.set(delays);
+		}
+		items.push(...this.arranged(next, before, cues));
 		this.flip(
 			() => undefined,
 			() => items,
 		);
+	}
+
+	/**
+	 * What someone who arranges the table put there since the last time. What they took back flies to
+	 * their pill at once, because its element goes with the next render.
+	 */
+	private arranged(
+		state: StateMessage,
+		before: Shown,
+		cues: readonly Cue[],
+	): [string, ItemMotion][] {
+		if (cues.some((cue) => cue.kind === "deal")) {
+			return [];
+		}
+		const { seat, table } = this.shown;
+		const { came, went } = tableChange(before.table, table);
+		if (before.seat !== null) {
+			this.toPill(before.seat, went);
+		}
+		if (seat === null) {
+			return [];
+		}
+		if (before.seat !== seat || cues.length > 0) {
+			// The next move began.
+			this.endGlow();
+		}
+		const real = new Set(state.game?.table.flat());
+		return this.fromPill(
+			seat,
+			came.filter((id) => !real.has(id)),
+			(id) => {
+				// It can also end its way because it was taken back.
+				if (this.shown.table.some((meld) => meld.includes(id))) {
+					this.tell({ kind: "placed" });
+				}
+			},
+		);
+	}
+
+	private fromPill(
+		seat: number,
+		tiles: readonly TileId[],
+		landed: (id: TileId) => void,
+	): [string, ItemMotion][] {
+		const from = once(() => this.tileAt(`seat-${seat}`));
+		return tiles.map((id, index) => [
+			id,
+			{
+				from,
+				delay: index * PLAY_STAGGER,
+				duration: T_SLOW,
+				onLand: () => landed(id),
+			},
+		]);
+	}
+
+	private toPill(seat: number, tiles: readonly TileId[]): void {
+		const to = tiles.length > 0 ? this.tileAt(`seat-${seat}`) : null;
+		for (const id of tiles) {
+			const element = this.find(`[data-motion-key="${id}"]`);
+			if (element && to) {
+				const from = this.motion.boxOf(id) ?? boxOf(element);
+				this.motion.fly(from, to, { copy: element, duration: T_SLOW });
+			}
+		}
 	}
 
 	private flip(

@@ -118,6 +118,30 @@ describe("RoomConnection", () => {
 		expect(connection.state()).toBeNull();
 	});
 
+	it("passes on what the player on turn arranges, and nothing else", async () => {
+		const table = [["r07a"]];
+		await connection.enter(CODE);
+		const theirTurn = { ...example, game: { ...example.game!, turn_seat: 0 } };
+		socket.receive(theirTurn);
+		expect(connection.arranging()).toBeNull();
+		socket.arrange(0, table);
+		expect(connection.arranging()).toEqual({ type: "arranging", seat: 0, table });
+		socket.arrange(2, table);
+		expect(connection.arranging()).toBeNull();
+
+		// On my own turn I know better.
+		socket.receive(example);
+		socket.arrange(1, table);
+		expect(connection.arranging()).toBeNull();
+
+		socket.receive({ ...theirTurn, lobby: { ...example.lobby, status: "finished" } });
+		socket.arrange(0, table);
+		expect(connection.arranging()).toBeNull();
+		socket.receive({ ...theirTurn, lobby: { ...example.lobby, code: "ABCDEF" } });
+		socket.arrange(0, table);
+		expect(connection.arranging()).toBeNull();
+	});
+
 	it("connects to nothing when I have left before the answer", async () => {
 		void connection.enter(CODE);
 		connection.leave();

@@ -389,6 +389,32 @@ describe("GameSounds", () => {
 			expect(heard()).toEqual(["opponentPlay", "opponentPlay"]);
 		});
 
+		it("lets me hear each tile while they place it, and not again with the play", async () => {
+			await open({ turn_seat: ADA });
+			socket.arrange(ADA, [[...RUN, "r08b"], GROUP]);
+			await fixture.whenStable();
+			expect(heard()).toEqual([]);
+			await land();
+			expect(heard()).toEqual(["opponentPlay"]);
+			socket.arrange(ADA, [["r04a", ...RUN, "r08b"], GROUP]);
+			await fixture.whenStable();
+			await land();
+			expect(heard()).toEqual(["opponentPlay"]);
+			await receive(ADA_PLAYS);
+			await land();
+			expect(heard()).toEqual([]);
+		});
+
+		it("is silent for a tile that they take back, also in the air", async () => {
+			await open({ turn_seat: ADA });
+			socket.arrange(ADA, [[...RUN, "r08b"], GROUP]);
+			await fixture.whenStable();
+			socket.arrange(ADA, [RUN, GROUP]);
+			await fixture.whenStable();
+			await land();
+			expect(heard()).toEqual([]);
+		});
+
 		it("lets me hear a tile that I draw as it lands", async () => {
 			await open();
 			await receive({

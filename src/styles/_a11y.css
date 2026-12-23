@@ -76,6 +76,11 @@
 		border-color: Highlight;
 	}
 
+	/* What another player can still take back. */
+	rq-tile.state-placing .face[class] {
+		outline: var(--ring-w) solid Highlight;
+	}
+
 	.meld.bad:not(.long) .tiles[class] {
 		border-bottom: var(--ring-w) dashed CanvasText;
 	}

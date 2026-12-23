@@ -9,6 +9,7 @@ import {
 	meldName,
 	meldNumber,
 	meldProblem,
+	openMeldName,
 	placeName,
 	playerName,
 	rackName,
@@ -113,6 +114,14 @@ describe("describeDrop", () => {
 		// It was wrong before.
 		const wrong = ["r01a", "k05a", "b09a"];
 		expect(describeDrop([wrong], [wrong, ["r10a"]], "r10a")).toHaveLength(1);
+	});
+});
+
+describe("openMeldName", () => {
+	it("names a valid meld as always, and never calls another one wrong", () => {
+		expect(openMeldName(RUN, 2)).toBe(meldName(RUN, 2));
+		expect(openMeldName(["r07a"], 1)).toBe("Meld 1, red 7");
+		expect(openMeldName(["r07a", "b09a", "k01a"], 3)).toBe("Meld 3, red 7, blue 9, black 1");
 	});
 });
 

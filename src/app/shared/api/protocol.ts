@@ -138,6 +138,12 @@ export interface DrawMessage {
 	readonly type: "draw";
 }
 
+/** Shows the others the table as I have it now, before my turn ends. Changes nothing in the game. */
+export interface ArrangeMessage {
+	readonly type: "arrange";
+	readonly table: readonly (readonly TileId[])[];
+}
+
 /** Host only: a new game with the same seats. */
 export interface RematchMessage {
 	readonly type: "rematch";
@@ -162,6 +168,7 @@ export type ClientMessage =
 	| StartMessage
 	| PlayMessage
 	| DrawMessage
+	| ArrangeMessage
 	| RematchMessage
 	| LeaveMessage
 	| PingMessage;
@@ -251,5 +258,13 @@ export interface PongMessage {
 	readonly type: "pong";
 }
 
+/** The table as the player on turn has it now. It is no state: the next `state` ends it. */
+export interface ArrangingMessage {
+	readonly type: "arranging";
+	readonly seat: number;
+	/** The melds need not be valid. */
+	readonly table: readonly (readonly TileId[])[];
+}
+
 /** Everything the server can send over the WebSocket. */
-export type ServerMessage = StateMessage | ErrorMessage | PongMessage;
+export type ServerMessage = StateMessage | ErrorMessage | PongMessage | ArrangingMessage;

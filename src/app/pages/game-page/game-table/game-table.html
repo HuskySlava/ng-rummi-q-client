@@ -25,6 +25,8 @@
 							[hinted]="hinted() === meld.index"
 							[selection]="selection()"
 							[played]="played()"
+							[placing]="placing()"
+							[arranging]="arranging()"
 							(split)="split.emit({ meld: meld.index, index: $event })"
 							(linePress)="linePress.emit(meld.index)"
 							(tilePress)="tilePress.emit($event)"

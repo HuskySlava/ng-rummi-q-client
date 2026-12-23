@@ -761,6 +761,73 @@ describe("GameStore", () => {
 		});
 	});
 
+	describe("while another player arranges the table", () => {
+		const STEP = ["r05a r06a", GROUP, "r07a k05a"];
+		const arrange = (melds: string[], seat = ADA) => {
+			socket.arrange(seat, melds.map(tiles));
+			TestBed.tick();
+		};
+
+		beforeEach(() => start({ turn: ADA }));
+
+		it("shows their table, and which tiles aren't final", () => {
+			expect(store.arranging()).toBe(false);
+			expect(store.placing().size).toBe(0);
+			arrange(STEP);
+			expect(store.arranging()).toBe(true);
+			expect(table()).toEqual(STEP);
+			expect([...store.placing()]).toEqual(["k05a"]);
+		});
+
+		it.each([
+			["their play", { turn: 2, table: STEP }, STEP],
+			["their draw", { turn: 2 }, [RUN, GROUP]],
+			["a state in the same turn", { turn: ADA }, [RUN, GROUP]],
+			["my turn", { turn: ME }, [RUN, GROUP]],
+		])("ends with %s", (_, options, expected) => {
+			arrange(STEP);
+			receive(options);
+			expect(table()).toEqual(expected);
+			expect(store.arranging()).toBe(false);
+			expect(store.placing().size).toBe(0);
+		});
+
+		it("finds nothing wrong with their melds, and lets me touch only my rack", () => {
+			arrange(STEP);
+			expect(store.meldProblems().size).toBe(0);
+			expect(store.badges()).toEqual([]);
+			expect(store.movableMelds().size).toBe(0);
+			select("k05a");
+			expect(selection()).toBe("");
+			select("r08a");
+			store.pressNewMeld();
+			store.pressMeld(2, "end");
+			expect(table()).toEqual(STEP);
+			store.toggleSort();
+			expect(rack()).toBe("r04a r08a k01a");
+			expect(store.place(["k01a"], { kind: "rack", index: 0 })).toBe(true);
+			expect(rack()).toBe("k01a r04a r08a");
+			expect(socket.sent).toEqual([]);
+		});
+
+		it("never takes it for the table of my turn", () => {
+			receive();
+			arrange(STEP, ME);
+			arrange(STEP);
+			expect(table()).toEqual([RUN, GROUP]);
+			expect(store.arranging()).toBe(false);
+		});
+	});
+
+	it("knows while the server has to answer my turn", () => {
+		start();
+		expect(store.awaitingAnswer()).toBe(false);
+		store.draw();
+		expect(store.awaitingAnswer()).toBe(true);
+		receive({ turn: ADA });
+		expect(store.awaitingAnswer()).toBe(false);
+	});
+
 	describe("the main button", () => {
 		const DRAW = { kind: "draw", blocked: false, toFix: 0, reason: null };
 		const END = { kind: "end", blocked: false, toFix: 0, reason: null };

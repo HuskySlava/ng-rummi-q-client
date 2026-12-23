@@ -5,7 +5,7 @@ import { Tile, TileSize, TileState } from "./tile";
 
 type Inputs = { tile?: string; state?: TileState; faceDown?: boolean; size?: TileSize };
 
-const STATES: TileState[] = ["rest", "selected", "invalid", "played"];
+const STATES: TileState[] = ["rest", "selected", "invalid", "played", "placing"];
 const SIZES: TileSize[] = ["s", "m", "l"];
 
 describe("Tile", () => {
@@ -80,6 +80,26 @@ describe("Tile", () => {
 		expect(glow).toContain("opacity: 0.7;");
 		expect(glow).toContain("animation: glow-in var(--t-fade) var(--ease);");
 		expect(css).toMatch(/@keyframes glow-in \{\s*from \{\s*opacity: 0;\s*\}\s*\}/);
+	});
+
+	it("lifts a tile that isn't final, with a soft outline", async () => {
+		const css = await readText("src/app/shared/ui/tile/tile.css");
+		const outline = /^:host\(\.state-placing\)::before \{([^}]*)\}/m.exec(css)?.[1];
+		expect(outline).toContain("box-shadow: 0 0 0 calc(var(--unit) * 2) var(--accent);");
+		const lifted = css.indexOf(":host(.state-placing),\n:host(.hinted) {");
+		// After the hover, or the pointer would let it sink.
+		expect(lifted).toBeGreaterThan(css.indexOf(":host(:hover) {"));
+		expect(css.slice(lifted).split("}")[0]).toContain("translate: 0 calc(var(--unit) * -4);");
+		// A copy in the air has the place of the lifted tile already.
+		expect(await readText("src/styles/_motion.css")).toMatch(
+			/\.rq-flight rq-tile\.state-placing \{\s*translate: none;/,
+		);
+		expect(await readText("src/styles/_turn.css")).toContain(
+			'[data-motion="reduced"] rq-tile.state-placing,',
+		);
+		expect(await readText("src/styles/_a11y.css")).toMatch(
+			/rq-tile\.state-placing \.face\[class\] \{\s*outline: var\(--ring-w\) solid Highlight;/,
+		);
 	});
 
 	it("rests unless told otherwise", async () => {

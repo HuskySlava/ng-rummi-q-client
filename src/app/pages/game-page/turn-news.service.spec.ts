@@ -1,7 +1,12 @@
 import { signal } from "@angular/core";
 import { TestBed } from "@angular/core/testing";
 import type { SocketError } from "../../shared/api/game-socket";
-import type { GameState, LastMove, StateMessage } from "../../shared/api/protocol";
+import type {
+	ArrangingMessage,
+	GameState,
+	LastMove,
+	StateMessage,
+} from "../../shared/api/protocol";
 import { T_BASE } from "../../shared/motion/motion-tokens";
 import { finishedExample, playingExample } from "../../shared/testing/fake-game-socket";
 import { ToastService } from "../../shared/ui/toast/toast.service";
@@ -25,6 +30,7 @@ describe("TurnNews", () => {
 	let show: ReturnType<typeof vi.fn<(text: string) => void>>;
 	let cancel: ReturnType<typeof vi.fn<() => void>>;
 	const state = signal<StateMessage | null>(null);
+	const arranging = signal<ArrangingMessage | null>(null);
 	const refusal = signal<SocketError | null>(null);
 	const failure = signal<string | null>(null);
 
@@ -36,6 +42,7 @@ describe("TurnNews", () => {
 	beforeEach(() => {
 		vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
 		state.set(null);
+		arranging.set(null);
 		refusal.set(null);
 		failure.set(null);
 		titles = [];
@@ -52,7 +59,7 @@ describe("TurnNews", () => {
 		TestBed.configureTestingModule({
 			providers: [
 				TurnNews,
-				{ provide: RoomConnection, useValue: { state, refusal, failure } },
+				{ provide: RoomConnection, useValue: { state, arranging, refusal, failure } },
 				{ provide: DragService, useValue: { cancel } },
 				{ provide: ToastService, useValue: { show } },
 				{
@@ -68,7 +75,13 @@ describe("TurnNews", () => {
 		TestBed.tick();
 	}
 
+	function arrange(seat: number, ...table: string[][]): void {
+		arranging.set({ type: "arranging", seat, table });
+		TestBed.tick();
+	}
+
 	function receive(game: Partial<GameState>, rack = example.you.rack): void {
+		arranging.set(null);
 		state.set({
 			...example,
 			you: { ...example.you, rack },
@@ -120,6 +133,42 @@ describe("TurnNews", () => {
 			expect(news.line()).toBeNull();
 			receive({ last: ADA_DREW });
 			receive({ last: null });
+			expect(news.line()).toBeNull();
+		});
+	});
+
+	describe("the line while someone moves tiles", () => {
+		const MOVING = [{ name: "Bot Juno" }, " is moving tiles"];
+
+		beforeEach(() => {
+			start();
+			receive({ turn_seat: ADA });
+			receive({ last: ADA_DREW, turn_seat: JUNO });
+		});
+
+		it("takes the place of the last news, and stays the same for every step", () => {
+			arrange(JUNO, ["r01a"]);
+			const first = news.line();
+			expect(first?.text).toEqual(MOVING);
+			pass(2 * LINE_MS);
+			arrange(JUNO, ["r01a", "r02a"]);
+			expect(news.line()?.text).toEqual(MOVING);
+			expect(news.line()?.id).toBe(first?.id);
+		});
+
+		it("ends with the state, and then the finished move has its full time", () => {
+			arrange(JUNO, ["r01a"]);
+			receive({ last: { seat: JUNO, action: "play", tiles: ["r01a"] }, turn_seat: ME });
+			expect(news.line()?.text).toEqual([{ name: "Bot Juno" }, " played 1 tile"]);
+			pass(LINE_MS - 1);
+			expect(news.line()).not.toBeNull();
+			pass(1);
+			expect(news.line()).toBeNull();
+		});
+
+		it("doesn't bring the old news back when a state comes in the same turn", () => {
+			arrange(JUNO, ["r01a"]);
+			receive({ last: { ...ADA_DREW }, turn_seat: JUNO });
 			expect(news.line()).toBeNull();
 		});
 	});

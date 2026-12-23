@@ -73,6 +73,9 @@ export class GameSounds {
 			case "moved":
 				this.sound.play("drop");
 				break;
+			case "placed":
+				this.sound.play("opponentPlay");
+				break;
 			case "played":
 			case "drawn":
 				if (moment.state !== this.baseline) {

@@ -44,6 +44,14 @@ export class RoomConnection {
 		const state = this.socket.state();
 		return state?.lobby.code === this.code() ? state : null;
 	});
+	/** The table as another player on turn has it now, or `null`. It is not the real one. */
+	readonly arranging = computed(() => {
+		const arranging = this.socket.arranging();
+		const state = this.state();
+		const onTurn = state?.lobby.status === "playing" ? state.game?.turn_seat : undefined;
+		const theirs = arranging?.seat === onTurn && onTurn !== state?.you.seat;
+		return theirs ? arranging : null;
+	});
 	/** Why this lobby can't be opened, or `null`. Nothing helps but going back. */
 	readonly failure = this.currentFailure.asReadonly();
 	/** Set next to `failure` when the server doesn't know the lobby. */

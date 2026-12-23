@@ -1,32 +1,50 @@
 // For specs only: the app must never import this file.
 import { signal } from "@angular/core";
 import type { GameSocket, SocketError, SocketStatus } from "../api/game-socket";
-import type { ErrorCode, GameAction, SeatState, StateMessage } from "../api/protocol";
+import type {
+	ArrangeMessage,
+	ArrangingMessage,
+	ErrorCode,
+	GameAction,
+	SeatState,
+	StateMessage,
+} from "../api/protocol";
 import { isStateMessage } from "../api/protocol-guards";
 import { protocolExamples } from "./protocol-examples";
 
 /** For specs only: a `GameSocket` without a network. The spec plays the server. */
 export class FakeGameSocket implements Pick<
 	GameSocket,
-	"status" | "state" | "lastError" | "drops" | "connect" | "send" | "close"
+	"status" | "state" | "arranging" | "lastError" | "drops" | "connect" | "send" | "close"
 > {
 	readonly drops = signal(0);
 	readonly status = signal<SocketStatus>("closed");
 	readonly state = signal<StateMessage | null>(null);
+	readonly arranging = signal<ArrangingMessage | null>(null);
 	readonly lastError = signal<SocketError | null>(null);
 
 	/** Every call in order: `connect CODE`, `close`, or the message that was sent. */
 	readonly calls: (string | GameAction)[] = [];
 	private errors = 0;
 
-	/** Only the messages. */
+	/** Only the messages, without `arrange`: a timer sends those, in between. */
 	get sent(): GameAction[] {
+		return this.messages.filter(({ type }) => type !== "arrange");
+	}
+
+	/** The tables that were shown to the others with `arrange`. */
+	get arranged(): ArrangeMessage["table"][] {
+		return this.messages.flatMap((one) => (one.type === "arrange" ? [one.table] : []));
+	}
+
+	private get messages(): GameAction[] {
 		return this.calls.filter((call) => typeof call !== "string");
 	}
 
 	connect(code: string): void {
 		this.calls.push(`connect ${code}`);
 		this.state.set(null);
+		this.arranging.set(null);
 		this.lastError.set(null);
 		this.status.set("connecting");
 	}
@@ -43,10 +61,16 @@ export class FakeGameSocket implements Pick<
 		this.status.set("closed");
 	}
 
-	/** The server sends a state. */
+	/** The server sends a state, which ends what someone was arranging. */
 	receive(state: StateMessage): void {
 		this.status.set("open");
+		this.arranging.set(null);
 		this.state.set(state);
+	}
+
+	/** The server shows the table as the player on this seat has it now. */
+	arrange(seat: number, table: ArrangingMessage["table"]): void {
+		this.arranging.set({ type: "arranging", seat, table });
 	}
 
 	/** The connection is lost, or a try to open it again fails. */

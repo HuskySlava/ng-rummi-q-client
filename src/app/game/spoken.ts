@@ -56,6 +56,16 @@ export function meldName(tiles: readonly TileId[], number: number): string {
 	}
 }
 
+/**
+ * What a meld is called while someone else is still building it. It isn't called wrong yet: then it
+ * is only "Meld 2, red 7, red 8".
+ */
+export function openMeldName(tiles: readonly TileId[], number: number): string {
+	return classify(tiles).kind === "invalid"
+		? WORDS.shortPart(number, tileNames(tiles))
+		: meldName(tiles, number);
+}
+
 /** What is wrong with a meld, such as "Meld 2 is not valid: a run is one colour.", or `null`. */
 export function meldProblem(tiles: readonly TileId[], number: number): string | null {
 	const { reason } = classify(tiles);

@@ -17,9 +17,9 @@ describe("protocolExamples", () => {
 		expect(names.length).toBe(new Set(names).size);
 	});
 
-	it("has at least 20 examples", async () => {
+	it("has at least 22 examples", async () => {
 		const examples = await protocolExamples();
-		expect(Object.keys(examples).length).toBeGreaterThanOrEqual(20);
+		expect(Object.keys(examples).length).toBeGreaterThanOrEqual(22);
 	});
 });
 

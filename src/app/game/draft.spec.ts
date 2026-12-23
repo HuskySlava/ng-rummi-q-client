@@ -16,6 +16,7 @@ import {
 	splitMeld,
 	startDraft,
 	Table,
+	toArrangeMessage,
 	toPlayMessage,
 	undo,
 } from "./draft";
@@ -585,6 +586,20 @@ describe("check", () => {
 		const start = draftOf("r09a r10a r11a", TABLE, false);
 		const draft = withMelds(start, "b11a k11a p11a", "r09a r10a r11a", "r05a r06a r07a");
 		expect(check(draft).problems).toEqual([]);
+	});
+});
+
+describe("toArrangeMessage", () => {
+	it("has the table without empty melds, valid or not, and changes nothing", () => {
+		const start = draftOf("r08a k01a", ["r05a r06a r07a"]);
+		const draft = deepFreeze(
+			play(start, ["r08a", NEW_MELD], ["r08a", at(0, 3)], ["k01a", NEW_MELD]),
+		);
+		expect(draft.melds.length).toBe(3);
+		expect(toArrangeMessage(draft)).toEqual({
+			type: "arrange",
+			table: [["r05a", "r06a", "r07a", "r08a"], ["k01a"]],
+		});
 	});
 });
 

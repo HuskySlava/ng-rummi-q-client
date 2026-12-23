@@ -8,8 +8,11 @@ import {
 import { parseTile, TileColor, TileId, tileName } from "../../models/tile";
 import { TEXT } from "../../text";
 
-/** How a tile looks at rest, when picked, in a bad meld, and just after it was played. */
-export type TileState = "rest" | "selected" | "invalid" | "played";
+/**
+ * How a tile looks at rest, when picked, in a bad meld, just after it was played, and while another
+ * player can still take it back.
+ */
+export type TileState = "rest" | "selected" | "invalid" | "played" | "placing";
 
 /** The fixed tile widths: 36, 44 and 56 px. */
 export type TileSize = "s" | "m" | "l";
