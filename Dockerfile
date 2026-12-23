@@ -10,7 +10,7 @@ COPY public ./public
 COPY src ./src
 RUN npm run build
 
-FROM nginxinc/nginx-unprivileged:1.27.5-alpine3.21
+FROM nginxinc/nginx-unprivileged:1.28.0-alpine3.21
 # TRUSTED_PROXIES: the ranges of the proxies in front, such as Cloudflare. Empty: none is believed.
 # TLS_DIR: a folder with cert.pem and key.pem. Empty: only http.
 ENV API_UPSTREAM=server:3000 TRUSTED_PROXIES="" TLS_DIR=""
