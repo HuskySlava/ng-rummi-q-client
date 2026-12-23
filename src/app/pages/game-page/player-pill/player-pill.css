@@ -80,6 +80,11 @@
 	white-space: nowrap;
 }
 
+/* Nothing under it, because the count is hidden: the same room above, so the name is centred. */
+.name:last-child {
+	padding-top: var(--space-4);
+}
+
 .current .name {
 	font-size: var(--fs-17);
 }
@@ -128,6 +133,12 @@
 
 .compact.offline {
 	padding-right: var(--space-4);
+}
+
+/* Only the avatar: the count is hidden, and there is nothing else to say. */
+.compact.bare {
+	justify-content: center;
+	padding-inline: var(--space-4);
 }
 
 .compact:not(.current) .text {

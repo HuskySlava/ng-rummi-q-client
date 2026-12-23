@@ -14,7 +14,11 @@ Enter your name on the first screen. Then choose one:
 
 **Time per turn** is for a game that you start, with bots or with friends: 30 seconds, 1 minute, 2 minutes or no timer. It is 1 minute until you choose another one, and the app remembers your choice on this device. The lobby shows the time to everyone. It can't be changed there, so create a new game for another time. When you join with a code, the game keeps the time it has.
 
-**Hints** is also for a game that you start. The switch is on until you turn it off, and the app remembers that on this device too. When it is off, the lobby says "No hints" to everyone. Then nobody in the game can ask for a hint: there is no Hint button, no Hint in the menu, and the H key does nothing. That can't be changed later, so create a new game to play with hints. Bots play the same either way.
+**Game options** opens two more switches for a game that you start: "Hints" and "Show tile counts".
+
+**Hints** is on until you turn it off, and the app remembers that on this device too. When it is off, the lobby says "No hints" to everyone. Then nobody in the game can ask for a hint: there is no Hint button, no Hint in the menu, and the H key does nothing. That can't be changed later, so create a new game to play with hints. Bots play the same either way.
+
+**Show tile counts** is also on until you turn it off, and the app remembers that too. When it is off, the lobby says "Hidden tile counts" to everyone. Then nobody sees how many tiles the others hold, so nobody knows who is about to win. You still see your own count. When the game is over, all the counts are there again. This can't be changed later either.
 
 ## The tiles
 

@@ -17,6 +17,9 @@ const NAMES: IconName[] = [
 	"undo",
 	"hint",
 	"hint-off",
+	"count",
+	"count-off",
+	"expand",
 	"bot",
 	"crown",
 ];

@@ -1,31 +1,35 @@
 import { startDraft, toArrangeMessage, toPlayMessage } from "../../game/draft";
 import { ALL_TILE_IDS } from "../models/tile";
-import { protocolExamples } from "../testing/protocol-examples";
-import type { ArrangeMessage, PlayMessage } from "./protocol";
 import {
-	type Guard,
 	isAddBotMessage,
 	isArrangeMessage,
-	isArrangingMessage,
 	isDrawMessage,
-	isErrorBody,
-	isErrorMessage,
-	isHealth,
 	isHelloMessage,
-	isLeaderboard,
 	isLeaveMessage,
-	isLobbyCreated,
-	isLobbyInfo,
-	isMe,
 	isPingMessage,
-	isPlayerCreated,
 	isPlayMessage,
-	isPongMessage,
 	isReadyMessage,
 	isRematchMessage,
 	isRemoveBotMessage,
 	isStartMessage,
+} from "../testing/client-message-guards";
+import { protocolExamples } from "../testing/protocol-examples";
+import {
+	isArrangingMessage,
+	isErrorMessage,
+	isPongMessage,
 	isStateMessage,
+} from "./message-guards";
+import type { ArrangeMessage, PlayMessage } from "./protocol";
+import {
+	type Guard,
+	isErrorBody,
+	isHealth,
+	isLeaderboard,
+	isLobbyCreated,
+	isLobbyInfo,
+	isMe,
+	isPlayerCreated,
 } from "./protocol-guards";
 
 const GUARDS: Record<string, Guard<unknown>> = {
@@ -134,10 +138,16 @@ describe("protocol guards", () => {
 		["s_state_waiting", "lobby.hints", "true"],
 		["s_state_waiting", "lobby.hints", 1],
 		["s_state_waiting", "lobby.hints", null],
+		["s_state_waiting", "lobby.tile_counts", "true"],
+		["s_state_waiting", "lobby.tile_counts", 1],
+		["s_state_waiting", "lobby.tile_counts", null],
 		["s_state_waiting", "you", null],
 		["s_state_waiting", "seats.1.connected", undefined],
 		["s_state_playing", "you.rack.0", "x01a"],
 		["s_state_playing", "seats.0.tiles", ["r01a"]],
+		["s_state_playing", "seats.0.tiles", undefined],
+		["s_state_playing", "seats.0.tiles", "9"],
+		["s_state_playing", "seats.0.tiles", -1],
 		["s_state_playing", "game.table.0.1", null],
 		["s_state_playing", "game.pool", null],
 		["s_state_playing", "game.turn_ends_at", "soon"],
@@ -151,14 +161,22 @@ describe("protocol guards", () => {
 		expect(GUARDS[name](changed(examples[name], path, value))).toBe(false);
 	});
 
-	it.each(["s_state_waiting", "s_state_playing", "s_state_finished"])(
-		"accepts %s with hints on, off, and from a server that doesn't say it",
-		(name) => {
-			for (const hints of [true, false, undefined]) {
-				expect(isStateMessage(changed(examples[name], "lobby.hints", hints))).toBe(true);
-			}
-		},
-	);
+	it.each(
+		["s_state_waiting", "s_state_playing", "s_state_finished"].flatMap((name) => [
+			[name, "lobby.hints"],
+			[name, "lobby.tile_counts"],
+		]),
+	)("accepts %s with %s on, off, and from a server that doesn't say it", (name, path) => {
+		for (const value of [true, false, undefined]) {
+			expect(isStateMessage(changed(examples[name], path, value))).toBe(true);
+		}
+	});
+
+	it("accepts a hidden tile count", () => {
+		expect(isStateMessage(changed(examples["s_state_playing"], "seats.0.tiles", null))).toBe(
+			true,
+		);
+	});
 
 	describe("the limits of a state", () => {
 		const state = (path: string, value: unknown) =>

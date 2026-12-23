@@ -1,6 +1,7 @@
 // For specs only: the app must never import this file.
 import { signal } from "@angular/core";
 import type { GameSocket, SocketError, SocketStatus } from "../api/game-socket";
+import { isStateMessage } from "../api/message-guards";
 import type {
 	ArrangeMessage,
 	ArrangingMessage,
@@ -9,7 +10,6 @@ import type {
 	SeatState,
 	StateMessage,
 } from "../api/protocol";
-import { isStateMessage } from "../api/protocol-guards";
 import { protocolExamples } from "./protocol-examples";
 
 /** For specs only: a `GameSocket` without a network. The spec plays the server. */

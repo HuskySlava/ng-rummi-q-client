@@ -113,7 +113,8 @@ describe("GameMotion", () => {
 	interface Options extends Partial<GameState> {
 		rack?: string[];
 		status?: LobbyStatus;
-		counts?: [number, number, number];
+		/** The tile counts of Ada, me and Juno. `null` is a hidden one. */
+		counts?: [number | null, number, number | null];
 	}
 
 	function state(options: Options = {}): StateMessage {
@@ -543,6 +544,23 @@ describe("GameMotion", () => {
 				["9", T_SLOW],
 				["10", T_SLOW],
 			]);
+			await expectClean();
+		});
+
+		it("lets it fly to them also when their count is hidden, and counts nothing", async () => {
+			const counts: Options["counts"] = [null, 3, null];
+			await open({ turn_seat: ADA, counts, pool: 62 });
+			animator.clear();
+			await receive({
+				last: { seat: ADA, action: "draw", tiles: [] },
+				counts,
+				pool: 61,
+				turn_seat: JUNO,
+			});
+			const [fly] = animator.all;
+			expect(fly.element.classList).toContain("rq-tile-back");
+			expect(fly.frames[0]).toEqual({ transform: "translate(565px, 0px)", opacity: 1 });
+			expect(animator.all.some((one) => one.element.closest("rq-rolling-count"))).toBe(false);
 			await expectClean();
 		});
 	});

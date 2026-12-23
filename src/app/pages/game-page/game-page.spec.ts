@@ -408,6 +408,62 @@ describe("GamePage", () => {
 		expect(mainButton()?.textContent?.trim()).toBe("Draw");
 	});
 
+	describe("the tile counts", () => {
+		const counts = () =>
+			[...element.querySelectorAll("app-player-pill")].map(
+				(one) => one.querySelector(".count .now")?.textContent ?? null,
+			);
+		const names = () =>
+			[...element.querySelectorAll("app-player-pill .visually-hidden")].map((one) =>
+				one.textContent?.trim(),
+			);
+		const hidden = (): StateMessage => ({
+			...playing,
+			lobby: { ...playing.lobby, tile_counts: false },
+			seats: playing.seats.map((one) => (one.seat === 1 ? one : { ...one, tiles: null })),
+		});
+
+		it("show for everyone, also with an older server that doesn't say it", async () => {
+			await openGame(undefined, { lobby: { ...playing.lobby, tile_counts: undefined } });
+			expect(counts()).toEqual(["9", "6", "15"]);
+			expect(names()).toEqual([
+				"Ada, 9 tiles",
+				"You, 6 tiles, playing now",
+				"Bot Juno, 15 tiles",
+			]);
+		});
+
+		it("are only mine when they are hidden, until the game ends, and in a rematch", async () => {
+			await openGame(undefined, hidden());
+			expect(counts()).toEqual([null, "6", null]);
+			expect(names()).toEqual(["Ada", "You, 6 tiles, playing now", "Bot Juno"]);
+			expect(text(".players")).not.toMatch(/null|NaN/);
+
+			const lobby = { ...finished.lobby, tile_counts: false };
+			await receive({ ...finished, lobby });
+			expect(counts()).toEqual(["3", "0", "5"]);
+			expect(names()).toEqual(["Ada, 3 tiles", "You, 0 tiles", "Bot Juno, 5 tiles"]);
+			expect(text("app-game-over h2")).toBe("You win!");
+			expect(text("app-game-over .reason")).toBe("You played every tile.");
+			expect(element.querySelectorAll("app-game-over .points").length).toBe(3);
+
+			const again = hidden();
+			await receive({ ...again, version: 98, game: { ...again.game!, last: null } });
+			expect(counts()).toEqual([null, "6", null]);
+			expect(names()).toEqual(["Ada", "You, 6 tiles, playing now", "Bot Juno"]);
+		});
+
+		it("are only mine on a phone too", async () => {
+			compact.set(true);
+			await openGame(undefined, hidden());
+			expect(counts()).toEqual([null, "6", null]);
+			const labels = [...element.querySelectorAll("app-player-pill button")].map((one) =>
+				one.getAttribute("aria-label"),
+			);
+			expect(labels).toEqual(["Ada", "You, 6 tiles, playing now", "Bot Juno"]);
+		});
+	});
+
 	describe("the shape of the screen", () => {
 		const page = () => element.querySelector("app-game-page") ?? expect.fail("No page");
 		const place = () => [...page().classList].filter((name) => name.startsWith("buttons-"));

@@ -26,8 +26,8 @@ describe("cuesFor", () => {
 		rack?: string[];
 		status?: LobbyStatus;
 		code?: string;
-		/** The tile counts of Ada, me and Juno. */
-		counts?: [number, number, number];
+		/** The tile counts of Ada, me and Juno. `null` is a hidden one. */
+		counts?: [number | null, number, number | null];
 	}
 
 	/** By default it is Ada's turn, after a move of Juno. */
@@ -131,6 +131,56 @@ describe("cuesFor", () => {
 	it("has no draw for a pass", () => {
 		const next = state({ last: { seat: ADA, action: "pass", tiles: [] }, turn_seat: ME });
 		expect(cuesFor(state(), next)).toEqual([{ kind: "turn", mine: true }]);
+	});
+
+	describe("with hidden tile counts", () => {
+		const HIDDEN: Options = { counts: [null, 2, null], pool: 62 };
+		const TURN = { kind: "turn", mine: true };
+
+		it.each(["draw", "timeout"] as const)("sees a %s by the pool", (action) => {
+			const last = { seat: ADA, action, tiles: [] };
+			const next = state({ ...HIDDEN, last, pool: 61, turn_seat: ME });
+			expect(cuesFor(state(HIDDEN), next)).toEqual([{ kind: "draw", seat: ADA }, TURN]);
+			// The same state again, as when someone reconnects.
+			expect(cuesFor(next, { ...next, version: next.version + 1 })).toEqual([]);
+		});
+
+		it.each([
+			["a pass", "pass", 0],
+			["a timeout with an empty pool", "timeout", 0],
+		] as const)("has no draw for %s", (_, action, pool) => {
+			const last = { seat: ADA, action, tiles: [] };
+			const next = state({ ...HIDDEN, last, pool, turn_seat: ME });
+			expect(cuesFor(state({ ...HIDDEN, pool }), next)).toEqual([TURN]);
+		});
+
+		it("has no draw for a play", () => {
+			const table = [["b11a", "k11a", "p11a", "r11a"]];
+			const last = { seat: ADA, action: "play" as const, tiles: ["r11a"] };
+			const next = state({ ...HIDDEN, table, last, turn_seat: ME });
+			expect(cuesFor(state(HIDDEN), next)).toEqual([
+				{ kind: "play", seat: ADA, tiles: ["r11a"] },
+				TURN,
+			]);
+		});
+
+		it("doesn't take my draw for one of the others", () => {
+			const last = { seat: ME, action: "draw" as const, tiles: [] };
+			const rack = ["r01a", "r02b", "p05a"];
+			const counts: Options["counts"] = [null, 3, null];
+			const next = state({ ...HIDDEN, counts, rack, last, pool: 61, turn_seat: JUNO });
+			expect(cuesFor(state({ ...HIDDEN, turn_seat: ME }), next)).toEqual([
+				{ kind: "myDraw", tiles: ["p05a"] },
+				{ kind: "turn", mine: false },
+			]);
+		});
+
+		it("draws nothing when the counts come back at the end", () => {
+			const last = { seat: ADA, action: "pass" as const, tiles: [] };
+			const before = state({ ...HIDDEN, pool: 0 });
+			const next = state({ status: "finished", counts: [9, 2, 15], last, pool: 0 });
+			expect(cuesFor(before, next)).toEqual([]);
+		});
 	});
 
 	it("says nothing about a change without a move", () => {

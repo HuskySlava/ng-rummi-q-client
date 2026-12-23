@@ -42,6 +42,20 @@ describe("game view", () => {
 		expect(state.seats[0].name).toBe("Grace");
 	});
 
+	it("keeps a hidden count hidden, but always knows mine", () => {
+		const hidden = (mine: number | null): StateMessage => ({
+			...playing,
+			seats: playing.seats.map((one) => ({
+				...one,
+				tiles: one.seat === playing.you.seat ? mine : null,
+			})),
+		});
+		expect(players(hidden(7)).map((one) => one.tiles)).toEqual([null, 7, null]);
+		expect(players(hidden(0)).map((one) => one.tiles)).toEqual([null, 0, null]);
+		// The rack of the example has 6 tiles.
+		expect(players(hidden(null)).map((one) => one.tiles)).toEqual([null, 6, null]);
+	});
+
 	it("marks my own turn too", () => {
 		const onTurn = players(playing).filter((one) => one.onTurn);
 		expect(onTurn.map((one) => one.isYou)).toEqual([true]);

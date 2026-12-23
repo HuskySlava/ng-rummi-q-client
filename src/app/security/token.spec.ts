@@ -105,7 +105,7 @@ describe("the token", () => {
 		await visit();
 		const api = TestBed.inject(LobbyApi);
 		const game = TestBed.inject(GameSocket);
-		const lobby = api.createLobby(60, true);
+		const lobby = api.createLobby(60, true, true);
 		await answer("POST", "/api/lobbies", { code: CODE }, 201);
 		await lobby;
 		const info = api.lobbyInfo(CODE);
@@ -161,7 +161,7 @@ describe("the token", () => {
 		await visit();
 		const game = TestBed.inject(GameSocket);
 		const failed = TestBed.inject(LobbyApi)
-			.createLobby(60, true)
+			.createLobby(60, true, true)
 			.catch((error: unknown) => error);
 		await answer("POST", "/api/lobbies", { error: { code: "bad_request", ...leak } }, 400);
 		const error = await failed;

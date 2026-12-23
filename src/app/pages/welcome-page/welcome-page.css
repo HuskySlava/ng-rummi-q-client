@@ -63,7 +63,46 @@
 	font-size: var(--fs-13);
 }
 
-.hints {
+/* Quiet: most games start without it. */
+.more-options {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	width: 100%;
+	min-height: var(--touch);
+	padding: 0;
+	border: 0;
+	background: none;
+	color: var(--text-2);
+	font-weight: 600;
+	text-align: start;
+	cursor: pointer;
+}
+
+.chevron {
+	transition: transform var(--t-base) var(--ease);
+}
+
+.more-options[aria-expanded="true"] .chevron {
+	transform: rotate(180deg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.chevron {
+		transition: none;
+	}
+}
+
+:host-context([data-motion="reduced"]) .chevron {
+	transition: none;
+}
+
+.options {
+	display: grid;
+	gap: var(--space-8);
+}
+
+.option {
 	display: flex;
 	align-items: center;
 	justify-content: space-between;
@@ -134,8 +173,8 @@
 
 /*
  * A phone on its side has room for only one row above the keyboard: the name, and beside it the time
- * per turn with the hints. The name is at the top of the row, or the keyboard would cover it. The two
- * buttons are the next row.
+ * per turn with the game options. The name is at the top of the row, or the keyboard would cover it.
+ * The two buttons are the next row.
  */
 @media (min-width: 480px) and (max-height: 500px) {
 	.column {

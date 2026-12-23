@@ -86,6 +86,22 @@ describe("names", () => {
 		expect(placeName({ kind: "newMeld" }, [])).toBe("New meld.");
 		expect(placeName({ kind: "rack" }, [])).toBe("Your rack.");
 	});
+
+	it.each([
+		[true, false, "Ada"],
+		[false, false, "Ada, away"],
+		[true, true, "Ada, playing now"],
+		[false, true, "Ada, away, playing now"],
+	])(
+		"names a player with a hidden count: connected %s, on turn %s",
+		(connected, onTurn, name) => {
+			const said = playerName({ name: "Ada", tiles: null, connected, onTurn, isYou: false });
+			expect(plainText(said)).toBe(name);
+			if (name === "Ada") {
+				expect(said).toEqual([{ name: "Ada" }]);
+			}
+		},
+	);
 });
 
 describe("describeDrop", () => {

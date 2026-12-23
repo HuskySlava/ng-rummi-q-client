@@ -39,7 +39,9 @@ describe("WelcomePage", () => {
 	let session: Record<"ensurePlayer" | "replacePlayer" | "forget", ReturnType<typeof vi.fn>>;
 	let health: ReturnType<typeof vi.fn<() => Promise<unknown>>>;
 	let createLobby: ReturnType<
-		typeof vi.fn<(seconds: number, hints: boolean) => Promise<LobbyCreated>>
+		typeof vi.fn<
+			(seconds: number, hints: boolean, tileCounts: boolean) => Promise<LobbyCreated>
+		>
 	>;
 	let lobbyInfo: ReturnType<typeof vi.fn<(code: string) => Promise<LobbyInfo>>>;
 	let fixture: ComponentFixture<unknown>;
@@ -73,8 +75,8 @@ describe("WelcomePage", () => {
 		health = vi.fn(async () => ({ status: "ok" }));
 		fakeDialog();
 		vi.stubGlobal("localStorage", fakeStorage(stored));
-		createLobby = vi.fn(async (seconds: number, hints: boolean) => {
-			calls.push(`create ${seconds} ${hints}`);
+		createLobby = vi.fn(async (seconds: number, hints: boolean, tileCounts: boolean) => {
+			calls.push(`create ${seconds} ${hints} ${tileCounts}`);
 			return { code: CODE };
 		});
 		lobbyInfo = vi.fn(async (code: string) => {
@@ -123,8 +125,11 @@ describe("WelcomePage", () => {
 	const codeField = () => element.querySelector<HTMLInputElement>("app-code-field input")!;
 	const reason = () => element.querySelector("#name-problem")?.textContent;
 	const alert = () => element.querySelector(".error")?.textContent;
+	/** Those that do something with the form, so not the switches and what opens them. */
 	const buttons = () => [
-		...element.querySelectorAll<HTMLButtonElement>('.card button:not([role="switch"])'),
+		...element.querySelectorAll<HTMLButtonElement>(
+			'.card button:not([role="switch"], [aria-expanded])',
+		),
 	];
 	const button = (text: string) =>
 		buttons().find((one) => one.textContent?.trim() === text) ??
@@ -140,11 +145,28 @@ describe("WelcomePage", () => {
 			.filter((one) => one.checked)
 			.map(timeLabel);
 
-	const hints = () => element.querySelector<HTMLButtonElement>('.card [role="switch"]')!;
+	const optionsRow = () => element.querySelector<HTMLButtonElement>(".card [aria-expanded]")!;
+	const switches = () => [
+		...element.querySelectorAll<HTMLButtonElement>('.card [role="switch"]'),
+	];
+	const hints = () => element.querySelector<HTMLButtonElement>("#hints")!;
 	const hintsOn = () => hints().getAttribute("aria-checked");
+	const tileCounts = () => element.querySelector<HTMLButtonElement>("#tile-counts")!;
+	const tileCountsOn = () => tileCounts().getAttribute("aria-checked");
+
+	/** Opens the row with the switches, or closes it. */
+	async function pressOptions(): Promise<void> {
+		optionsRow().click();
+		await settle();
+	}
 
 	async function pressHints(): Promise<void> {
 		hints().click();
+		await settle();
+	}
+
+	async function pressTileCounts(): Promise<void> {
+		tileCounts().click();
 		await settle();
 	}
 
@@ -313,14 +335,14 @@ describe("WelcomePage", () => {
 		it("with bots: creates it and goes there", async () => {
 			await open();
 			await press("Play with bots");
-			expect(calls).toEqual(["ensure Ada", "create 60 true"]);
+			expect(calls).toEqual(["ensure Ada", "create 60 true true"]);
 			expect(url()).toBe("/lobby/K7QM2P?bots=2");
 		});
 
 		it("without bots: creates it and goes there", async () => {
 			await open();
 			await press("Create a game");
-			expect(calls).toEqual(["ensure Ada", "create 60 true"]);
+			expect(calls).toEqual(["ensure Ada", "create 60 true true"]);
 			expect(url()).toBe("/lobby/K7QM2P");
 		});
 
@@ -328,14 +350,14 @@ describe("WelcomePage", () => {
 			await open();
 			await type(nameField(), " Linus ");
 			await press("Create a game");
-			expect(calls).toEqual(["replace Linus", "create 60 true"]);
+			expect(calls).toEqual(["replace Linus", "create 60 true true"]);
 		});
 
 		it("keeps the player when only spaces were added", async () => {
 			await open();
 			await type(nameField(), "Ada ");
 			await press("Create a game");
-			expect(calls).toEqual(["ensure Ada", "create 60 true"]);
+			expect(calls).toEqual(["ensure Ada", "create 60 true true"]);
 		});
 	});
 
@@ -387,7 +409,7 @@ describe("WelcomePage", () => {
 				await pickTime(label);
 				expect(chosenTime()).toEqual([label]);
 				await press(text);
-				expect(calls).toEqual(["ensure Ada", `create ${seconds} true`]);
+				expect(calls).toEqual(["ensure Ada", `create ${seconds} true true`]);
 			},
 		);
 
@@ -407,7 +429,7 @@ describe("WelcomePage", () => {
 			await open();
 			expect(chosenTime()).toEqual([label]);
 			await press("Create a game");
-			expect(calls).toEqual(["ensure Ada", `create ${seconds} true`]);
+			expect(calls).toEqual(["ensure Ada", `create ${seconds} true true`]);
 		});
 
 		it("can be chosen before there is a name", async () => {
@@ -427,13 +449,113 @@ describe("WelcomePage", () => {
 		});
 	});
 
+	describe("the game options", () => {
+		it("are closed at first, and open and close with their row", async () => {
+			await open();
+			expect(optionsRow().textContent?.trim()).toBe("Game options");
+			expect(optionsRow().getAttribute("aria-expanded")).toBe("false");
+			expect(optionsRow().hasAttribute("aria-controls")).toBe(false);
+			expect(switches()).toEqual([]);
+
+			await pressOptions();
+			expect(optionsRow().getAttribute("aria-expanded")).toBe("true");
+			const id = optionsRow().getAttribute("aria-controls") ?? "none";
+			expect([
+				...(element.querySelector(`#${id}`)?.querySelectorAll("button") ?? []),
+			]).toEqual(switches());
+			expect(switches().map((one) => one.labels[0].textContent)).toEqual([
+				"Hints",
+				"Show tile counts",
+			]);
+
+			await pressOptions();
+			expect(optionsRow().getAttribute("aria-expanded")).toBe("false");
+			expect(switches()).toEqual([]);
+		});
+
+		it("are between the time and the buttons, and can open while a request runs", async () => {
+			createLobby.mockReturnValue(deferred<LobbyCreated>().promise);
+			await open();
+			const after = Node.DOCUMENT_POSITION_FOLLOWING;
+			expect(timeGroup().compareDocumentPosition(optionsRow()) & after).toBeTruthy();
+			expect(optionsRow().compareDocumentPosition(buttons()[0]) & after).toBeTruthy();
+			await press("Create a game");
+			expect(optionsRow().disabled).toBe(false);
+			await pressOptions();
+			expect(switches().map((one) => one.disabled)).toEqual([true, true]);
+		});
+
+		it("turn their arrow, but at once with reduced motion", async () => {
+			const css = (await readText("src/app/pages/welcome-page/welcome-page.css")).replace(
+				/\s+/g,
+				" ",
+			);
+			const none = ".chevron { transition: none; }";
+			expect(css).toContain(`@media (prefers-reduced-motion: reduce) { ${none} }`);
+			expect(css).toContain(`:host-context([data-motion="reduced"]) ${none}`);
+		});
+	});
+
+	describe("the tile counts", () => {
+		const KEY = "rummi-q.settings";
+		const icon = () => tileCounts().querySelector(".thumb path")?.getAttribute("d");
+
+		it("show the first time, and change with the switch and its name", async () => {
+			await open();
+			await pressOptions();
+			expect(tileCounts().querySelector(".track")?.getAttribute("aria-hidden")).toBe("true");
+			expect([tileCountsOn(), icon()]).toEqual(["true", ICONS.count]);
+			await pressTileCounts();
+			expect([tileCountsOn(), icon()]).toEqual(["false", ICONS["count-off"]]);
+			expect(hintsOn()).toBe("true");
+			tileCounts().labels[0].click();
+			await settle();
+			expect(tileCountsOn()).toBe("true");
+		});
+
+		it.each(["Play with bots", "Create a game"])("are sent by %s, on and off", async (text) => {
+			createLobby.mockRejectedValueOnce(ownError("rate_limited"));
+			await open();
+			await press(text);
+			await pressOptions();
+			await pressTileCounts();
+			await press(text);
+			expect(createLobby.mock.calls).toEqual([
+				[60, true, true],
+				[60, true, false],
+			]);
+		});
+
+		it("are stored with the other settings", async () => {
+			stored.set(KEY, '{"motion":"off"}');
+			await open();
+			await pressOptions();
+			await pressTileCounts();
+			expect(JSON.parse(stored.get(KEY) ?? "")).toEqual({ motion: "off", tileCounts: false });
+		});
+
+		it("are as they were on the last visit, also when the row stays closed", async () => {
+			stored.set(KEY, '{"tileCounts":false}');
+			await open();
+			await press("Create a game");
+			expect(calls).toEqual(["ensure Ada", "create 60 true false"]);
+		});
+
+		it("show as they were on the last visit", async () => {
+			stored.set(KEY, '{"tileCounts":false}');
+			await open();
+			await pressOptions();
+			expect([hintsOn(), tileCountsOn()]).toEqual(["true", "false"]);
+		});
+	});
+
 	describe("the hints", () => {
 		const KEY = "rummi-q.settings";
 		const icon = () => hints().querySelector(".thumb path")?.getAttribute("d");
 
-		it("are one switch with a name, between the time and the buttons", async () => {
+		it("are a switch with a name, between the time and the buttons", async () => {
 			await open();
-			expect(element.querySelectorAll('.card [role="switch"]').length).toBe(1);
+			await pressOptions();
 			expect([...hints().labels].map((one) => one.textContent)).toEqual(["Hints"]);
 			expect(hints().querySelector(".track")?.getAttribute("aria-hidden")).toBe("true");
 			const after = Node.DOCUMENT_POSITION_FOLLOWING;
@@ -443,6 +565,7 @@ describe("WelcomePage", () => {
 
 		it("are on the first time, and change with the switch and its name", async () => {
 			await open();
+			await pressOptions();
 			expect([hintsOn(), icon()]).toEqual(["true", ICONS.hint]);
 			await pressHints();
 			expect([hintsOn(), icon()]).toEqual(["false", ICONS["hint-off"]]);
@@ -455,11 +578,12 @@ describe("WelcomePage", () => {
 			createLobby.mockRejectedValueOnce(ownError("rate_limited"));
 			await open();
 			await press(text);
+			await pressOptions();
 			await pressHints();
 			await press(text);
 			expect(createLobby.mock.calls).toEqual([
-				[60, true],
-				[60, false],
+				[60, true, true],
+				[60, false, true],
 			]);
 		});
 
@@ -467,6 +591,7 @@ describe("WelcomePage", () => {
 			stored.set(KEY, '{"motion":"off"}');
 			await open();
 			await pickTime("2 min");
+			await pressOptions();
 			await pressHints();
 			expect(JSON.parse(stored.get(KEY) ?? "")).toEqual({
 				motion: "off",
@@ -478,9 +603,10 @@ describe("WelcomePage", () => {
 		it("are as they were on the last visit", async () => {
 			stored.set(KEY, '{"hints":false}');
 			await open();
+			await pressOptions();
 			expect(hintsOn()).toBe("false");
 			await press("Create a game");
-			expect(calls).toEqual(["ensure Ada", "create 60 false"]);
+			expect(calls).toEqual(["ensure Ada", "create 60 false true"]);
 		});
 
 		it("leave the name at the top of its row on a phone on its side", async () => {
@@ -603,6 +729,7 @@ describe("WelcomePage", () => {
 			const answer = deferred<LobbyCreated>();
 			createLobby.mockReturnValue(answer.promise);
 			await open(`/?join=${CODE}`);
+			await pressOptions();
 			await press(text);
 
 			expect(busy()).toEqual([text]);
@@ -611,7 +738,7 @@ describe("WelcomePage", () => {
 			expect(nameField().readOnly).toBe(true);
 			expect(codeField().readOnly).toBe(true);
 			expect(timeGroup().disabled).toBe(true);
-			expect(hints().disabled).toBe(true);
+			expect(switches().map((one) => one.disabled)).toEqual([true, true]);
 			expectOneAccent();
 
 			// A second start, by a way that a disabled button doesn't stop.
@@ -627,12 +754,13 @@ describe("WelcomePage", () => {
 		it("shows it on Join only", async () => {
 			lobbyInfo.mockReturnValue(deferred<LobbyInfo>().promise);
 			await open(`/?join=${CODE}`);
+			await pressOptions();
 			await press("Join");
 			expect(busy()).toEqual(["Join"]);
 			expect(spinners()).toEqual(["Join"]);
 			expect(enabled()).toEqual([]);
 			expect(timeGroup().disabled).toBe(true);
-			expect(hints().disabled).toBe(true);
+			expect(switches().map((one) => one.disabled)).toEqual([true, true]);
 		});
 
 		it("goes nowhere when the player has left the page", async () => {
@@ -680,19 +808,21 @@ describe("WelcomePage", () => {
 		});
 
 		it.each(["Play with bots", "Create a game", "Join"])(
-			"lets me choose the time and the hints again after %s, and keeps the choice",
+			"lets me choose the time and the options again after %s, and keeps the choice",
 			async (text) => {
 				createLobby.mockRejectedValueOnce(ownError("rate_limited"));
 				lobbyInfo.mockRejectedValueOnce(ownError("rate_limited"));
 				await open(`/?join=${CODE}`);
 				await pickTime("2 min");
+				await pressOptions();
 				await pressHints();
+				await pressTileCounts();
 				await press(text);
 				expect(alert()).toBe(ownError("rate_limited").message);
 				expect(timeGroup().disabled).toBe(false);
 				expect(chosenTime()).toEqual(["2 min"]);
-				expect(hints().disabled).toBe(false);
-				expect(hintsOn()).toBe("false");
+				expect(switches().map((one) => one.disabled)).toEqual([false, false]);
+				expect([hintsOn(), tileCountsOn()]).toEqual(["false", "false"]);
 			},
 		);
 
@@ -733,7 +863,7 @@ describe("WelcomePage", () => {
 
 			calls = [];
 			await press("Create a game");
-			expect(calls).toEqual(["ensure Ada", "create 60 true"]);
+			expect(calls).toEqual(["ensure Ada", "create 60 true true"]);
 			expect(url()).toBe("/lobby/K7QM2P");
 		});
 	});

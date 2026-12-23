@@ -158,6 +158,33 @@ describe("SettingsService", () => {
 		);
 	});
 
+	describe("the tile counts", () => {
+		it("show by default", () => {
+			expect(TestBed.inject(SettingsService).tileCounts()).toBe(true);
+		});
+
+		it.each([false, true])("remembers %s next to the others", (tileCounts) => {
+			const settings = TestBed.inject(SettingsService);
+			settings.setHints(!tileCounts);
+			settings.setTileCounts(!tileCounts);
+			settings.setTileCounts(tileCounts);
+			expect(settings.tileCounts()).toBe(tileCounts);
+			expect(JSON.parse(values.get(KEY) ?? "")).toEqual({ hints: !tileCounts, tileCounts });
+
+			TestBed.resetTestingModule();
+			const next = TestBed.inject(SettingsService);
+			expect([next.tileCounts(), next.hints()]).toEqual([tileCounts, !tileCounts]);
+		});
+
+		it.each(['{"tileCounts":"off"}', '{"tileCounts":0}', '{"tileCounts":null}', "not json"])(
+			"show with a saved %s",
+			(text) => {
+				values.set(KEY, text);
+				expect(TestBed.inject(SettingsService).tileCounts()).toBe(true);
+			},
+		);
+	});
+
 	it("still changes when storage is blocked", () => {
 		const blocked = () => {
 			throw new Error("blocked");
@@ -179,5 +206,8 @@ describe("SettingsService", () => {
 		expect(settings.hints()).toBe(true);
 		settings.setHints(false);
 		expect(settings.hints()).toBe(false);
+		expect(settings.tileCounts()).toBe(true);
+		settings.setTileCounts(false);
+		expect(settings.tileCounts()).toBe(false);
 	});
 });

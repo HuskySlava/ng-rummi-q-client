@@ -218,19 +218,25 @@ describe("LobbyPage", () => {
 		});
 
 		it.each([
-			[60, true, "1 minute per turn"],
-			[60, false, "1 minute per turn · No hints"],
-			[0, true, "No turn timer"],
-			[0, false, "No turn timer · No hints"],
+			[60, true, true, "1 minute per turn"],
+			[60, false, true, "1 minute per turn · No hints"],
+			[60, true, false, "1 minute per turn · Hidden tile counts"],
+			[60, false, false, "1 minute per turn · No hints · Hidden tile counts"],
+			[0, true, true, "No turn timer"],
+			[0, false, true, "No turn timer · No hints"],
+			[0, true, false, "No turn timer · Hidden tile counts"],
+			[0, false, false, "No turn timer · No hints · Hidden tile counts"],
 			// From an older server.
-			[60, undefined, "1 minute per turn"],
+			[60, undefined, undefined, "1 minute per turn"],
+			[60, false, undefined, "1 minute per turn · No hints"],
 		] as const)(
-			"with a time of %s and hints %s says: %s",
-			async (turn_seconds, hints, line) => {
+			"with a time of %s, hints %s and tile counts %s says: %s",
+			async (turn_seconds, hints, tile_counts, line) => {
 				await open();
 				for (const you of [0, 1]) {
 					const next = state(you, [ADA, LINUS]);
-					socket.receive({ ...next, lobby: { ...next.lobby, turn_seconds, hints } });
+					const lobby = { ...next.lobby, turn_seconds, hints, tile_counts };
+					socket.receive({ ...next, lobby });
 					await settle();
 					expect(findButton("Start game") !== undefined).toBe(you === 0);
 					expect(text(".turn-time")).toBe(line);

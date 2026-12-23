@@ -14,7 +14,7 @@ import {
 	isErrorMessage,
 	isPongMessage,
 	isStateMessage,
-} from "./protocol-guards";
+} from "./message-guards";
 import { SessionService } from "./session.service";
 
 const PING_MS = 20_000;

@@ -21,20 +21,20 @@ interface Call {
 
 const CALLS: readonly Call[] = [
 	{
-		name: "createLobby with hints",
-		run: (api) => api.createLobby(30, true),
+		name: "createLobby with hints and hidden tile counts",
+		run: (api) => api.createLobby(30, true, false),
 		method: "POST",
 		url: "/api/lobbies",
-		body: { turn_seconds: 30, hints: true },
+		body: { turn_seconds: 30, hints: true, tile_counts: false },
 		authorization: "Bearer tok_1",
 		answer: { code: "K7QM2P" },
 	},
 	{
-		name: "createLobby without hints",
-		run: (api) => api.createLobby(0, false),
+		name: "createLobby without hints and with tile counts",
+		run: (api) => api.createLobby(0, false, true),
 		method: "POST",
 		url: "/api/lobbies",
-		body: { turn_seconds: 0, hints: false },
+		body: { turn_seconds: 0, hints: false, tile_counts: true },
 		authorization: "Bearer tok_1",
 		answer: { code: "K7QM2P" },
 	},
@@ -127,7 +127,9 @@ describe("LobbyApi", () => {
 
 	it("creates no lobby without a player", async () => {
 		player.set(null);
-		await expect(api.createLobby(60, true)).rejects.toMatchObject({ code: "unauthorized" });
+		await expect(api.createLobby(60, true, true)).rejects.toMatchObject({
+			code: "unauthorized",
+		});
 		http.expectNone("/api/lobbies");
 	});
 });
