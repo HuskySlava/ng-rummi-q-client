@@ -58,6 +58,18 @@
 }
 
 /*
+ * On an upright phone the buttons are under the rack. There it is only as high as its rows, so the two
+ * sit together and the table gets the rest.
+ */
+:host-context(.buttons-below) {
+	padding-bottom: var(--space-8);
+}
+
+:host-context(.buttons-below) .rows {
+	min-height: calc(var(--tile-w) * 4 / 3);
+}
+
+/*
  * The empty lines that end a row. The slots of the rows have the orders 0, 2 and 4, and all stay in
  * one list, so a tile keeps its element when it goes to another row.
  */

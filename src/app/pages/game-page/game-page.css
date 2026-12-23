@@ -209,3 +209,10 @@
 		grid-column: 1;
 	}
 }
+
+/* With the smaller pills of this width, four of them still fit in one row. */
+@media (max-width: 359.98px) {
+	.players {
+		gap: var(--space-4);
+	}
+}

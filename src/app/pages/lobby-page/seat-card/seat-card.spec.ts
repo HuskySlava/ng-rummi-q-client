@@ -35,6 +35,8 @@ describe("SeatCard", () => {
 	const tags = () => [...element.querySelectorAll(".pill")].map((tag) => tag.textContent?.trim());
 	const ready = () => element.querySelector(".ready")?.textContent?.trim();
 	const button = () => element.querySelector("button");
+	const buttons = () => [...element.querySelectorAll("button")];
+	const labels = () => buttons().map((one) => one.textContent?.trim());
 
 	it("shows a player with the letter and the colour of the seat", async () => {
 		await render(LINUS);
@@ -66,16 +68,27 @@ describe("SeatCard", () => {
 		expect(element.querySelector(".taken")).toBeNull();
 	});
 
-	it("lets only the host add a bot", async () => {
+	it("lets only the host fill a free seat, with a bot or an invite", async () => {
 		await render(FREE);
 		expect(button()).toBeNull();
 
 		await render(FREE, true);
-		const added = vi.fn();
-		fixture.componentInstance.addBot.subscribe(added);
-		expect(button()?.textContent?.trim()).toBe("Add bot");
-		button()?.click();
-		expect(added).toHaveBeenCalledTimes(1);
+		const calls: string[] = [];
+		fixture.componentInstance.addBot.subscribe(() => calls.push("bot"));
+		fixture.componentInstance.invite.subscribe(() => calls.push("invite"));
+		expect(labels()).toEqual(["Add bot", "Invite"]);
+		expect(element.textContent).not.toContain("Waiting…");
+		buttons()[0].click();
+		expect(calls).toEqual(["bot"]);
+		buttons()[1].click();
+		expect(calls).toEqual(["bot", "invite"]);
+	});
+
+	it("says that the link was copied", async () => {
+		await render(FREE, true);
+		fixture.componentRef.setInput("copied", true);
+		await fixture.whenStable();
+		expect(labels()).toEqual(["Add bot", "Copied"]);
 	});
 
 	it("lets only the host remove a bot, and never a person", async () => {
@@ -92,9 +105,11 @@ describe("SeatCard", () => {
 		expect(removed).toHaveBeenCalledTimes(1);
 	});
 
-	it.each([FREE, JUNO])("can block its button", async (slot) => {
-		await render(slot, true, true);
-		expect(button()?.disabled).toBe(true);
+	it("can block the buttons for bots, but not the link", async () => {
+		await render(JUNO, true, true);
+		expect(buttons().map((one) => one.disabled)).toEqual([true]);
+		await render(FREE, true, true);
+		expect(buttons().map((one) => one.disabled)).toEqual([true, false]);
 	});
 
 	it("moves the focus to Add bot when I removed the bot", async () => {

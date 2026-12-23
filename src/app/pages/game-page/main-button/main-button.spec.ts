@@ -4,6 +4,7 @@ import { T_BASE } from "../../../shared/motion/motion-tokens";
 import { SettingsService } from "../../../shared/services/settings.service";
 import { FakeAnimator } from "../../../shared/testing/fake-animator";
 import { fakeStorage } from "../../../shared/testing/fake-storage";
+import { readText } from "../../../shared/testing/files";
 import { TEXT } from "../../../shared/text";
 import { MainButton } from "./main-button";
 
@@ -81,6 +82,14 @@ describe("MainButton", () => {
 		expect(button().textContent?.trim()).toBe(TEXT.actions.end);
 		expect(old()).toBeNull();
 		expect(animator.all).toEqual([]);
+	});
+
+	it("is narrower beside the other buttons of an upright phone", async () => {
+		const css = await readText("src/app/pages/game-page/main-button/main-button.css");
+		expect(css).toMatch(/^\.main \{[^}]*padding-inline: var\(--space-48\);/m);
+		expect(css).toMatch(
+			/^:host-context\(\.buttons-below\) \.main \{\s*padding-inline: var\(--space-24\);/m,
+		);
 	});
 
 	it("leaves nothing running behind", async () => {

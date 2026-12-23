@@ -148,6 +148,17 @@
 	background: none;
 }
 
+/* The smallest phones, 320 px wide. Or a long name on turn would push a player into a second row. */
+@media (max-width: 359.98px) {
+	.compact {
+		gap: var(--space-4);
+	}
+
+	.compact .name {
+		max-width: calc(var(--space-48) + var(--space-8));
+	}
+}
+
 /* Over the page, so the bar doesn't move. The page says to which side it opens. */
 .popover {
 	position: absolute;

@@ -1,6 +1,6 @@
 @if (link(); as url) {
-	<button type="button" class="btn copy" (click)="copy(url)">
-		@if (copied()) {
+	<button type="button" class="btn copy" (click)="copyLink()">
+		@if (copiedFor() === "link") {
 			<rq-icon draws name="check" [size]="16" />{{ words.copied }}
 		} @else {
 			<rq-icon name="copy" [size]="16" />{{ words.copyLink }}

@@ -2,7 +2,6 @@
 	position: fixed;
 	inset: 0;
 	z-index: -1;
-	overflow: hidden;
 	opacity: 0.2;
 	pointer-events: none;
 	/* The tiles come after the page, so they fade in. */
@@ -15,83 +14,62 @@
 	}
 }
 
-.drifter {
-	--turn: 8deg;
-	--drift-x: calc(var(--tile-w-l) * 2);
-	--drift-y: calc(var(--tile-w-l) * -2);
-
+/*
+ * What is free on one side of the column with the logo and the card, less a margin of 24 px. The
+ * column is in the middle, as in `welcome-page.css`.
+ */
+.lane {
 	position: absolute;
+	top: 0;
+	bottom: 0;
+	width: calc((100% - var(--width-column)) / 2 - var(--space-24));
+	overflow: hidden;
+}
+
+.left {
+	left: 0;
+}
+
+.right {
+	right: 0;
+}
+
+/*
+ * A square that a tile of 56 px fits in however it is turned, because its diagonal is 94 px. It
+ * drifts 48 px to the right, so it needs a lane of 144 px.
+ */
+.drifter {
+	position: absolute;
+	top: var(--top);
+	left: calc(var(--across) * (100% - var(--space-48) * 3));
+	display: grid;
+	place-items: center;
+	width: calc(var(--space-48) * 2);
+	height: calc(var(--space-48) * 2);
 	transform: rotate(var(--turn));
 	/* About a minute one way, then back. */
-	animation: drift calc(var(--t-slow) * 140) ease-in-out infinite alternate;
+	animation: drift calc(var(--t-slow) * 140 * var(--pace)) ease-in-out infinite alternate;
 }
 
-.drifter:nth-child(1) {
-	top: 12%;
-	left: 8%;
-}
-
-.drifter:nth-child(2) {
-	--turn: -12deg;
-	--drift-x: calc(var(--tile-w-l) * -2);
-
-	top: 22%;
-	left: 82%;
-	animation-duration: calc(var(--t-slow) * 170);
-}
-
-.drifter:nth-child(3) {
-	--turn: -6deg;
-	--drift-y: var(--tile-w-l);
-
-	top: 48%;
-	left: 14%;
-	animation-duration: calc(var(--t-slow) * 190);
-}
-
-.drifter:nth-child(4) {
-	--turn: 14deg;
-	--drift-x: calc(var(--tile-w-l) * -1);
-
-	top: 62%;
-	left: 88%;
-	animation-duration: calc(var(--t-slow) * 150);
-}
-
-.drifter:nth-child(5) {
-	--turn: 5deg;
-	--drift-y: var(--tile-w-l);
-
-	top: 6%;
-	left: 55%;
-	animation-duration: calc(var(--t-slow) * 180);
-}
-
-.drifter:nth-child(6) {
-	--turn: 10deg;
-
-	top: 84%;
-	left: 26%;
-	animation-duration: calc(var(--t-slow) * 160);
-}
-
-.drifter:nth-child(7) {
-	--turn: -10deg;
-	--drift-x: var(--tile-w-l);
-
-	top: 88%;
-	left: 66%;
-	animation-duration: calc(var(--t-slow) * 200);
+.back {
+	animation-direction: alternate-reverse;
 }
 
 @keyframes drift {
 	to {
-		transform: translate(var(--drift-x), var(--drift-y)) rotate(calc(var(--turn) * -1));
+		transform: translate(var(--space-48), calc(var(--tile-w-l) * var(--down)))
+			rotate(calc(var(--turn) * -1));
+	}
+}
+
+/* A lane is too narrow for a tile, or the column is wider, as on a phone on its side. */
+@media (max-width: 767.98px), (max-height: 500px) {
+	:host {
+		display: none;
 	}
 }
 
 @media (prefers-reduced-motion: reduce) {
-	/* The :nth-child rules set only the duration, so this stops every tile. */
 	.drifter {
 		animation: none;
 	}

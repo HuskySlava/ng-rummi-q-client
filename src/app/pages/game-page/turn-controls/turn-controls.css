@@ -72,15 +72,35 @@
 	text-align: center;
 }
 
-/* Under the rack, in one row. The page has this class on an upright phone. */
+/*
+ * Under the rack, in one row. The page has this class on an upright phone. The buttons come first, so
+ * they are right below the rack. The meter and the reason share one line under them, which is always
+ * there, and take two only when they don't fit beside each other.
+ */
 :host-context(.buttons-below) {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: center;
+	gap: var(--space-4) 0;
 	width: auto;
 	padding: 0 var(--space-8) var(--space-8);
 }
 
 :host-context(.buttons-below) .buttons {
 	grid-template-columns: 1fr repeat(3, auto);
+	flex: 1 0 100%;
 	align-items: center;
+	order: -1;
+}
+
+:host-context(.buttons-below) .meter {
+	margin-inline: var(--space-8);
+}
+
+/* Or its margins would push the reason aside. */
+:host-context(.buttons-below) .no-value {
+	display: none;
 }
 
 :host-context(.buttons-below) .place,

@@ -9,6 +9,7 @@ import { SessionService } from "../../shared/api/session.service";
 import { fakeDialog } from "../../shared/testing/fake-dialog";
 import { fakeStorage } from "../../shared/testing/fake-storage";
 import { FakeWait } from "../../shared/testing/fake-wait";
+import { readText } from "../../shared/testing/files";
 import { ThemeService } from "../../shared/theme/theme-service";
 import { WelcomePage } from "./welcome-page";
 
@@ -414,6 +415,36 @@ describe("WelcomePage", () => {
 	});
 
 	describe("joining with a code", () => {
+		it("is one block with the code and then the button", async () => {
+			await open();
+			const join = element.querySelector(".join");
+			// The layout of a phone on its side counts on this place.
+			expect(join?.matches(".actions > :nth-child(5)")).toBe(true);
+			expect([...(join?.children ?? [])].map((one) => one.localName)).toEqual([
+				"h2",
+				"app-code-field",
+				"button",
+			]);
+			expect(join?.lastElementChild).toBe(button("Join"));
+		});
+
+		it("is one row from 480 px, with boxes as high as the button", async () => {
+			const wide = "@media (min-width: 480px) {";
+			const css = await readText("src/app/pages/welcome-page/welcome-page.css");
+			const [before, row] = css.split(wide);
+			expect(before).toMatch(/^\.join \{/m);
+			expect(before).not.toContain("grid-template-columns");
+			expect(row).toMatch(
+				/^\s*\.join \{\s*grid-template-columns: minmax\(0, 1fr\) auto;\s*align-items: center;/,
+			);
+			expect(row).toMatch(/\.join > \.label \{\s*grid-column: 1 \/ -1;/);
+			// The spinner is 23 px to the left of the label.
+			expect(row).toMatch(/\.join > \.btn \{\s*padding-inline: var\(--space-32\);/);
+
+			const boxes = await readText("src/app/pages/welcome-page/code-field/code-field.css");
+			expect(boxes.split(wide)[1]).toMatch(/^\s*\.box \{\s*min-height: var\(--touch\);/);
+		});
+
 		it("checks a completed code and goes there", async () => {
 			await open();
 			await type(codeField(), "k7qm2");

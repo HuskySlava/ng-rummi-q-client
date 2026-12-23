@@ -94,11 +94,57 @@ describe("Invite", () => {
 		expect(label()).toBe("Copy invite link");
 	});
 
+	describe("for a seat", () => {
+		const copiedFor = () => fixture.componentInstance.copiedFor();
+
+		async function copyFor(seat: number): Promise<void> {
+			void fixture.componentInstance.copyLink(seat);
+			await settle();
+		}
+
+		it("copies the same link, and marks only the seat for 2 seconds", async () => {
+			const write = stubClipboard(() => Promise.resolve());
+			await render();
+			await copyFor(2);
+			expect(write).toHaveBeenCalledExactlyOnceWith(LINK);
+			expect(copiedFor()).toBe(2);
+			expect(label()).toBe("Copy invite link");
+			await advance(1999);
+			expect(copiedFor()).toBe(2);
+			await advance(1);
+			expect(copiedFor()).toBeNull();
+		});
+
+		it("marks only the last button that was pressed", async () => {
+			stubClipboard(() => Promise.resolve());
+			await render();
+			await copyFor(2);
+			await press();
+			expect(copiedFor()).toBe("link");
+			expect(label()).toBe("Copied");
+			await copyFor(3);
+			expect(copiedFor()).toBe(3);
+			expect(label()).toBe("Copy invite link");
+		});
+
+		it("selects the link when it can't be copied", async () => {
+			stub("clipboard", undefined);
+			await render();
+			await copyFor(2);
+			expectLinkSelected();
+			expect(copiedFor()).toBeNull();
+		});
+	});
+
 	it("offers no link for a code that isn't valid", async () => {
+		const write = stubClipboard(() => Promise.resolve());
 		await render();
 		fixture.componentRef.setInput("code", "//evil.example");
 		await settle();
 		expect(buttons()).toEqual([]);
+		void fixture.componentInstance.copyLink(2);
+		await settle();
+		expect(write).not.toHaveBeenCalled();
 		expect(field()).toBeNull();
 	});
 

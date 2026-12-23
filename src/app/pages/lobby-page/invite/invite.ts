@@ -42,7 +42,8 @@ export class Invite {
 	protected readonly link = computed(() =>
 		inviteLink(this.document.location.origin, this.code()),
 	);
-	protected readonly copied = signal(false);
+	/** Whose button says that the link was copied: the one here, or that of a seat. */
+	readonly copiedFor = signal<"link" | number | null>(null);
 	/** Shows the link itself, to copy by hand. */
 	protected readonly byHand = signal(false);
 	protected readonly canShare = typeof navigator.share === "function";
@@ -51,7 +52,12 @@ export class Invite {
 		this.destroyRef.onDestroy(() => clearTimeout(this.timer));
 	}
 
-	protected async copy(link: string): Promise<void> {
+	/** Copies the link, or shows it to copy by hand. The parent gives the seat whose button it was. */
+	async copyLink(from: "link" | number = "link"): Promise<void> {
+		const link = this.link();
+		if (link === null) {
+			return;
+		}
 		// Only there on a secure page, whatever its type says.
 		const clipboard: Clipboard | undefined = navigator.clipboard;
 		if (!clipboard) {
@@ -68,9 +74,9 @@ export class Invite {
 			return;
 		}
 		this.byHand.set(false);
-		this.copied.set(true);
+		this.copiedFor.set(from);
 		clearTimeout(this.timer);
-		this.timer = setTimeout(() => this.copied.set(false), COPIED_MS);
+		this.timer = setTimeout(() => this.copiedFor.set(null), COPIED_MS);
 	}
 
 	protected async share(link: string): Promise<void> {
@@ -89,7 +95,7 @@ export class Invite {
 			return;
 		}
 		clearTimeout(this.timer);
-		this.copied.set(false);
+		this.copiedFor.set(null);
 		this.byHand.set(true);
 		afterNextRender(
 			() => {

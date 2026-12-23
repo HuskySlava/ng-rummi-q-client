@@ -29,6 +29,13 @@
 	color: var(--text-2);
 }
 
+/* The two ways to fill the seat, equally wide. */
+.fill {
+	display: grid;
+	gap: var(--space-8);
+	min-width: calc(var(--space-48) * 2);
+}
+
 .name {
 	max-width: 100%;
 	font-weight: 600;
