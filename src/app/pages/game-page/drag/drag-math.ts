@@ -24,29 +24,88 @@ export interface ZoneRect {
 	readonly gap: boolean;
 }
 
+/** A place on the table that takes tiles. */
+export interface Place {
+	/** What is seen: a row of tiles, or the place for a new meld. */
+	readonly box: Rect;
+	/** Where it takes a drop: `box` and some room around it. */
+	readonly band: Rect;
+}
+
 const MAX_TILT_DEG = 4;
 /** The speed in px/s at which a tile tilts the most. */
 const FULL_TILT_SPEED = 1000;
 const EDGE_PX = 48;
 const MAX_EDGE_SPEED = 300;
 
-/** The row of tiles that is nearest by height. An empty list has one empty row. */
-export function nearestRow(slots: readonly Rect[], point: Point): Row {
-	let best: Row = { start: 0, end: 0 };
-	let bestDistance = Infinity;
+/** The rows of a list that wraps, from top to bottom. */
+function rowsOf(slots: readonly Rect[]): Row[] {
+	const rows: Row[] = [];
 	for (let start = 0; start < slots.length;) {
 		let end = start + 1;
 		while (end < slots.length && slots[end].top < slots[start].bottom) {
 			end++;
 		}
-		const distance = outside(point.y, slots[start].top, slots[start].bottom);
-		if (distance < bestDistance) {
-			best = { start, end };
-			bestDistance = distance;
-		}
+		rows.push({ start, end });
 		start = end;
 	}
+	return rows;
+}
+
+/** The row of tiles that is nearest by height. An empty list has one empty row. */
+export function nearestRow(slots: readonly Rect[], point: Point): Row {
+	let best: Row = { start: 0, end: 0 };
+	let bestDistance = Infinity;
+	for (const row of rowsOf(slots)) {
+		const { top, bottom } = slots[row.start];
+		const distance = outside(point.y, top, bottom);
+		if (distance < bestDistance) {
+			best = row;
+			bestDistance = distance;
+		}
+	}
 	return best;
+}
+
+/**
+ * Where a meld takes a drop, for each row of its tiles: half a tile to the left, above and below,
+ * and one tile to the right. A short meld is wider than its tiles, and takes a drop up to its end.
+ */
+export function meldPlaces(slots: readonly Rect[], meld: Rect): Place[] {
+	return rowsOf(slots).map(({ start, end }) => {
+		const { left, top, right: firstRight, bottom } = slots[start];
+		const { right } = slots[end - 1];
+		const width = firstRight - left;
+		const halfHeight = (bottom - top) / 2;
+		return {
+			box: { left, top, right, bottom },
+			band: {
+				left: left - width / 2,
+				top: top - halfHeight,
+				right: Math.max(right + width, meld.right),
+				bottom: bottom + halfHeight,
+			},
+		};
+	});
+}
+
+/** Of the places that take a drop at the point, the one that is seen nearest to it. */
+export function nearestPlace<T extends Place>(places: readonly T[], point: Point): T | null {
+	let best: T | null = null;
+	let bestDistance = Infinity;
+	for (const place of places) {
+		const distance = distanceTo(place.box, point);
+		if (inside(place.band, point) && distance < bestDistance) {
+			best = place;
+			bestDistance = distance;
+		}
+	}
+	return best;
+}
+
+/** Whether a point is in a rectangle or on its edge. */
+export function inside(rect: Rect, point: Point): boolean {
+	return distanceTo(rect, point) === 0;
 }
 
 /** Where a tile lands in a list: before the tile with this index, or after all for the length. */
@@ -68,8 +127,7 @@ export function nearestZone<T extends ZoneRect>(
 	let best: T | null = null;
 	let bestDistance = reach;
 	for (const zone of zones) {
-		const { left, top, right, bottom } = zone.rect;
-		const distance = Math.hypot(outside(point.x, left, right), outside(point.y, top, bottom));
+		const distance = distanceTo(zone.rect, point);
 		const wins = best === null || (zone.gap && !best.gap);
 		if (distance < bestDistance || (distance === bestDistance && wins)) {
 			best = zone;
@@ -104,6 +162,11 @@ export function edgeSpeed(y: number, { top, bottom }: Pick<Rect, "top" | "bottom
 	}
 	const speed = MAX_EDGE_SPEED * (1 - distance / EDGE_PX);
 	return above < below ? -speed : speed;
+}
+
+/** How far a point is outside a rectangle. */
+function distanceTo({ left, top, right, bottom }: Rect, { x, y }: Point): number {
+	return Math.hypot(outside(x, left, right), outside(y, top, bottom));
 }
 
 /** How far a value is outside a range. */

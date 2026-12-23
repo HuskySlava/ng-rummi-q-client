@@ -37,10 +37,14 @@
 		</div>
 	}
 	@if (editable()) {
-		<!-- Not a stop for Tab: with the keyboard, a tile that is picked up can go here. -->
+		<!--
+			Not a stop for Tab: with the keyboard, a tile that is picked up can go here. It keeps its
+			room while it is away, or the melds would move when it comes.
+		-->
 		<button
 			type="button"
 			class="new-meld press"
+			[class.away]="!offered()"
 			tabindex="-1"
 			data-motion-key="new-meld"
 			[rqDropZone]="{ kind: 'newMeld' }"

@@ -3,7 +3,8 @@ import { DragService, type DropZoneSpec } from "./drag.service";
 
 /**
  * A place where dragged tiles can go: a meld, a gap in a list, the place for a new meld or the
- * rack. It also tells a list where to show the gap. Without a `DragService` it does nothing.
+ * rack. The `DragService` decides how far around it a drop counts. It also tells a list where to
+ * show the gap. Without a `DragService` it does nothing.
  */
 @Directive({
 	selector: "[rqDropZone]",

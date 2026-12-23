@@ -12,9 +12,13 @@ import { GameMotion } from "../motion/game-motion";
 import {
 	clipRect,
 	edgeSpeed,
+	inside,
+	meldPlaces,
 	nearestGap,
+	nearestPlace,
 	nearestRow,
 	nearestZone,
+	type Place,
 	type Point,
 	type Rect,
 	type Row,
@@ -46,7 +50,7 @@ export const TOUCH_HOLD_MS = 120;
 /** How far apart the dragged tiles are fanned: `--space-12`, as in the drag layer. */
 export const FAN_PX = 12;
 
-/** How near the pointer must be to a zone. */
+/** How near the pointer must be to the rack. */
 const REACH_PX = 24;
 const LIFTED_SCALE = 1.08;
 /** How much of the newest speed counts in each frame, so the tilt doesn't jitter. */
@@ -82,11 +86,20 @@ interface Session {
 	cancelled: boolean;
 }
 
-interface MeasuredZone extends ZoneRect {
+/** A place that tiles can go to, with the tiles that are in its list. */
+interface Aim {
 	readonly spec: DropZoneSpec;
-	/** The tiles of a list. */
 	readonly slots: readonly Rect[];
 }
+
+/** A row of a meld, or the place for a new one. */
+type TablePlace = Aim & Place;
+
+/** The rack, or a gap in it. */
+type RackZone = Aim & ZoneRect;
+
+/** The table away from every meld. */
+const FREE_SPACE: Aim = { spec: { kind: "newMeld" }, slots: [] };
 
 /** Drags tiles with mouse, touch and pen, and drops them through the store. For one game screen. */
 @Injectable()
@@ -139,7 +152,8 @@ export class DragService {
 	/** What is left of the scrolling after whole pixels. */
 	private scrollRest = 0;
 
-	private measured: readonly MeasuredZone[] = [];
+	private tablePlaces: readonly TablePlace[] = [];
+	private rackZones: readonly RackZone[] = [];
 	private tableRect: Rect | null = null;
 	/** Something moved on the page, so the rectangles are no longer right. */
 	private dirty = false;
@@ -522,42 +536,73 @@ export class DragService {
 
 	private measure(): void {
 		this.dirty = false;
-		this.tableRect = this.scroller?.getBoundingClientRect() ?? null;
-		const measured: MeasuredZone[] = [];
+		const table = this.scroller?.getBoundingClientRect() ?? null;
+		const tablePlaces: TablePlace[] = [];
+		const rackZones: RackZone[] = [];
 		for (const { element, spec: getSpec } of this.zones) {
 			const spec = getSpec();
-			const full = element.getBoundingClientRect();
-			const inTable = this.tableRect !== null && this.scroller?.contains(element);
-			// What is scrolled out of the table lies behind the rack or the top bar.
-			const rect = inTable && this.tableRect ? clipRect(full, this.tableRect) : full;
-			if (rect) {
-				const gap = isGap(spec);
-				const list = spec.kind === "newMeld" || gap ? [] : tilesIn(element);
-				const slots = list.map((tile) => tile.getBoundingClientRect());
-				measured.push({ spec, rect, gap, slots });
+			const gap = isGap(spec);
+			if (spec.kind === "rack") {
+				const slots = gap ? [] : slotsIn(element);
+				rackZones.push({ spec, rect: element.getBoundingClientRect(), gap, slots });
+			} else if (spec.kind === "newMeld") {
+				const box = element.getBoundingClientRect();
+				tablePlaces.push({ spec, box, band: box, slots: [] });
+			} else if (!gap) {
+				// The gaps inside a meld aren't measured: its tiles tell the same places.
+				const slots = slotsIn(element);
+				const places = meldPlaces(slots, element.getBoundingClientRect());
+				tablePlaces.push(...places.map((place) => ({ ...place, spec, slots })));
 			}
 		}
-		this.measured = measured;
+		this.tableRect = table;
+		// What is scrolled out of the table lies behind the rack or the top bar.
+		this.tablePlaces = tablePlaces.filter(({ box }) => !table || clipRect(box, table));
+		this.rackZones = rackZones;
 	}
 
 	private findTarget(point: Point): void {
 		if (this.dirty) {
 			this.measure();
 		}
-		const allowed = this.measured.filter(({ spec }) => this.takes(spec));
+		// Only the nearest place counts. A whole meld over itself would jump to its neighbour.
+		const place = this.placeAt(point);
+		if (place && this.takes(place.spec)) {
+			this.aim(place, point);
+			return;
+		}
+		const allowed = this.rackZones.filter(({ spec }) => this.takes(spec));
 		const hit = nearestZone(allowed, point, REACH_PX);
 		if (!hit) {
 			this.clearTarget();
 			return;
 		}
-		const { spec } = hit;
+		const list = hit.gap ? allowed.find(({ gap }) => !gap) : hit;
+		this.aim({ spec: hit.spec, slots: list?.slots ?? [] }, point);
+	}
+
+	/**
+	 * What the point means on the table. A meld takes tiles around it, also past the edge of the
+	 * table but never over the rack. The rest of the table is for a new meld.
+	 */
+	private placeAt(point: Point): Aim | null {
+		if (this.tableRect && inside(this.tableRect, point)) {
+			return nearestPlace(this.tablePlaces, point) ?? FREE_SPACE;
+		}
+		if (this.rackZones.some(({ gap, rect }) => !gap && inside(rect, point))) {
+			return null;
+		}
+		const melds = this.tablePlaces.filter(({ spec }) => spec.kind === "meld");
+		return nearestPlace(melds, point);
+	}
+
+	/** Makes a place the target. Without an index in it, the pointer chooses one. */
+	private aim({ spec, slots }: Aim, point: Point): void {
 		if (spec.kind === "newMeld") {
 			this.currentTarget.set({ kind: "newMeld" });
 			this.currentRow.set(null);
 			return;
 		}
-		const list = hit.gap ? allowed.find((one) => !one.gap && sameList(one.spec, spec)) : hit;
-		const slots = list?.slots ?? [];
 		const index = spec.index ?? nearestGap(slots, point);
 		this.currentTarget.set(
 			spec.kind === "meld"
@@ -698,6 +743,10 @@ function contains({ left, top, width, height }: Box, { x, y }: Point): boolean {
 
 function tilesIn(element: HTMLElement): Element[] {
 	return [...element.querySelectorAll(`.${DRAGGABLE_CLASS}`)];
+}
+
+function slotsIn(element: HTMLElement): Rect[] {
+	return tilesIn(element).map((tile) => tile.getBoundingClientRect());
 }
 
 function releaseCapture({ element, pointerId }: Session): void {

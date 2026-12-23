@@ -1,5 +1,8 @@
+import { signal } from "@angular/core";
 import { TestBed } from "@angular/core/testing";
+import type { TileId } from "../../../game/tiles";
 import { readText } from "../../../shared/testing/files";
+import { DragService } from "../drag/drag.service";
 import { GameTable } from "./game-table";
 
 describe("GameTable", () => {
@@ -93,10 +96,56 @@ describe("GameTable", () => {
 	});
 
 	it("has a place for a new meld", async () => {
-		await render({ table: TABLE, editable: true });
+		await render({ table: TABLE, editable: true, selection: new Set(["r01a"]) });
+		expect(newMeld()?.classList).not.toContain("away");
 		expect(newMeld()?.textContent.trim()).toBe("New meld");
 		newMeld()?.click();
 		expect(calls).toEqual(["new"]);
+	});
+
+	describe("the place for a new meld", () => {
+		const dragged = signal<readonly TileId[]>([]);
+		const carried = signal<readonly TileId[]>([]);
+
+		beforeEach(async () => {
+			dragged.set([]);
+			carried.set([]);
+			const register = () => () => undefined;
+			const fake: Partial<DragService> = {
+				dragged,
+				carried,
+				nudged: signal(null),
+				target: signal(null),
+				row: signal(null),
+				registerTile: register,
+				registerZone: register,
+				registerScroller: register,
+			};
+			TestBed.configureTestingModule({
+				providers: [{ provide: DragService, useValue: fake }],
+			});
+			await render({ table: TABLE, editable: true });
+		});
+
+		it("is away with nothing held or selected, but keeps its room", async () => {
+			expect(newMeld()?.classList).toContain("away");
+			const css = await readText("src/app/pages/game-page/game-table/game-table.css");
+			const away = /^\.new-meld\.away \{([^}]*)\}/m.exec(css)?.[1];
+			expect(away).toContain("visibility: hidden;");
+			expect(away).not.toContain("display");
+		});
+
+		it.each([
+			["dragged", dragged],
+			["carried", carried],
+		])("shows while tiles are %s", (_, tiles) => {
+			tiles.set(["r01a"]);
+			TestBed.tick();
+			expect(newMeld()?.classList).not.toContain("away");
+			tiles.set([]);
+			TestBed.tick();
+			expect(newMeld()?.classList).toContain("away");
+		});
 	});
 
 	it("says what to do when it is empty", async () => {

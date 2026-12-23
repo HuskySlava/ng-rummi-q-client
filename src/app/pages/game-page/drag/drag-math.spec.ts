@@ -1,7 +1,10 @@
 import {
 	clipRect,
 	edgeSpeed,
+	inside,
+	meldPlaces,
 	nearestGap,
+	nearestPlace,
 	nearestRow,
 	nearestZone,
 	type Rect,
@@ -69,6 +72,65 @@ describe("nearestRow", () => {
 		expect(nearestRow(tiles(5, 3), { x: 0, y: 0 })).toEqual({ start: 0, end: 3 });
 		expect(nearestRow(tiles(5, 3), { x: 0, y: 100 })).toEqual({ start: 3, end: 5 });
 		expect(nearestRow([], { x: 0, y: 0 })).toEqual({ start: 0, end: 0 });
+	});
+});
+
+describe("meldPlaces", () => {
+	/** Three tiles from 0 to 128. */
+	const meld = meldPlaces(tiles(3), rect(0, 0, 128, 58));
+
+	it.each([
+		["left", -20, 25, true],
+		["left", -21, 25, false],
+		["right", 168, 25, true],
+		["right", 169, 25, false],
+		["top", 60, -25, true],
+		["top", 60, -26, false],
+		["bottom", 60, 75, true],
+		["bottom", 60, 76, false],
+	])("has a band with a %s side: %i, %i is %s", (_, x, y, taken) => {
+		expect(nearestPlace(meld, { x, y })).toBe(taken ? meld[0] : null);
+	});
+
+	it("reaches to the end of a short meld", () => {
+		const [short] = meldPlaces(tiles(1), rect(0, 0, 128, 58));
+		expect(short.box).toEqual(rect(0, 0, 40, 50));
+		expect(inside(short.band, { x: 128, y: 25 })).toBe(true);
+		expect(inside(short.band, { x: 129, y: 25 })).toBe(false);
+	});
+
+	it("has a place for each row of a wrapped meld", () => {
+		const places = meldPlaces(tiles(5, 3), rect(0, 0, 128, 118));
+		expect(places.map(({ box }) => box)).toEqual([rect(0, 0, 128, 50), rect(0, 60, 84, 50)]);
+		expect(places.map(({ band }) => band)).toEqual([
+			rect(-20, -25, 188, 100),
+			rect(-20, 35, 148, 100),
+		]);
+	});
+
+	it("is empty without tiles", () => {
+		expect(meldPlaces([], rect(0, 0, 128, 58))).toEqual([]);
+	});
+});
+
+describe("nearestPlace", () => {
+	const place = (left: number) => {
+		const box = rect(left, 0, 100, 50);
+		return { box, band: rect(left - 40, -25, 180, 100) };
+	};
+	const left = place(0);
+	const right = place(120);
+
+	it("finds the nearer one where two bands meet, and the first in the middle", () => {
+		expect(nearestPlace([left, right], { x: 109, y: 25 })).toBe(left);
+		expect(nearestPlace([left, right], { x: 111, y: 25 })).toBe(right);
+		expect(nearestPlace([left, right], { x: 110, y: 25 })).toBe(left);
+		expect(nearestPlace([right, left], { x: 110, y: 25 })).toBe(right);
+	});
+
+	it("finds nothing outside every band", () => {
+		expect(nearestPlace([left, right], { x: 50, y: 80 })).toBeNull();
+		expect(nearestPlace([], { x: 0, y: 0 })).toBeNull();
 	});
 });
 

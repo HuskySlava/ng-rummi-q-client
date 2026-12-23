@@ -41,6 +41,12 @@
 	content: none;
 }
 
+/* While tiles are held, only the place where they would land is marked. */
+:host-context(.rq-dragging) .button::before {
+	opacity: 0;
+}
+
+/* As strong as the rule above, so it has to come after it. */
 :host(.rq-drop-active) .button::before,
 .button:focus-visible::before {
 	opacity: 1;

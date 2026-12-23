@@ -73,9 +73,11 @@ You can sort your rack at any time, and move the tiles in it with a mouse or a f
 
 When you add tiles to a meld and there is only one place in it where they fit, they go there, wherever in the meld you drop them.
 
+While you drag a tile, the line under a meld lights up when the tile would go there. "New meld" shows in your turn once a tile is held or selected.
+
 ### With a mouse
 
-- **Move a tile:** drag it to a meld, to "New meld", or to another place in your rack. Esc cancels the drag.
+- **Move a tile:** drag it onto a meld or near it to add it, or to free space on the table to start a new meld. You can also drag it to another place in your rack. Esc cancels the drag.
 - **Move several tiles:** click the first one, and shift-click the others. Then drag one of them.
 - **Move without dragging:** click a tile to select it, and shift-click to add others. Then click a meld, a place between two tiles, "New meld" or your rack.
 - **Move a whole meld:** drag the line under it onto another meld. A click on the line selects the whole meld.
@@ -83,7 +85,7 @@ When you add tiles to a meld and there is only one place in it where they fit, t
 
 ### With a finger
 
-- **Move a tile:** drag it. If your rack is wider than the screen, a swipe to the side scrolls it, so pull the tile up first.
+- **Move a tile:** drag it onto a meld or near it to add it, or to free space on the table to start a new meld. If your rack is wider than the screen, a swipe to the side scrolls it, so pull the tile up first.
 - **Move several tiles:** tap the first one, and hold a finger on each of the others. Then drag one of them.
 - **Move without dragging:** tap a tile to select it, and hold a finger on others to add them. Then tap where they should go.
 - **Move a whole meld:** drag the line under it onto another meld.

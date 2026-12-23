@@ -20,7 +20,10 @@ import { DropZone } from "../drag/drop-zone";
 import type { MeldEnd } from "../game-view";
 import { type MeldTilePress, TableMeld } from "../table-meld/table-meld";
 
-/** The middle of the game: all melds, and on my turn a place for a new one. */
+/**
+ * The middle of the game: all melds, and on my turn a place for a new one, which shows while tiles
+ * are held or selected.
+ */
 @Component({
 	selector: "app-game-table",
 	imports: [DropZone, RovingFocus, TableMeld],
@@ -29,6 +32,8 @@ import { type MeldTilePress, TableMeld } from "../table-meld/table-meld";
 	changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class GameTable {
+	private readonly drag = inject(DragService, { optional: true });
+
 	/** The melds. Empty ones are not shown, but they count for the index of the others. */
 	readonly table = input.required<Table>();
 	/** Whether it is my turn, so that I can change the table. */
@@ -73,10 +78,18 @@ export class GameTable {
 			.map((meld, shown) => ({ ...meld, number: shown + 1 })),
 	);
 
+	/** Whether there are tiles that could start a new meld. */
+	protected readonly offered = computed(
+		() =>
+			this.selection().size > 0 ||
+			(this.drag?.dragged().length ?? 0) > 0 ||
+			(this.drag?.carried().length ?? 0) > 0,
+	);
+
 	constructor() {
 		// The table scrolls when a tile is dragged to its edge.
 		const element = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
-		const remove = inject(DragService, { optional: true })?.registerScroller(element);
+		const remove = this.drag?.registerScroller(element);
 		if (remove) {
 			inject(DestroyRef).onDestroy(remove);
 		}
