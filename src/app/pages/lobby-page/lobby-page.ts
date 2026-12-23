@@ -15,7 +15,6 @@ import type { GameAction, StateMessage } from "../../shared/api/protocol";
 import { TEXT } from "../../shared/text";
 import { EmptyState } from "../../shared/ui/empty-state/empty-state";
 import { Icon } from "../../shared/ui/icon/icon";
-import { MessageText } from "../../shared/ui/message/message";
 import { RoomConnection } from "../room-shell/room-connection";
 import { Invite } from "./invite/invite";
 import { botCount, SEATS_TOTAL, seatSlots, startProblem } from "./lobby-view";
@@ -32,7 +31,7 @@ type View = "failed" | "setup" | "opening" | "connecting" | "lobby";
 /** The waiting room at `/lobby/:code`: invite people, add bots, get ready and start. */
 @Component({
 	selector: "app-lobby-page",
-	imports: [EmptyState, Icon, Invite, MessageText, SeatCard],
+	imports: [EmptyState, Icon, Invite, SeatCard],
 	templateUrl: "./lobby-page.html",
 	styleUrl: "./lobby-page.css",
 	changeDetection: ChangeDetectionStrategy.OnPush,
@@ -97,10 +96,15 @@ export class LobbyPage {
 		const me = this.me();
 		return me?.taken === true && me.isHost;
 	});
-	protected readonly startProblem = computed(() => {
+	/** Why the game can't start now, or `null` when it can. */
+	protected readonly startReason = computed(() => {
+		if (!this.online()) {
+			return TEXT.common.reconnecting;
+		}
 		const state = this.state();
 		return state ? startProblem(state) : null;
 	});
+	protected readonly canStart = computed(() => this.startReason() === null);
 
 	/** The time per turn, in words. It was chosen when the lobby was created. */
 	protected readonly turnTime = computed(() => {

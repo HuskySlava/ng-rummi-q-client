@@ -48,13 +48,11 @@ describe("lobby view", () => {
 			expect(startProblem(withSeats(seat(1, "Linus")))).toBe("Add a bot or invite a player");
 		});
 
-		it("names the first player who isn't ready", () => {
-			const state = withSeats(ada, seat(2, "Grace"), seat(3, "Alan"));
-			expect(startProblem(state)).toEqual(["Waiting for ", { name: "Grace" }]);
-		});
-
-		it("says you when it is me", () => {
-			expect(startProblem(example)).toBe("Waiting for you");
+		it("waits for everyone, whoever isn't ready", () => {
+			const others = withSeats(ada, seat(2, "Grace"), seat(3, "Alan"));
+			expect(startProblem(others)).toBe("Waiting for everyone to be ready");
+			// Here it is only me.
+			expect(startProblem(example)).toBe("Waiting for everyone to be ready");
 		});
 
 		it("is nothing when everyone is ready, and a bot always is", () => {

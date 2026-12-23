@@ -152,10 +152,10 @@ describe("a hostile name", () => {
 	/** Every place that shows a name, and where the name must be there. */
 	const SCENES: Record<string, { places: string[]; show(name: string): Promise<void> }> = {
 		"the lobby": {
-			places: ["app-seat-card .name", "#start-problem"],
+			places: ["app-seat-card .name"],
 			async show(name) {
 				configure(name);
-				// I am the host, and wait for the other one.
+				// I am the host.
 				receive({ ...waiting, you: { ...waiting.you, seat: 0 } }, name);
 				await open("/lobby/K7QM2P");
 			},

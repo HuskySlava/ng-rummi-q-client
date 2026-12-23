@@ -1,4 +1,10 @@
-<p class="line meter" [class.good]="(firstMeld() ?? 0) >= firstMeldMin">{{ meter() }}</p>
+<p
+	class="line meter"
+	[class.good]="(firstMeld() ?? 0) >= firstMeldMin"
+	[class.no-value]="firstMeld() === null"
+>
+	{{ meter() }}
+</p>
 <div class="buttons">
 	@if (turn(); as main) {
 		<!-- It moves as one, so the change of the button's width is not a move. -->

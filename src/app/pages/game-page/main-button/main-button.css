@@ -11,6 +11,11 @@
 	white-space: nowrap;
 }
 
+/* An upright phone: three more buttons are beside it, and at 320 px they leave it 148 px. */
+:host-context(.buttons-below) .main {
+	padding-inline: var(--space-24);
+}
+
 /* Lies over the new label and has no say in the width. */
 .old {
 	position: absolute;

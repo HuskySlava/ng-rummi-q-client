@@ -1,6 +1,7 @@
 import { signal } from "@angular/core";
 import { TestBed } from "@angular/core/testing";
 import { LayoutService } from "../../../shared/layout/layout.service";
+import { readText } from "../../../shared/testing/files";
 import type { TurnTime } from "../../../shared/time/turn-timer";
 import type { TablePlayer } from "../game-view";
 import { PlayerPill } from "./player-pill";
@@ -218,6 +219,21 @@ describe("PlayerPill", () => {
 			expect(juno.name()).toBe("Juno");
 			expect(ada.name()).toBeUndefined();
 		});
+	});
+
+	it("is small enough for four in a row at 320 px, also with a long name on turn", async () => {
+		const pill = await readText("src/app/pages/game-page/player-pill/player-pill.css");
+		const page = await readText("src/app/pages/game-page/game-page.css");
+		const narrow = "@media (max-width: 359.98px) {";
+		expect(pill.split(narrow)[1]).toMatch(/^\s*\.compact \{\s*gap: var\(--space-4\);/);
+		expect(pill.split(narrow)[1]).toMatch(
+			/\.compact \.name \{\s*max-width: calc\(var\(--space-48\) \+ var\(--space-8\)\);/,
+		);
+		expect(page.split(narrow)[1]).toMatch(/^\s*\.players \{\s*gap: var\(--space-4\);/);
+		// Padding, avatar, gap, and then a count of two digits or the name.
+		const quiet = 4 + 24 + 4 + 17 + 8;
+		const onTurn = 4 + 32 + 4 + 56 + 8;
+		expect(3 * quiet + onTurn + 3 * 4).toBeLessThanOrEqual(320 - 2 * 8);
 	});
 
 	it("has no button on a larger screen", async () => {

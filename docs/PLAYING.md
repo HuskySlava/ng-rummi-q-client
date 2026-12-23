@@ -9,7 +9,7 @@ This page explains the game in plain words. The exact rules are in [RULES.md](RU
 Enter your name on the first screen. Then choose one:
 
 - **Play with bots** adds two bots and starts at once.
-- **Create a game** opens a lobby. Send the invite link or the code to friends, or add bots. There are 4 seats. Everyone presses "Ready", and then the host starts the game.
+- **Create a game** opens a lobby. Send the invite link or the code to friends, or add bots. There are 4 seats. On a free seat, the host can press "Add bot", or "Invite" to copy the link. Everyone presses "Ready", and then the host starts the game. Until that is possible, the text at "Start game" says what is missing.
 - **Join with a code** takes you to the lobby of someone else.
 
 **Time per turn** is for a game that you start, with bots or with friends: 30 seconds, 1 minute, 2 minutes or no timer. It is 1 minute until you choose another one, and the app remembers your choice on this device. The lobby shows the time to everyone. It can't be changed there, so create a new game for another time. When you join with a code, the game keeps the time it has.

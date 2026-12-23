@@ -34,7 +34,7 @@
 	@default {
 		<header class="intro">
 			<h1 class="code">{{ code() }}</h1>
-			<app-invite [code]="code()" />
+			<app-invite #invite [code]="code()" />
 		</header>
 
 		@if (view() === "lobby") {
@@ -46,14 +46,16 @@
 							[slot]="slot"
 							[canManage]="isHost()"
 							[disabled]="!online()"
+							[copied]="invite.copiedFor() === slot.seat"
 							(addBot)="addBot()"
+							(invite)="invite.copyLink(slot.seat)"
 							(removeBot)="removeBot(slot.seat)"
 						/>
 					</li>
 				}
 			</ul>
 
-			<div class="actions">
+			<div class="actions" [class.host]="isHost()">
 				<button
 					type="button"
 					class="btn btn-lg"
@@ -69,25 +71,20 @@
 				@if (isHost()) {
 					<button
 						type="button"
-						class="btn btn-accent btn-lg"
+						class="btn btn-lg"
 						aria-describedby="start-problem"
-						[disabled]="!online() || startProblem() !== null"
+						[class.btn-accent]="canStart()"
+						[disabled]="!canStart()"
 						(click)="start()"
 					>
 						{{ words.start }}
 					</button>
+					<p id="start-problem" class="reason">{{ startReason() }}</p>
 				}
 			</div>
-			@if (isHost()) {
-				<p id="start-problem" class="problem">
-					@if (startProblem(); as problem) {
-						<rq-message [message]="problem" />
-					}
-				</p>
-			}
 			<p class="error">{{ notice() }}</p>
 		} @else if (!reconnecting()) {
-			<p class="problem wait">{{ common.connecting }}</p>
+			<p class="connecting wait">{{ common.connecting }}</p>
 		}
 	}
 }

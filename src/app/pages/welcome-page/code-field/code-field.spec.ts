@@ -3,6 +3,7 @@ import { ANIMATOR } from "../../../shared/motion/animator";
 import { SettingsService } from "../../../shared/services/settings.service";
 import { FakeAnimator } from "../../../shared/testing/fake-animator";
 import { fakeStorage } from "../../../shared/testing/fake-storage";
+import { readText } from "../../../shared/testing/files";
 import { CodeField } from "./code-field";
 
 describe("CodeField", () => {
@@ -174,6 +175,13 @@ describe("CodeField", () => {
 			document.documentElement.removeAttribute("data-motion");
 			vi.unstubAllGlobals();
 		});
+	});
+
+	it("takes a press anywhere on the boxes", async () => {
+		const css = await readText("src/app/pages/welcome-page/code-field/code-field.css");
+		const input = /^\.field \{([^}]*)\}/m.exec(css)?.[1];
+		expect(input).toContain("\twidth: 100%;");
+		expect(input).toContain("\theight: 100%;");
 	});
 
 	it("marks a wrong code", async () => {

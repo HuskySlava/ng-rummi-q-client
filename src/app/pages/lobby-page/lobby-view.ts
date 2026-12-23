@@ -1,6 +1,5 @@
 import type { ErrorCode, StateMessage } from "../../shared/api/protocol";
 import { TEXT } from "../../shared/text";
-import type { Message } from "../../shared/ui/message/message-parts";
 
 /** How many seats a lobby has. */
 export const SEATS_TOTAL = 4;
@@ -47,15 +46,12 @@ export function seatSlots(state: StateMessage): SeatSlot[] {
 }
 
 /** Why the game can't start yet, or `null` when it can. */
-export function startProblem(state: StateMessage): Message | null {
+export function startProblem(state: StateMessage): string | null {
 	if (state.seats.length < MIN_PLAYERS) {
 		return TEXT.lobby.needPlayers;
 	}
-	const waitingFor = seatSlots(state).find((slot) => slot.taken && !slot.ready);
-	if (!waitingFor?.taken) {
-		return null;
-	}
-	return waitingFor.isYou ? TEXT.lobby.waitingForYou : TEXT.common.waitingFor(waitingFor.name);
+	const allReady = seatSlots(state).every((slot) => !slot.taken || slot.ready);
+	return allReady ? null : TEXT.lobby.waitingForReady;
 }
 
 /** The number of bots that `?bots=` asks for: 1 to 3, or 0 for anything else. */

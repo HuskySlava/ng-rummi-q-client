@@ -51,7 +51,8 @@ interface Space {
 /**
  * My tiles, in one row when they fit. Otherwise in even rows: two, or up to three on an upright
  * screen. The tiles get smaller to fit, and then the rack scrolls sideways. Only the order can
- * change here: the parent keeps it.
+ * change here: the parent keeps it. It always has the height of two rows, but not inside of an
+ * element with the class `buttons-below`.
  */
 @Component({
 	selector: "app-tile-rack",

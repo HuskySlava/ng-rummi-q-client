@@ -145,6 +145,59 @@ describe("TurnControls", () => {
 		expect(button("Hint").disabled).toBe(true);
 	});
 
+	describe("on an upright phone, where only the icons show", () => {
+		const CSS = "src/app/pages/game-page/turn-controls/turn-controls.css";
+		const BELOW = String.raw`^:host-context\(\.buttons-below\)`;
+
+		it("has buttons with names for a screen reader", async () => {
+			await render(END, { canUndo: true });
+			const tools = [...element.querySelectorAll(".tool")];
+			const names = tools.map(
+				(one) => one.getAttribute("aria-label") ?? one.textContent?.trim(),
+			);
+			expect(names).toEqual(["Undo", "Sort by colour", "Hint"]);
+			// The word is hidden from the eye only, or "Undo" and "Hint" would have no name.
+			const label = new RegExp(String.raw`${BELOW} \.tool-label \{([^}]*)\}`, "m");
+			const hidden = label.exec(await readText(CSS))?.[1];
+			expect(hidden).toContain("clip-path: inset(50%);");
+			expect(hidden).not.toMatch(/display|visibility/);
+		});
+
+		it("has buttons of at least 44 px", async () => {
+			await render(END);
+			for (const one of element.querySelectorAll(".tool")) {
+				expect(one.classList).toContain("btn");
+			}
+			const button = /^\.btn \{([^}]*)\}/m.exec(await readText("src/styles/_controls.css"));
+			expect(button?.[1]).toContain("min-width: var(--touch);");
+			expect(button?.[1]).toContain("min-height: var(--touch);");
+			expect(await readText("src/styles/_tokens.css")).toContain("--touch: 44px;");
+			const own = [...(await readText(CSS)).matchAll(/\.tool \{([^}]*)\}/g)];
+			expect(own.length).toBeGreaterThan(0);
+			for (const [, rules] of own) {
+				expect(rules).not.toMatch(/width|height|scale/);
+			}
+		});
+
+		it("has the buttons right below the rack, and the lines under them", async () => {
+			const css = await readText(CSS);
+			expect(css).toMatch(
+				new RegExp(String.raw`${BELOW} \{\s*display: flex;\s*flex-wrap: wrap;`, "m"),
+			);
+			const buttons = new RegExp(String.raw`${BELOW} \.buttons \{([^}]*)\}`, "m").exec(css);
+			expect(buttons?.[1]).toContain("flex: 1 0 100%;");
+			expect(buttons?.[1]).toContain("order: -1;");
+			// An empty meter takes no room beside the reason.
+			await render(END);
+			expect(meter()?.classList).toContain("no-value");
+			await render(END, { firstMeld: 0 });
+			expect(meter()?.classList).not.toContain("no-value");
+			expect(css).toMatch(
+				new RegExp(String.raw`${BELOW} \.no-value \{\s*display: none;`, "m"),
+			);
+		});
+	});
+
 	it("says that the next press plays the hint, while there is one", async () => {
 		await render(DRAW);
 		expect(button("Hint").hasAttribute("aria-label")).toBe(false);

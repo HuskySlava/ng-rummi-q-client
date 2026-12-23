@@ -9,6 +9,8 @@
 	inset: 0;
 	z-index: 1;
 	width: 100%;
+	/* An input doesn't stretch by itself, and a press on the lower half would miss it. */
+	height: 100%;
 	padding: 0;
 	border: 0;
 	background: transparent;
@@ -45,6 +47,13 @@
 	font-size: var(--fs-22);
 	font-weight: 700;
 	line-height: var(--lh-headline);
+}
+
+/* Here the page puts a button beside them, which is this high. */
+@media (min-width: 480px) {
+	.box {
+		min-height: var(--touch);
+	}
 }
 
 .field[aria-invalid="true"] + .boxes .box {

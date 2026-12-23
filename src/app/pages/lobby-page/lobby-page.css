@@ -50,19 +50,34 @@
 	gap: var(--space-12);
 }
 
-/* Both lines keep their height, so nothing moves when a text comes or goes. */
-.problem,
-.error {
-	min-height: calc(1em * var(--lh-text));
-	text-align: center;
+/*
+ * "Start game" is in the middle, with "Ready" before it and what is missing after it. The two sides
+ * are equally wide, so nothing moves when the reason comes or goes.
+ */
+.host {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+	align-items: center;
 }
 
-.problem {
+.host > :first-child {
+	justify-self: end;
+}
+
+.reason,
+.connecting {
 	color: var(--text-2);
 }
 
+.connecting {
+	text-align: center;
+}
+
+/* Keeps its height, so nothing moves when a text comes or goes. */
 .error {
+	min-height: calc(1em * var(--lh-text));
 	color: var(--bad);
+	text-align: center;
 }
 
 .message {
@@ -83,5 +98,19 @@
 	.seats {
 		grid-template-columns: repeat(2, minmax(0, 1fr));
 		gap: var(--space-12);
+	}
+
+	/* No room beside the two buttons, so the reason is under them. */
+	.host {
+		grid-template-columns: auto auto;
+	}
+
+	/* Always there, and it has no say in the width of the buttons. */
+	.reason {
+		grid-column: 1 / -1;
+		width: 0;
+		min-width: 100%;
+		min-height: calc(1em * var(--lh-text));
+		text-align: center;
 	}
 }

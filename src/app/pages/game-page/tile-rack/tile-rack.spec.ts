@@ -208,6 +208,19 @@ describe("TileRack", () => {
 		});
 	});
 
+	it("keeps the height of two rows, or of one above the buttons of an upright phone", async () => {
+		const css = await readText("src/app/pages/game-page/tile-rack/tile-rack.css");
+		expect(css).toMatch(
+			/^\.rows \{[^}]*min-height: calc\(var\(--tile-w\) \* 8 \/ 3 \+ var\(--space-8\)\);/m,
+		);
+		expect(css).toMatch(
+			/^:host-context\(\.buttons-below\) \.rows \{\s*min-height: calc\(var\(--tile-w\) \* 4 \/ 3\);/m,
+		);
+		expect(css).toMatch(
+			/^:host-context\(\.buttons-below\) \{\s*padding-bottom: var\(--space-8\);/m,
+		);
+	});
+
 	it("lifts the tiles of a hint", async () => {
 		await render(["r01a", "j1", "r03a"]);
 		fixture.componentRef.setInput("hinted", new Set(["r01a", "r03a", "k13a"]));

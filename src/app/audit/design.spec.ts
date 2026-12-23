@@ -144,7 +144,7 @@ const ACCENTS: Record<string, string> = {
 	"src/app/pages/game-page/main-button/main-button.ts": "in the game",
 	"src/app/pages/how-page/how-page.ts": "at the end of the page",
 	"src/app/pages/leaderboard-page/leaderboard-page.html": "when it can't load",
-	"src/app/pages/lobby-page/lobby-page.html": "in the lobby",
+	"src/app/pages/lobby-page/lobby-page.html": "in the lobby, once the game can start",
 	"src/app/pages/welcome-page/welcome-page.html": "in the form",
 	"src/app/shared/ui/empty-state/empty-state.ts": "instead of a page or a form",
 };

@@ -25,7 +25,8 @@ interface Change {
 
 /**
  * The main button of my turn: Draw, or End turn. When that changes, the labels cross-fade and the
- * button gets as wide as the new one. The place around it must keep its size.
+ * button gets as wide as the new one. The place around it must keep its size. Inside of an element
+ * with the class `buttons-below` it is narrower.
  */
 @Component({
 	selector: "app-main-button",

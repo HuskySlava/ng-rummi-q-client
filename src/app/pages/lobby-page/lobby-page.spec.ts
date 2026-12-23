@@ -10,6 +10,7 @@ import { SessionService } from "../../shared/api/session.service";
 import { FakeGameSocket, seat, waitingExample } from "../../shared/testing/fake-game-socket";
 import { fakeStorage } from "../../shared/testing/fake-storage";
 import { FakeWait, liveRegions } from "../../shared/testing/fake-wait";
+import { readText } from "../../shared/testing/files";
 import { LobbyPage } from "./lobby-page";
 
 const CODE = "K7QM2P";
@@ -230,30 +231,59 @@ describe("LobbyPage", () => {
 			expect(socket.sent).toEqual([READY, { type: "ready", ready: false }]);
 		});
 
-		it("lets the host start as soon as nothing is missing", async () => {
-			await open();
-			const reason = () =>
-				text(`#${button("Start game").getAttribute("aria-describedby") ?? "none"}`);
+		describe("the start of the game", () => {
+			const reason = () => {
+				const id = button("Start game").getAttribute("aria-describedby") ?? "none";
+				// Beside the button.
+				expect(button("Start game").nextElementSibling?.id).toBe(id);
+				return text(`#${id}`);
+			};
+			const accents = () =>
+				[...element.querySelectorAll(".btn-accent")].map((one) => one.textContent?.trim());
 
-			await receive(0, [ADA_READY]);
-			expect(button("Start game").disabled).toBe(true);
-			expect(reason()).toBe("Add a bot or invite a player");
-			await receive(0, [ADA_READY, LINUS]);
-			expect(button("Start game").disabled).toBe(true);
-			expect(reason()).toBe("Waiting for Linus");
+			it.each<[string, SeatState[], string]>([
+				["I am alone", [ADA_READY], "Add a bot or invite a player"],
+				["someone isn't ready", [ADA_READY, LINUS], "Waiting for everyone to be ready"],
+				["I am not ready", [ADA, LINUS_READY], "Waiting for everyone to be ready"],
+			])("is a quiet button with the reason while %s", async (_, seats, expected) => {
+				await open();
+				await receive(0, seats);
+				expect(button("Start game").disabled).toBe(true);
+				expect(accents()).toEqual([]);
+				expect(reason()).toBe(expected);
+			});
 
-			await receive(0, [ADA_READY, LINUS_READY]);
-			expect(button("Start game").disabled).toBe(false);
-			expect(reason()).toBe("");
-			await press("Start game");
-			expect(socket.sent).toEqual([START]);
-		});
+			it("is quiet while the connection is down, and says so", async () => {
+				await open();
+				await receive(0, [ADA_READY, LINUS_READY]);
+				await setStatus("reconnecting");
+				expect(button("Start game").disabled).toBe(true);
+				expect(accents()).toEqual([]);
+				expect(reason()).toBe("Reconnecting…");
+			});
 
-		it("has one accent button", async () => {
-			await open();
-			await receive(0, [ADA]);
-			const accents = [...element.querySelectorAll(".btn-accent")];
-			expect(accents.map((one) => one.textContent?.trim())).toEqual(["Start game"]);
+			it("is the one accent button as soon as nothing is missing", async () => {
+				await open();
+				await receive(0, [ADA_READY, LINUS]);
+				await receive(0, [ADA_READY, LINUS_READY]);
+				expect(button("Start game").disabled).toBe(false);
+				expect(accents()).toEqual(["Start game"]);
+				expect(reason()).toBe("");
+				await press("Start game");
+				expect(socket.sent).toEqual([START]);
+			});
+
+			it("keeps the place of the reason, beside the buttons or under them", async () => {
+				const css = await readText("src/app/pages/lobby-page/lobby-page.css");
+				const [wide, narrow] = css.split("@media (max-width: 599.98px)");
+				expect(wide).toMatch(
+					/^\.host \{[^}]*grid-template-columns: minmax\(0, 1fr\) auto minmax\(0, 1fr\);/m,
+				);
+				expect(narrow).toMatch(/\.host \{\s*grid-template-columns: auto auto;/);
+				expect(narrow).toMatch(
+					/\.reason \{\s*grid-column: 1 \/ -1;[^}]*min-height: calc\(1em \* var\(--lh-text\)\);/,
+				);
+			});
 		});
 
 		it("lets the host add and remove bots", async () => {
@@ -264,11 +294,51 @@ describe("LobbyPage", () => {
 			expect(socket.sent).toEqual([ADD_BOT, { type: "remove_bot", seat: 2 }]);
 		});
 
+		it("copies the link from a free seat, and says so only there", async () => {
+			const writeText = vi.fn(() => Promise.resolve());
+			vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+			Object.defineProperty(navigator, "clipboard", {
+				value: { writeText },
+				configurable: true,
+			});
+			try {
+				await open();
+				await receive(0, [ADA, LINUS]);
+				const seats = () =>
+					[...element.querySelectorAll(".free")].map((one) =>
+						[...one.querySelectorAll("button")].map((it) => it.textContent?.trim()),
+					);
+				expect(seats()).toEqual([
+					["Add bot", "Invite"],
+					["Add bot", "Invite"],
+				]);
+				element
+					.querySelectorAll<HTMLElement>(".free")[1]
+					.querySelectorAll("button")[1]
+					.click();
+				await settle();
+				expect(writeText).toHaveBeenCalledExactlyOnceWith(
+					`${location.origin}/lobby/${CODE}`,
+				);
+				expect(seats()).toEqual([
+					["Add bot", "Invite"],
+					["Add bot", "Copied"],
+				]);
+				expect(findButton("Copy invite link")).toBeDefined();
+				expect(socket.sent).toEqual([]);
+			} finally {
+				vi.useRealTimers();
+				Reflect.deleteProperty(navigator, "clipboard");
+			}
+		});
+
 		it("hides all of that from the others", async () => {
 			await open();
 			await receive(1, [ADA_READY, LINUS_READY, bot(2)]);
 			expect(findButton("Start game")).toBeUndefined();
 			expect(findButton("Add bot")).toBeUndefined();
+			expect(findButton("Invite")).toBeUndefined();
+			expect(text(".free")).toBe("Waiting…");
 			expect(findButton("Remove Bot 2")).toBeUndefined();
 			expect(element.querySelector("#start-problem")).toBeNull();
 		});
@@ -418,6 +488,7 @@ describe("LobbyPage", () => {
 			}
 			expect(button("Leave").disabled).toBe(false);
 			expect(button("Copy invite link").disabled).toBe(false);
+			expect(button("Invite").disabled).toBe(false);
 
 			await setStatus("open");
 			expect(element.querySelector(".banner")).toBeNull();

@@ -31,13 +31,17 @@ export class SeatCard {
 
 	/** The seat to show. */
 	readonly slot = input.required<SeatSlot>();
-	/** Whether I am the host, who may add and remove bots. */
+	/** Whether I am the host, who fills the free seats and may remove bots. */
 	readonly canManage = input(false);
-	/** Blocks the buttons, for example while there is no connection. */
+	/** Blocks adding and removing bots, for example while there is no connection. */
 	readonly disabled = input(false);
+	/** Whether the link was just copied with the button of this seat. */
+	readonly copied = input(false);
 
 	/** The host wants a bot. */
 	readonly addBot = output<void>();
+	/** The host wants the link, to invite someone. */
+	readonly invite = output<void>();
 	/** The host wants the bot on this seat gone. */
 	readonly removeBot = output<void>();
 
