@@ -22,7 +22,8 @@
 .count {
 	color: var(--text);
 	font-family: var(--font-round);
-	font-size: calc(var(--tile-w) * 0.4);
+	/* A parent with very small tiles sets a size that can still be read. */
+	font-size: var(--stack-count, calc(var(--tile-w) * 0.4));
 	font-weight: 700;
 	line-height: var(--lh-headline);
 }

@@ -51,13 +51,6 @@
 	flex-shrink: 0;
 }
 
-/* The name under a pill opens to the left here, or it could leave the screen. */
-.player:last-child,
-.player:nth-child(n + 3) {
-	--popover-left: auto;
-	--popover-right: 0;
-}
-
 .tools {
 	display: flex;
 	grid-column: 3;
@@ -190,29 +183,49 @@
 	flex: none;
 }
 
-/* The players have a row of their own. Four of them fit in 360 px. */
+/*
+ * One row, as high as a touch target: the players at the left, the pool and the menu at the right.
+ * Four players with counts of two digits fit in 360 px.
+ */
 @media (max-width: 599.98px) {
 	.bar {
-		grid-template-columns: minmax(0, 1fr);
-		padding-right: calc(var(--space-8) + var(--safe-right));
-		padding-left: calc(var(--space-8) + var(--safe-left));
+		/* The fan of the pool is one and a half times as high as this, and must fit in the row. */
+		--stack-w: var(--space-24);
+		/* In proportion to such small tiles, the count would be too small to read. */
+		--stack-count: var(--fs-13);
+
+		grid-template-columns: minmax(0, 1fr) auto;
+		align-items: start;
+		gap: var(--space-4);
+		padding: var(--space-4) calc(var(--space-4) + var(--safe-right)) var(--space-4)
+			calc(var(--space-8) + var(--safe-left));
 	}
 
-	/* With larger text they need two rows. */
+	/* With larger text they need two rows. The tools stay in the first one. */
 	.players {
 		flex-wrap: wrap;
-		grid-column: 1;
+		grid-area: 1 / 1;
+		justify-content: flex-start;
+		gap: var(--space-8) var(--space-4);
 		min-height: var(--touch);
 	}
 
 	.tools {
-		grid-column: 1;
+		grid-area: 1 / 2;
+		gap: 0;
+		min-height: var(--touch);
 	}
 }
 
-/* With the smaller pills of this width, four of them still fit in one row. */
+/* With less space and a smaller pool, four players still fit in 320 px. */
 @media (max-width: 359.98px) {
+	.bar {
+		--stack-w: var(--space-16);
+
+		padding-left: calc(var(--space-4) + var(--safe-left));
+	}
+
 	.players {
-		gap: var(--space-4);
+		column-gap: 0;
 	}
 }

@@ -12,6 +12,7 @@ import {
 export type Orientation = "portrait" | "landscape";
 
 const COMPACT = "(max-width: 599.98px)";
+const NARROW = "(max-width: 399.98px)";
 const PORTRAIT = "(orientation: portrait)";
 const TOUCH = "(any-pointer: coarse)";
 const TOUCH_FIRST = "(pointer: coarse)";
@@ -25,6 +26,10 @@ export class LayoutService {
 
 	/** Whether the screen is less than 600 px wide, as a phone is. */
 	readonly compact = this.matches(COMPACT);
+
+	/** Whether it is less than 400 px wide, so the top bar of the game has no room for a name. */
+	readonly narrow = this.matches(NARROW);
+
 	/** Which way the screen is longer. */
 	readonly orientation = computed((): Orientation =>
 		this.portrait() ? "portrait" : "landscape",

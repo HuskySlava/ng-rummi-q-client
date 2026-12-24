@@ -46,8 +46,8 @@ const EXCEPTIONS = {
 		},
 		{
 			file: "src/app/shared/ui/tile-stack/tile-stack.css",
-			value: "calc(var(--tile-w) * 0.4)",
-			reason: "The count belongs to the tiles and grows with them.",
+			value: "var(--stack-count, calc(var(--tile-w) * 0.4))",
+			reason: "The count grows with its tiles, or has a size of text where they are very small.",
 		},
 	],
 	spacing: [
