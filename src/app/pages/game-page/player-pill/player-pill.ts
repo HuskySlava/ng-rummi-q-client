@@ -24,8 +24,9 @@ import { RollingCount } from "../rolling-count/rolling-count";
 
 /**
  * A player in the top bar, me included: name, tile count, whether it is their turn, and the time
- * left. The pill of the player on turn is larger. On a small screen the names of the others show
- * only after a tap. A hidden tile count leaves no trace.
+ * left. The pill of the player on turn is larger. On a small screen the names of the others, and the
+ * word for who is away, show only after a tap. Below 400 px so does the name of the player on turn.
+ * A hidden tile count leaves no trace.
  */
 @Component({
 	selector: "app-player-pill",
@@ -49,7 +50,7 @@ import { RollingCount } from "../rolling-count/rolling-count";
 				<rq-avatar [name]="player().name" [seat]="player().seat" />
 				@if (!bare()) {
 					<span class="text">
-						@if (player().onTurn) {
+						@if (player().onTurn && !narrow()) {
 							<span class="name"><ng-container [ngTemplateOutlet]="name" /></span>
 						}
 						@if (tiles !== null) {
@@ -57,17 +58,17 @@ import { RollingCount } from "../rolling-count/rolling-count";
 								><rq-rolling-count [value]="tiles" [delay]="countDelay()"
 							/></span>
 						}
-						@if (!player().connected) {
-							<span class="away">{{ words.away }}</span>
-						}
 					</span>
 				}
 				<ng-container [ngTemplateOutlet]="turn" />
 			</button>
 			@if (open()) {
 				<span class="popover" [id]="nameId()"
-					><ng-container [ngTemplateOutlet]="name"
-				/></span>
+					><ng-container [ngTemplateOutlet]="name" />
+					@if (!player().connected) {
+						<span class="away">{{ words.away }}</span>
+					}
+				</span>
 			}
 		} @else {
 			<div
@@ -119,6 +120,7 @@ import { RollingCount } from "../rolling-count/rolling-count";
 export class PlayerPill {
 	private readonly document = inject(DOCUMENT);
 	private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+	private readonly layout = inject(LayoutService);
 
 	/** The player to show. */
 	readonly player = input.required<TablePlayer>();
@@ -133,15 +135,17 @@ export class PlayerPill {
 	/** What I am called instead of my name. */
 	protected readonly you = TEXT.common.you;
 	/** Whether there is room only for the avatar and the count, and for one name. */
-	protected readonly compact = inject(LayoutService).compact;
+	protected readonly compact = this.layout.compact;
+	/** Whether a compact pill has no room for a name, also on turn. */
+	protected readonly narrow = this.layout.narrow;
 	/** Whether the name shows under a compact pill. */
 	protected readonly open = linkedSignal({ source: this.compact, computation: () => false });
 
 	protected readonly ring = computed(() => (this.player().onTurn ? this.time() : null));
 	/** Whether a compact pill has only the avatar. An empty text beside it would leave a gap. */
 	protected readonly bare = computed(() => {
-		const { tiles, onTurn, connected } = this.player();
-		return tiles === null && !onTurn && connected;
+		const { tiles, onTurn } = this.player();
+		return tiles === null && (!onTurn || this.narrow());
 	});
 	protected readonly nameId = computed(() => `player-name-${this.player().seat}`);
 	/** All of the pill in words. */

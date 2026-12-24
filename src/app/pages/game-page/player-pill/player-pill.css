@@ -112,13 +112,14 @@
 	}
 }
 
-/* Four players must fit in a row on a screen of 360 px. */
+/* Four players, the pool and the menu must fit in one row on a screen of 360 px. */
 .compact {
 	--avatar-w: var(--space-24);
 	--pill-h: var(--touch);
 
+	gap: var(--space-4);
 	min-width: var(--touch);
-	padding-right: var(--space-8);
+	padding-right: var(--space-4);
 	border: 0;
 	background: none;
 	text-align: start;
@@ -128,11 +129,13 @@
 .compact.current {
 	--avatar-w: var(--space-32);
 
+	padding-right: var(--space-8);
 	background-color: var(--surface);
 }
 
-.compact.offline {
-	padding-right: var(--space-4);
+/* Inside the pill: outside of its ring, the top of the screen would cut the focus off. */
+.compact.current:focus-visible {
+	outline-offset: calc(var(--ring-w) * -2);
 }
 
 /* Only the avatar: the count is hidden, and there is nothing else to say. */
@@ -141,12 +144,12 @@
 	padding-inline: var(--space-4);
 }
 
-.compact:not(.current) .text {
+.compact .text {
 	grid-template-columns: auto;
 }
 
 .compact .name {
-	max-width: calc(var(--space-48) * 1.5);
+	max-width: calc(var(--space-48) + var(--space-8));
 	font-size: var(--fs-13);
 }
 
@@ -154,30 +157,26 @@
 	font-weight: 600;
 }
 
-.compact .away {
-	padding: 0;
-	background: none;
-}
-
-/* The smallest phones, 320 px wide. Or a long name on turn would push a player into a second row. */
+/* The smallest phones, 320 px wide: the pill on turn has no room for a larger avatar. */
 @media (max-width: 359.98px) {
-	.compact {
-		gap: var(--space-4);
-	}
-
-	.compact .name {
-		max-width: calc(var(--space-48) + var(--space-8));
+	.compact.current {
+		--avatar-w: var(--space-24);
 	}
 }
 
-/* Over the page, so the bar doesn't move. The page says to which side it opens. */
+/*
+ * Over the page, so the bar doesn't move. The pills are at the left, so there is room to the right
+ * of the last one too: at 360 px it begins at 191 px.
+ */
 .popover {
 	position: absolute;
 	z-index: 2;
 	top: calc(100% + var(--space-4));
-	right: var(--popover-right, auto);
-	left: var(--popover-left, 0);
+	left: 0;
+	display: flex;
+	gap: var(--space-8);
 	overflow: hidden;
+	width: max-content;
 	max-width: calc(var(--space-48) * 3);
 	padding: var(--space-8) var(--space-12);
 	border-radius: var(--radius-control);
@@ -185,9 +184,13 @@
 	box-shadow: var(--shadow-2);
 	font-size: var(--fs-13);
 	font-weight: 600;
-	text-overflow: ellipsis;
 	white-space: nowrap;
 	animation: popover-in var(--t-fade) var(--ease);
+}
+
+/* A long name gives way, with an ellipsis of its own. */
+.popover .away {
+	flex-shrink: 0;
 }
 
 @keyframes popover-in {

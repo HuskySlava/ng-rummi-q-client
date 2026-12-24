@@ -444,6 +444,7 @@ In `layout/layout.service.ts`. Tells the shape of the screen and whether it take
 | Member | What it is |
 |---|---|
 | `compact()` | Whether the screen is less than 600 px wide |
+| `narrow()` | Whether the screen is less than 400 px wide |
 | `orientation()` | `"portrait"` or `"landscape"` |
 | `touch()` | Whether the device has a touch screen, also next to a mouse |
 | `touchFirst()` | Whether a finger is the main pointer, as on a phone or a tablet |

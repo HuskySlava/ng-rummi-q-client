@@ -49,6 +49,51 @@ describe("the styles of the game page", () => {
 		const backing = /^\.backing \{([^}]*)\}/m.exec(css)?.[1];
 		expect(backing).toMatch(/box-shadow:[^;]*var\(--shelf-edge\),\s*var\(--shadow-up\);/);
 	});
+
+	describe("have a top bar", () => {
+		let wide: string;
+		let phone: string;
+
+		beforeAll(async () => {
+			const css = await readText("src/app/pages/game-page/game-page.css");
+			[wide, phone] = css.split(/@media \(max-width: (?:599|359)\.98px\) \{/);
+		});
+
+		const rule = (css: string, selector: string) =>
+			css.split(`${selector} {`)[1]?.split("}")[0] ?? expect.fail(`No ${selector}`);
+
+		it("with the players and the tools in one row on a phone", () => {
+			expect(rule(phone, ".bar")).toContain("grid-template-columns: minmax(0, 1fr) auto;");
+			expect(rule(phone, ".players")).toContain("grid-area: 1 / 1;");
+			expect(rule(phone, ".players")).toContain("justify-content: flex-start;");
+			expect(rule(phone, ".tools")).toContain("grid-area: 1 / 2;");
+		});
+
+		it("that is one touch target high there, with 4 px above and below", () => {
+			const bar = rule(phone, ".bar");
+			expect(bar).toMatch(
+				/\spadding: var\(--space-4\) calc\([^;]*--safe-right\)\) var\(--space-4\)\s+calc\(/,
+			);
+			// With larger text the tools stay at the top.
+			expect(bar).toContain("align-items: start;");
+			expect(rule(phone, ".players")).toContain("min-height: var(--touch);");
+			expect(rule(phone, ".tools")).toContain("min-height: var(--touch);");
+			// The fan of the pool is 1.5 times as high as its tiles are wide.
+			expect(bar).toContain("--stack-w: var(--space-24);");
+			expect(24 * 1.5).toBeLessThanOrEqual(44);
+			expect(bar).toContain("--stack-count: var(--fs-13);");
+		});
+
+		it("with the players in the middle on a larger screen", () => {
+			expect(rule(wide, "\n.bar")).toContain(
+				"grid-template-columns: 1fr minmax(0, auto) 1fr;",
+			);
+			expect(rule(wide, "\n.bar")).toContain("--stack-w: var(--space-32);");
+			expect(rule(wide, "\n.players")).toContain("grid-column: 2;");
+			expect(rule(wide, "\n.players")).toContain("justify-content: center;");
+			expect(rule(wide, "\n.tools")).toContain("grid-column: 3;");
+		});
+	});
 });
 
 describe("GamePage", () => {
@@ -69,6 +114,7 @@ describe("GamePage", () => {
 	const motion = signal<MotionSetting>("on");
 	const tileSize = signal("auto");
 	const compact = signal(false);
+	const narrow = signal(false);
 	const orientation = signal<Orientation>("landscape");
 	const touch = signal(false);
 
@@ -81,6 +127,7 @@ describe("GamePage", () => {
 	beforeEach(() => {
 		motion.set("on");
 		compact.set(false);
+		narrow.set(false);
 		orientation.set("landscape");
 		touch.set(false);
 		canvas = new FakeConfettiCanvas();
@@ -127,7 +174,7 @@ describe("GamePage", () => {
 				{ provide: SettingsService, useValue: { motion, sound: signal(false), tileSize } },
 				{ provide: ConfettiCanvas, useValue: canvas },
 				{ provide: FRAMES, useValue: frames.source },
-				{ provide: LayoutService, useValue: { compact, orientation, touch } },
+				{ provide: LayoutService, useValue: { compact, narrow, orientation, touch } },
 				speech.provider,
 			],
 		});
@@ -406,6 +453,17 @@ describe("GamePage", () => {
 		expect(melds()).toEqual([RUN, GROUP]);
 		expect(element.querySelectorAll("app-tile-rack rq-tile").length).toBe(6);
 		expect(mainButton()?.textContent?.trim()).toBe("Draw");
+	});
+
+	it("has the places of the flights in the two parts of the top bar on a phone", async () => {
+		compact.set(true);
+		await openGame();
+		const places = (part: string) =>
+			[...element.querySelectorAll(`.bar > ${part} [data-motion-place]`)].map((one) =>
+				one.getAttribute("data-motion-place"),
+			);
+		expect(places(".players")).toEqual(["seat-0", "seat-1", "seat-2"]);
+		expect(places(".tools")).toEqual(["pool"]);
 	});
 
 	describe("the tile counts", () => {

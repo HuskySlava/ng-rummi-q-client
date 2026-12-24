@@ -121,6 +121,7 @@ describe("a hostile name", () => {
 					provide: LayoutService,
 					useValue: {
 						compact: signal(compact),
+						narrow: signal(false),
 						orientation: signal("landscape"),
 						touch: signal(false),
 						touchFirst: signal(false),

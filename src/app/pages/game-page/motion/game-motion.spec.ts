@@ -547,6 +547,24 @@ describe("GameMotion", () => {
 			await expectClean();
 		});
 
+		it("lets it fly from the right to the left in the one row of a phone", async () => {
+			await open({ turn_seat: JUNO });
+			const place = (name: string) =>
+				element.querySelector(`[data-motion-place="${name}"]`) ?? expect.fail(`No ${name}`);
+			seen.set(place(`seat-${JUNO}`), new DOMRect(122, 4, 66, 44));
+			seen.set(place("pool"), new DOMRect(252, 8, 60, 36));
+			animator.clear();
+			await receive({ last: JUNO_DREW, counts: [9, 3, 16], turn_seat: ADA });
+			const [fly] = animator.all;
+			expect(fly.element.classList).toContain("rq-tile-back");
+			// It ends as a tile in the middle of the pill, at 155, 26.
+			const { x, y, width, height } = layOut(fly.element);
+			expect([x, y, width, height]).toEqual([138.5, 4, 33, 44]);
+			// And starts as one of 27 by 36 in the middle of the pool, at 282, 26.
+			expect(fly.frames[0]["transform"]).toBe("translate(127px, 0px) scale(0.818, 0.818)");
+			await expectClean();
+		});
+
 		it("lets it fly to them also when their count is hidden, and counts nothing", async () => {
 			const counts: Options["counts"] = [null, 3, null];
 			await open({ turn_seat: ADA, counts, pool: 62 });

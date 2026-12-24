@@ -4,6 +4,7 @@ import { SessionService } from "../../../shared/api/session.service";
 import { LayoutService } from "../../../shared/layout/layout.service";
 import { SoundService } from "../../../shared/sound/sound.service";
 import { fakeDialog } from "../../../shared/testing/fake-dialog";
+import { readText } from "../../../shared/testing/files";
 import { ThemeService } from "../../../shared/theme/theme-service";
 import { type ShortcutAction, SHORTCUTS } from "../shortcuts.service";
 import { GameMenu } from "./game-menu";
@@ -80,6 +81,17 @@ describe("GameMenu", () => {
 		await fixture.whenStable();
 		expect(panel()).toBeNull();
 		expect(document.activeElement).toBe(toggle());
+	});
+
+	it("opens right under its button in the one row of a phone", async () => {
+		const phone = "@media (max-width: 599.98px) {";
+		const menu = await readText("src/app/pages/game-page/game-menu/game-menu.css");
+		expect(menu.split(phone)[1]).toMatch(
+			/^\s*\.panel \{\s*top: calc\(var\(--space-4\) \+ var\(--touch\) \+ var\(--safe-top\)\);\s*\}/,
+		);
+		// The bar has the same space above the button.
+		const page = await readText("src/app/pages/game-page/game-page.css");
+		expect(page.split(phone)[1]).toMatch(/^\s*\.bar \{[^}]*\spadding: var\(--space-4\) /);
 	});
 
 	it("has a button to close it only for touch", async () => {
